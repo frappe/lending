@@ -27,6 +27,8 @@ class LendingSettings(Document):
 		enable_margin_call: DF.Check
 		enable_public_apply: DF.Check
 		margin_cure_days: DF.Int
+		mutual_fund_nav_adapter: DF.Literal[None]
+		mutual_fund_registry_adapter: DF.Literal[None]
 		portal_appearance: DF.Literal["System", "Light", "Dark"]
 		portal_brand_name: DF.Data | None
 		portal_copyright: DF.Data | None
