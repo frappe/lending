@@ -9,7 +9,13 @@
   "auto_create_customer",
   "column_break_hwkk",
   "borrower_portal_section",
-  "portal_logo"
+  "portal_logo",
+  "mandate_collection_section",
+  "collection_provider",
+  "collection_mode_of_payment",
+  "column_break_mandate",
+  "presentation_lead_days",
+  "dry_run_collection"
  ],
  "fields": [
   {
@@ -37,13 +43,48 @@
    "fieldname": "portal_logo",
    "fieldtype": "Attach Image",
    "label": "Portal Logo"
+  },
+  {
+   "fieldname": "mandate_collection_section",
+   "fieldtype": "Section Break",
+   "label": "Mandate Collection (NACH / UPI Autopay)"
+  },
+  {
+   "fieldname": "collection_provider",
+   "fieldtype": "Data",
+   "label": "Collection Provider",
+   "description": "Key of the installed provider adapter, for example digio_collect. Leave empty to turn automatic collection off."
+  },
+  {
+   "fieldname": "collection_mode_of_payment",
+   "fieldtype": "Link",
+   "label": "Mode of Payment for Collected Repayments",
+   "options": "Mode of Payment"
+  },
+  {
+   "fieldname": "column_break_mandate",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "2",
+   "fieldname": "presentation_lead_days",
+   "fieldtype": "Int",
+   "label": "Present Debit Days Before Due Date",
+   "description": "How many days before the due date the debit request is sent to the bank. UPI needs at least 2 days."
+  },
+  {
+   "default": "1",
+   "fieldname": "dry_run_collection",
+   "fieldtype": "Check",
+   "label": "Dry Run",
+   "description": "When on, the daily job only reports what it would present and sends nothing to the provider."
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-02-18 16:26:49.539993",
+ "modified": "2026-11-03 10:05:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Lending Settings",
