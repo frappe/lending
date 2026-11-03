@@ -131,7 +131,11 @@ def create_due_presentations(posting_date=None) -> list[dict]:
 	):
 		debit_date = max(add_days(posting_date, cint(get_setting("presentation_lead_days", 2))), getdate(mandate.first_collection_date))
 
-		if debit_date > getdate(mandate.final_collection_date) or not can_present(mandate.name, posting_date):
+		if debit_date > getdate(mandate.final_collection_date):
+			continue
+
+		attempt = next_attempt(mandate.name, posting_date)
+		if attempt.get("blocked"):
 			continue
 
 		if frappe.db.get_value("Loan", mandate.loan, "status") in ("Closed", "Written Off", "Settled"):
@@ -143,14 +147,30 @@ def create_due_presentations(posting_date=None) -> list[dict]:
 		if amount <= 0:
 			continue
 
-		planned.append({"loan_mandate": mandate.name, "loan": mandate.loan, "amount": amount, "due_date": str(debit_date)})
+		planned.append(
+			{
+				"loan_mandate": mandate.name,
+				"loan": mandate.loan,
+				"amount": amount,
+				"due_date": str(debit_date),
+				"representation_of": attempt["representation_of"],
+				"attempt_no": attempt["attempt_no"],
+			}
+		)
 
 		if not cint(get_setting("auto_present_debits", 0)):
 			continue
 
 		try:
 			doc = frappe.get_doc(
-				{"doctype": "Mandate Presentation", "loan_mandate": mandate.name, "amount": amount, "due_date": debit_date}
+				{
+					"doctype": "Mandate Presentation",
+					"loan_mandate": mandate.name,
+					"amount": amount,
+					"due_date": debit_date,
+					"representation_of": attempt["representation_of"],
+					"attempt_no": attempt["attempt_no"],
+				}
 			).insert(ignore_permissions=True)
 			frappe.db.commit()  # nosemgrep
 			doc.send_to_provider()
@@ -163,19 +183,64 @@ def create_due_presentations(posting_date=None) -> list[dict]:
 
 
 def can_present(mandate: str, posting_date) -> bool:
+	return not next_attempt(mandate, posting_date).get("blocked")
+
+
+def next_attempt(mandate: str, posting_date, manual: bool = False) -> dict:
+	"""Whether a debit can be presented on the mandate now, and if so as which attempt.
+
+	After a failed debit, the next one counts as a re-presentation of it. The bank's return code
+	decides whether that is allowed at all and how many times a month.
+	"""
 	posting_date = getdate(posting_date)
+
 	if frappe.db.exists("Mandate Presentation", {"loan_mandate": mandate, "status": ["in", ["Draft", "Sent"]]}):
-		return False
+		return {"blocked": _("A debit is still open on this mandate.")}
 
 	# A collected debit whose repayment is not booked yet would be counted as still owed.
 	if frappe.db.exists(
 		"Mandate Presentation", {"loan_mandate": mandate, "status": "Collected", "loan_repayment": ["is", "not set"]}
 	):
-		return False
+		return {"blocked": _("A collected debit on this mandate is not posted as a repayment yet.")}
 
-	wait_days = cint(get_setting("retry_wait_days", 3))
-	last_failed = frappe.db.get_value(
-		"Mandate Presentation", {"loan_mandate": mandate, "status": "Failed"}, "modified", order_by="modified desc"
+	last = frappe.db.get_value(
+		"Mandate Presentation",
+		{"loan_mandate": mandate, "status": ["in", ["Collected", "Failed"]]},
+		["name", "status", "modified", "bounce_reason", "representation_of", "attempt_no"],
+		order_by="creation desc",
+		as_dict=True,
 	)
 
-	return not (last_failed and getdate(last_failed) > add_days(posting_date, -wait_days))
+	if not last or last.status == "Collected":
+		return {"representation_of": None, "attempt_no": 1}
+
+	wait_days = cint(get_setting("retry_wait_days", 3))
+	if not manual and getdate(last.modified) > add_days(posting_date, -wait_days):
+		return {"blocked": _("The last debit failed less than {0} days ago.").format(wait_days)}
+
+	reason = frappe.db.get_value("Bounce Reason", last.bounce_reason, ["can_represent", "monthly_limit"], as_dict=True) if last.bounce_reason else None
+
+	if not reason:
+		# An unknown code is not guessed at by the job. A person may still decide.
+		if manual:
+			return {"representation_of": last.representation_of or last.name, "attempt_no": cint(last.attempt_no) + 1}
+
+		return {"blocked": _("The return code of the last debit is not in Bounce Reason.")}
+
+	if not reason.can_represent:
+		return {"blocked": _("The bank does not allow this debit to be presented again ({0}).").format(last.bounce_reason)}
+
+	attempt_no = cint(last.attempt_no) + 1
+	if attempt_no > cint(get_setting("max_presentation_attempts", 3)):
+		return {"blocked": _("This debit has reached the most attempts allowed.")}
+
+	root = last.representation_of or last.name
+	if reason.monthly_limit:
+		this_month = frappe.db.count(
+			"Mandate Presentation",
+			{"representation_of": root, "creation": [">=", posting_date.replace(day=1)], "status": ["!=", "Cancelled"]},
+		)
+		if this_month >= reason.monthly_limit:
+			return {"blocked": _("The bank allows only {0} re-presentations a month for this return code.").format(reason.monthly_limit)}
+
+	return {"representation_of": root, "attempt_no": attempt_no}

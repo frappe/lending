@@ -16,7 +16,12 @@
   "column_break_mandate",
   "presentation_lead_days",
   "auto_present_debits",
-  "retry_wait_days"
+  "retry_wait_days",
+  "bounce_section",
+  "bounce_charge_type",
+  "levy_bounce_charge_automatically",
+  "column_break_bounce",
+  "max_presentation_attempts"
  ],
  "fields": [
   {
@@ -86,13 +91,43 @@
    "fieldtype": "Int",
    "label": "Wait Days After a Failed Debit",
    "description": "The daily job will not present a new debit on a mandate for this many days after a failed one."
+  },
+  {
+   "fieldname": "bounce_section",
+   "fieldtype": "Section Break",
+   "label": "Failed Debits (Bounce)"
+  },
+  {
+   "fieldname": "bounce_charge_type",
+   "fieldtype": "Link",
+   "options": "Item",
+   "label": "Bounce Charge",
+   "description": "Charge item. Its amount comes from the Loan Charges table of the loan product."
+  },
+  {
+   "default": "0",
+   "fieldname": "levy_bounce_charge_automatically",
+   "fieldtype": "Check",
+   "label": "Levy Bounce Charge Automatically",
+   "description": "Check the charge policy with your compliance team before turning this on."
+  },
+  {
+   "fieldname": "column_break_bounce",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "3",
+   "fieldname": "max_presentation_attempts",
+   "fieldtype": "Int",
+   "label": "Maximum Attempts per Debit",
+   "description": "First presentation plus re-presentations. The bank's own monthly limit for each return code also applies."
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-03 10:05:00.000000",
+ "modified": "2026-11-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Lending Settings",
