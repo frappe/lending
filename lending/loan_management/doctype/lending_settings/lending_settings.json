@@ -15,7 +15,8 @@
   "collection_mode_of_payment",
   "column_break_mandate",
   "presentation_lead_days",
-  "dry_run_collection"
+  "auto_present_debits",
+  "retry_wait_days"
  ],
  "fields": [
   {
@@ -69,15 +70,22 @@
    "default": "2",
    "fieldname": "presentation_lead_days",
    "fieldtype": "Int",
-   "label": "Present Debit Days Before Due Date",
-   "description": "How many days before the due date the debit request is sent to the bank. UPI needs at least 2 days."
+   "label": "Days Between Debit Request and Debit Date",
+   "description": "The daily job asks for a debit this many days before the money is taken. UPI needs at least 2 days."
   },
   {
-   "default": "1",
-   "fieldname": "dry_run_collection",
+   "default": "0",
+   "fieldname": "auto_present_debits",
    "fieldtype": "Check",
-   "label": "Dry Run",
-   "description": "When on, the daily job only reports what it would present and sends nothing to the provider."
+   "label": "Present Debits Automatically",
+   "description": "When off, the daily job only works out what it would present and sends nothing to the provider."
+  },
+  {
+   "default": "3",
+   "fieldname": "retry_wait_days",
+   "fieldtype": "Int",
+   "label": "Wait Days After a Failed Debit",
+   "description": "The daily job will not present a new debit on a mandate for this many days after a failed one."
   }
  ],
  "grid_page_length": 50,

@@ -15,11 +15,12 @@ class LendingSettings(Document):
 		from frappe.types import DF
 
 		auto_create_customer: DF.Check
+		auto_present_debits: DF.Check
 		collection_mode_of_payment: DF.Link | None
 		collection_provider: DF.Data | None
-		dry_run_collection: DF.Check
 		portal_logo: DF.AttachImage | None
 		presentation_lead_days: DF.Int
+		retry_wait_days: DF.Int
 	# end: auto-generated types
 
 	pass

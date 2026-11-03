@@ -1,0 +1,248 @@
+# Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
+# For license information, please see license.txt
+
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import add_days, flt, get_datetime, getdate, now_datetime, today
+
+from lending.loan_integrations import collection
+from lending.loan_integrations.api import run_integration
+from lending.loan_management.doctype.bounce_reason.bounce_reason import get_bounce_reason
+from lending.loan_management.mandate_collection import get_collection_provider
+
+OPEN_STATUSES = ("Draft", "Sent")
+FINAL_STATUSES = ("Collected", "Failed", "Not Sent", "Cancelled")
+
+PROVIDER_FIELDS = ("provider_plan_id", "provider_txn_id", "utr", "failure_code", "failure_reason")
+
+# With no demand raised yet, a collected amount waits this long for the demand job before it is
+# posted as it is.
+DEMAND_GRACE_DAYS = 3
+
+
+class MandatePresentation(Document):
+	# begin: auto-generated types
+	# This code is auto-generated. Do not modify anything in this block.
+
+	from typing import TYPE_CHECKING
+
+	if TYPE_CHECKING:
+		from frappe.types import DF
+
+		amount: DF.Currency
+		attempt_no: DF.Int
+		bounce_reason: DF.Link | None
+		collected_on: DF.Datetime | None
+		company: DF.Link | None
+		crn: DF.Data | None
+		due_date: DF.Date
+		failure_code: DF.Data | None
+		failure_reason: DF.SmallText | None
+		last_synced_on: DF.Datetime | None
+		loan: DF.Link | None
+		loan_mandate: DF.Link
+		loan_repayment: DF.Link | None
+		mandate_type: DF.Data | None
+		posting_error: DF.SmallText | None
+		provider_plan_id: DF.Data | None
+		provider_txn_id: DF.Data | None
+		representation_of: DF.Link | None
+		status: DF.Literal["Draft", "Sent", "Collected", "Failed", "Not Sent", "Cancelled"]
+		utr: DF.Data | None
+	# end: auto-generated types
+
+	def before_insert(self):
+		self.crn = f"MP{frappe.generate_hash(length=12).upper()}"
+
+	def validate(self):
+		if self.flags.from_provider:
+			return
+
+		mandate = frappe.db.get_value(
+			"Loan Mandate",
+			self.loan_mandate,
+			["status", "maximum_amount", "frequency", "collection_amount", "first_collection_date", "final_collection_date"],
+			as_dict=True,
+		)
+
+		if mandate.status != "Active":
+			frappe.throw(_("Loan Mandate {0} is {1}. Only an Active mandate can be debited.").format(self.loan_mandate, mandate.status))
+
+		limit = mandate.collection_amount if mandate.frequency == "Monthly" else mandate.maximum_amount
+
+		if flt(self.amount) <= 0 or flt(self.amount) > flt(limit):
+			frappe.throw(_("Amount must be more than zero and not more than {0}.").format(flt(limit)))
+
+		if getdate(self.due_date) < getdate(mandate.first_collection_date):
+			frappe.throw(_("Debit Date cannot be before the First Collection Date of the mandate."))
+
+		if getdate(self.due_date) > getdate(mandate.final_collection_date):
+			frappe.throw(_("Debit Date is after the Final Collection Date of the mandate."))
+
+		if self.is_new() and self.status in OPEN_STATUSES:
+			self.validate_no_other_open_debit()
+
+	def validate_no_other_open_debit(self):
+		# Banks take one debit at a time on a mandate.
+		other = frappe.db.exists(
+			"Mandate Presentation",
+			{"loan_mandate": self.loan_mandate, "status": ["in", list(OPEN_STATUSES)], "name": ["!=", self.name]},
+		)
+
+		if other:
+			frappe.throw(_("{0} is still open on this mandate.").format(other))
+
+	def apply_provider_update(self, update: dict):
+		"""Take over what the provider said. Safe to call again with the same or an older message."""
+		# Row lock: a webhook and the daily job may both report the same result at once.
+		frappe.db.get_value(self.doctype, self.name, "modified", for_update=True)
+		self.reload()
+
+		status = update.get("status")
+
+		if status and self.status not in FINAL_STATUSES:
+			self.status = status
+
+		for fieldname in PROVIDER_FIELDS:
+			if update.get(fieldname):
+				self.set(fieldname, update[fieldname])
+
+		if self.status == "Collected" and not self.collected_on:
+			self.collected_on = update.get("collected_on") or now_datetime()
+
+		if self.status == "Failed" and not self.bounce_reason:
+			self.bounce_reason = get_bounce_reason(self.mandate_type, self.failure_code)
+
+		self.last_synced_on = now_datetime()
+		self.flags.from_provider = True
+		self.save(ignore_permissions=True)
+
+		if self.status == "Collected":
+			self.post_repayment()
+
+		if self.status == "Failed":
+			self.handle_bounce()
+
+	def post_repayment(self):
+		"""Book the collected money through the normal repayment path, once.
+
+		A failure here must not undo the fact that the bank paid us, so the reason is kept on the
+		row and the daily job tries again.
+		"""
+		if self.loan_repayment:
+			return
+
+		reference = self.utr or self.provider_txn_id or self.name
+
+		if existing := frappe.db.get_value(
+			"Loan Repayment",
+			{"against_loan": self.loan, "reference_number": reference, "docstatus": ["<", 2]},
+		):
+			self.db_set({"loan_repayment": existing, "posting_error": None})
+			return
+
+		value_date = getdate(self.collected_on)
+
+		if not self.demand_exists(value_date) and getdate(today()) < add_days(value_date, DEMAND_GRACE_DAYS):
+			self.db_set("posting_error", _("Waiting for the loan demand to be raised."))
+			return
+
+		savepoint = "mandate_presentation_repayment"
+		frappe.db.savepoint(savepoint)
+
+		try:
+			repayment = frappe.get_doc(
+				{
+					"doctype": "Loan Repayment",
+					"against_loan": self.loan,
+					"company": self.company,
+					"posting_date": get_datetime(self.collected_on),
+					"value_date": get_datetime(self.collected_on),
+					"amount_paid": self.amount,
+					"repayment_type": "Normal Repayment",
+					"reference_number": reference,
+					"reference_date": value_date,
+					"mode_of_payment": frappe.db.get_single_value("Lending Settings", "collection_mode_of_payment"),
+				}
+			)
+			repayment.insert(ignore_permissions=True)
+			repayment.submit()
+		except Exception as e:
+			frappe.db.rollback(save_point=savepoint)
+			self.db_set("posting_error", str(e)[:500])
+			frappe.log_error(
+				title=f"Could not post the collected repayment for {self.name}",
+				message=frappe.get_traceback(),
+				reference_doctype=self.doctype,
+				reference_name=self.name,
+			)
+			return
+
+		frappe.db.release_savepoint(savepoint)
+		self.db_set({"loan_repayment": repayment.name, "posting_error": None})
+
+	def demand_exists(self, value_date) -> bool:
+		return bool(
+			frappe.db.exists(
+				"Loan Demand",
+				{
+					"loan": self.loan,
+					"docstatus": 1,
+					"outstanding_amount": [">", 0],
+					"demand_date": ["<", add_days(value_date, 1)],
+				},
+			)
+		)
+
+	def handle_bounce(self):
+		"""Left for the bounce flow: charge and presenting again."""
+
+	@frappe.whitelist()
+	def send_to_provider(self):
+		frappe.has_permission(self.doctype, "write", self, throw=True)
+
+		if self.status != "Draft":
+			frappe.throw(_("Only a Draft debit can be sent. This one is {0}.").format(self.status))
+
+		provider = get_collection_provider(required=True)
+		context = self.provider_context(collection.CREATE_DEBIT)
+		result = run_integration(provider, context, self, collection.CREATE_DEBIT)
+
+		if result["status"] != "Completed":
+			frappe.throw(_("The provider did not take the debit: {0}").format(result.get("error")))
+
+		self.reload()
+		return self.as_dict()
+
+	@frappe.whitelist()
+	def refresh_from_provider(self):
+		from lending.loan_integrations.adapters import get_adapter
+
+		frappe.has_permission(self.doctype, "write", self, throw=True)
+
+		if not self.provider_txn_id:
+			frappe.throw(_("This debit has not been sent to the provider yet."))
+
+		provider = get_collection_provider(required=True)
+		result = get_adapter(provider).get_debit(self.provider_txn_id)
+		self.apply_provider_update(result["update"])
+		return self.as_dict()
+
+	def provider_context(self, operation: str) -> dict:
+		mandate = frappe.get_doc("Loan Mandate", self.loan_mandate)
+
+		return {
+			"operation": operation,
+			"reference_doctype": self.doctype,
+			"reference_name": self.name,
+			"crn": self.crn,
+			"amount": flt(self.amount),
+			"due_date": str(getdate(self.due_date)),
+			"mandate_type": mandate.mandate_type,
+			"provider_mandate_id": mandate.provider_mandate_id,
+			"umrn": mandate.umrn,
+			"mandate_crn": mandate.crn,
+			"provider_plan_id": self.provider_plan_id,
+			"provider_txn_id": self.provider_txn_id,
+		}
