@@ -1,0 +1,330 @@
+{
+ "actions": [],
+ "creation": "2026-11-03 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "loan",
+  "applicant_type",
+  "applicant",
+  "company",
+  "col_4",
+  "mandate_type",
+  "status",
+  "provider",
+  "crn",
+  "sec_9",
+  "frequency",
+  "maximum_amount",
+  "collection_amount",
+  "col_13",
+  "first_collection_date",
+  "final_collection_date",
+  "sec_16",
+  "account_holder_name",
+  "customer_email",
+  "customer_mobile",
+  "col_20",
+  "bank_name",
+  "bank_code",
+  "account_number",
+  "account_type",
+  "vpa",
+  "sec_26",
+  "provider_mandate_id",
+  "umrn",
+  "authentication_url",
+  "col_30",
+  "reject_code",
+  "reject_reason",
+  "registered_on",
+  "last_synced_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "loan",
+   "fieldtype": "Link",
+   "label": "Loan",
+   "options": "Loan",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "applicant_type",
+   "fieldtype": "Data",
+   "label": "Applicant Type",
+   "read_only": 1,
+   "fetch_from": "loan.applicant_type"
+  },
+  {
+   "fieldname": "applicant",
+   "fieldtype": "Dynamic Link",
+   "label": "Applicant",
+   "options": "applicant_type",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "fetch_from": "loan.company"
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "col_4"
+  },
+  {
+   "fieldname": "mandate_type",
+   "fieldtype": "Data",
+   "label": "Mandate Type",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Set by the provider app, for example NACH or UPI Autopay."
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nPending Authorisation\nPending Registration\nActive\nRejected\nFailed\nCancelled\nRevoked\nExpired",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Data",
+   "label": "Provider",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Provider the mandate was sent to."
+  },
+  {
+   "fieldname": "crn",
+   "fieldtype": "Data",
+   "label": "Our Reference",
+   "read_only": 1,
+   "no_copy": 1,
+   "unique": 1,
+   "description": "Reference sent to the provider. Up to 20 letters or digits."
+  },
+  {
+   "fieldtype": "Section Break",
+   "label": "Mandate Terms",
+   "fieldname": "sec_9"
+  },
+  {
+   "fieldname": "frequency",
+   "fieldtype": "Select",
+   "label": "Frequency",
+   "options": "Adhoc\nMonthly",
+   "default": "Adhoc",
+   "reqd": 1
+  },
+  {
+   "fieldname": "maximum_amount",
+   "fieldtype": "Currency",
+   "label": "Maximum Amount",
+   "reqd": 1,
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "collection_amount",
+   "fieldtype": "Currency",
+   "label": "Collection Amount",
+   "options": "Company:company:default_currency",
+   "depends_on": "eval:doc.frequency=='Monthly'",
+   "mandatory_depends_on": "eval:doc.frequency=='Monthly'"
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "col_13"
+  },
+  {
+   "fieldname": "first_collection_date",
+   "fieldtype": "Date",
+   "label": "First Collection Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "final_collection_date",
+   "fieldtype": "Date",
+   "label": "Final Collection Date",
+   "reqd": 1
+  },
+  {
+   "fieldtype": "Section Break",
+   "label": "Customer Bank Account",
+   "fieldname": "sec_16"
+  },
+  {
+   "fieldname": "account_holder_name",
+   "fieldtype": "Data",
+   "label": "Account Holder Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer_email",
+   "fieldtype": "Data",
+   "label": "Customer Email",
+   "options": "Email",
+   "reqd": 1
+  },
+  {
+   "fieldname": "customer_mobile",
+   "fieldtype": "Data",
+   "label": "Customer Mobile",
+   "options": "Phone"
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "col_20"
+  },
+  {
+   "fieldname": "bank_name",
+   "fieldtype": "Data",
+   "label": "Bank Name"
+  },
+  {
+   "fieldname": "bank_code",
+   "fieldtype": "Data",
+   "label": "Bank Branch Code",
+   "reqd": 1,
+   "description": "IFSC in India."
+  },
+  {
+   "fieldname": "account_number",
+   "fieldtype": "Data",
+   "label": "Account Number",
+   "reqd": 1
+  },
+  {
+   "fieldname": "account_type",
+   "fieldtype": "Select",
+   "label": "Account Type",
+   "options": "savings\ncurrent",
+   "default": "savings"
+  },
+  {
+   "fieldname": "vpa",
+   "fieldtype": "Data",
+   "label": "Payment Address",
+   "description": "UPI ID in India, needed for UPI Autopay."
+  },
+  {
+   "fieldtype": "Section Break",
+   "label": "Provider Response",
+   "fieldname": "sec_26"
+  },
+  {
+   "fieldname": "provider_mandate_id",
+   "fieldtype": "Data",
+   "label": "Provider Mandate Id",
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "umrn",
+   "fieldtype": "Data",
+   "label": "UMRN",
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "authentication_url",
+   "fieldtype": "Small Text",
+   "label": "Authentication Url",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "col_30"
+  },
+  {
+   "fieldname": "reject_code",
+   "fieldtype": "Data",
+   "label": "Reject Code",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "reject_reason",
+   "fieldtype": "Small Text",
+   "label": "Reject Reason",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "registered_on",
+   "fieldtype": "Datetime",
+   "label": "Registered On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "last_synced_on",
+   "fieldtype": "Datetime",
+   "label": "Last Synced On",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-03 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Loan Management",
+ "name": "Loan Mandate",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "System Manager"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "Loan Manager"
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Loan Reporter"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "LMD-.#####",
+ "search_fields": "loan,applicant,umrn",
+ "track_changes": 1
+}
