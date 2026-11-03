@@ -222,4 +222,5 @@ class LoanMandate(Document):
 			"account_type": self.account_type,
 			"vpa": self.vpa,
 			"provider_mandate_id": self.provider_mandate_id,
+			"umrn": self.umrn,
 		}

@@ -286,6 +286,32 @@ class MandatePresentation(Document):
 		return self.as_dict()
 
 	@frappe.whitelist()
+	def cancel_with_provider(self):
+		frappe.has_permission(self.doctype, "write", self, throw=True)
+
+		if self.status == "Draft":
+			self.apply_provider_update({"status": "Cancelled"})
+			return self.as_dict()
+
+		if self.status != "Sent":
+			frappe.throw(_("A {0} debit cannot be cancelled.").format(self.status))
+
+		if getdate(self.due_date) <= getdate(today()):
+			frappe.throw(_("The bank may already be taking this debit. It can be cancelled only before the Debit Date."))
+
+		if not self.provider_txn_id:
+			frappe.throw(_("The provider has not given a transaction id for this debit yet. Refresh it first."))
+
+		provider = get_collection_provider(required=True)
+		result = run_integration(provider, self.provider_context(collection.CANCEL_DEBIT), self, collection.CANCEL_DEBIT)
+
+		if result["status"] != "Completed":
+			frappe.throw(_("The provider did not cancel the debit: {0}").format(result.get("error")))
+
+		self.reload()
+		return self.as_dict()
+
+	@frappe.whitelist()
 	def refresh_from_provider(self):
 		from lending.loan_integrations.adapters import get_adapter
 

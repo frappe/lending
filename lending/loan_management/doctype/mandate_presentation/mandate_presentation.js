@@ -32,6 +32,12 @@ frappe.ui.form.on('Mandate Presentation', {
 			frm.add_custom_button(__('Refresh Status'), () => run('refresh_from_provider'));
 		}
 
+		if (['Draft', 'Sent'].includes(frm.doc.status)) {
+			frm.add_custom_button(__('Cancel Debit'), () =>
+				run('cancel_with_provider', __('Cancel this debit request?'))
+			);
+		}
+
 		if (frm.doc.status === 'Failed') {
 			frm.add_custom_button(__('Present Again'), () =>
 				run('present_again', __('Present this debit to the bank again?')), __('Bounce')
