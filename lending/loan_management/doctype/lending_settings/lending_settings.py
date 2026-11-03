@@ -30,12 +30,15 @@ class LendingSettings(Document):
 
 		auto_create_customer: DF.Check
 		auto_present_debits: DF.Check
+		bounce_charge_type: DF.Link | None
 		collection_mode_of_payment: DF.Link | None
 		collection_provider: DF.Data | None
 		enable_borrower_portal: DF.Check
 		enable_margin_call: DF.Check
 		enable_public_apply: DF.Check
+		levy_bounce_charge_automatically: DF.Check
 		margin_cure_days: DF.Int
+		max_presentation_attempts: DF.Int
 		mutual_fund_nav_adapter: DF.Literal[None]
 		mutual_fund_registry_adapter: DF.Literal[None]
 		portal_appearance: DF.Literal["System", "Light", "Dark"]

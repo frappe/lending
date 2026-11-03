@@ -27,6 +27,7 @@
   "bounce_reason",
   "failure_code",
   "failure_reason",
+  "bounce_charge_invoice",
   "sec_23",
   "representation_of",
   "attempt_no"
@@ -202,6 +203,14 @@
    "no_copy": 1
   },
   {
+   "fieldname": "bounce_charge_invoice",
+   "fieldtype": "Link",
+   "options": "Sales Invoice",
+   "label": "Bounce Charge Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
    "fieldtype": "Section Break",
    "label": "Re-presentation",
    "fieldname": "sec_23"
@@ -224,7 +233,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-03 10:00:00.000000",
+ "modified": "2026-11-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Mandate Presentation",
