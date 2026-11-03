@@ -79,6 +79,22 @@ class TestMandatePresentation(LendingTestSuite):
 		self.assertEqual(presentation.provider_txn_id, "NPT1")
 		self.assertEqual(FakeCollectAdapter.calls[0][1]["umrn"], "UMRN1")
 
+	def test_cancel_a_sent_debit_before_its_date(self):
+		presentation = self.sent()
+		FakeCollectAdapter.responses["cancel_debit"] = {"external_id": "NPT1", "update": {"status": "Cancelled"}}
+
+		presentation.cancel_with_provider()
+		self.assertEqual(presentation.status, "Cancelled")
+		self.assertEqual(FakeCollectAdapter.calls[-1][1]["provider_txn_id"], "NPT1")
+
+	def test_cancel_refused_on_or_after_the_debit_date(self):
+		presentation = self.sent()
+		frappe.db.set_value("Mandate Presentation", presentation.name, "due_date", nowdate())
+		presentation.reload()
+
+		with self.assertRaises(frappe.ValidationError):
+			presentation.cancel_with_provider()
+
 	def test_collected_posts_one_repayment_even_if_told_twice(self):
 		presentation = self.sent()
 		update = {"status": "Collected", "utr": "UTR123"}
