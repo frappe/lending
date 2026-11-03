@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, flt, get_datetime, getdate, now_datetime, today
+from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime, today
 
 from lending.loan_integrations import collection
 from lending.loan_integrations.api import run_integration
@@ -32,6 +32,7 @@ class MandatePresentation(Document):
 
 		amount: DF.Currency
 		attempt_no: DF.Int
+		bounce_charge_invoice: DF.Link | None
 		bounce_reason: DF.Link | None
 		collected_on: DF.Datetime | None
 		company: DF.Link | None
@@ -196,7 +197,119 @@ class MandatePresentation(Document):
 		)
 
 	def handle_bounce(self):
-		"""Left for the bounce flow: charge and presenting again."""
+		"""A failed debit may carry a charge. Presenting again is left to the daily job or a person."""
+		from lending.loan_management.mandate_collection import get_setting
+
+		if not cint(get_setting("levy_bounce_charge_automatically", 0)) or self.bounce_charge_invoice:
+			return
+
+		if not (self.bounce_reason and frappe.db.get_value("Bounce Reason", self.bounce_reason, "levy_charge")):
+			return
+
+		savepoint = "mandate_presentation_bounce_charge"
+		frappe.db.savepoint(savepoint)
+
+		try:
+			self.levy_bounce_charge()
+		except Exception:
+			frappe.db.rollback(save_point=savepoint)
+			frappe.log_error(
+				title=f"Could not levy the bounce charge for {self.name}",
+				message=frappe.get_traceback(),
+				reference_doctype=self.doctype,
+				reference_name=self.name,
+			)
+			return
+
+		frappe.db.release_savepoint(savepoint)
+
+	@frappe.whitelist()
+	def levy_bounce_charge(self):
+		"""Raise the bounce charge as a Sales Invoice on the loan, which raises a Charges demand."""
+		frappe.has_permission(self.doctype, "write", self, throw=True)
+
+		if self.status != "Failed":
+			frappe.throw(_("A bounce charge applies only to a failed debit."))
+
+		if self.bounce_charge_invoice:
+			frappe.throw(_("Bounce charge is already raised in {0}.").format(self.bounce_charge_invoice))
+
+		charge = frappe.db.get_single_value("Lending Settings", "bounce_charge_type")
+		if not charge:
+			frappe.throw(_("Set a Bounce Charge in Lending Settings first."))
+
+		loan = frappe.db.get_value("Loan", self.loan, ["applicant_type", "applicant", "loan_product"], as_dict=True)
+		if loan.applicant_type != "Customer":
+			frappe.throw(_("A bounce charge can be raised only for a loan given to a Customer."))
+
+		amount, income_account = self.get_bounce_charge_amount(loan.loan_product, charge)
+		if amount <= 0:
+			frappe.throw(_("No bounce charge amount is set for {0} on Loan Product {1}.").format(charge, loan.loan_product))
+
+		invoice = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"customer": loan.applicant,
+				"loan": self.loan,
+				"company": self.company,
+				"posting_date": today(),
+				"value_date": today(),
+				"due_date": today(),
+				"conversion_rate": 1,
+				"ignore_default_payment_terms_template": 1,
+				"remarks": _("Bounce charge for failed debit {0}").format(self.name),
+				"items": [{"item_code": charge, "qty": 1, "rate": amount, "income_account": income_account}],
+			}
+		)
+		invoice.insert(ignore_permissions=True)
+		invoice.submit()
+
+		self.db_set("bounce_charge_invoice", invoice.name)
+		return invoice.name
+
+	def get_bounce_charge_amount(self, loan_product: str, charge: str) -> tuple[float, str | None]:
+		row = frappe.db.get_value(
+			"Loan Charges",
+			{"parent": loan_product, "parenttype": "Loan Product", "charge_type": charge},
+			["charge_based_on", "amount", "percentage", "income_account"],
+			as_dict=True,
+		)
+
+		if not row:
+			return 0, None
+
+		if row.charge_based_on == "Percentage":
+			return flt(self.amount) * flt(row.percentage) / 100, row.income_account
+
+		return flt(row.amount), row.income_account
+
+	@frappe.whitelist()
+	def present_again(self):
+		"""Present a failed debit again, if the bank's return code and our limits allow it."""
+		from lending.loan_management.mandate_collection import get_setting, next_attempt
+
+		frappe.has_permission(self.doctype, "write", self, throw=True)
+
+		if self.status != "Failed":
+			frappe.throw(_("Only a failed debit can be presented again."))
+
+		attempt = next_attempt(self.loan_mandate, today(), manual=True)
+		if attempt.get("blocked"):
+			frappe.throw(attempt["blocked"])
+
+		debit_date = add_days(today(), cint(get_setting("presentation_lead_days", 2)))
+		again = frappe.get_doc(
+			{
+				"doctype": "Mandate Presentation",
+				"loan_mandate": self.loan_mandate,
+				"amount": self.amount,
+				"due_date": debit_date,
+				"representation_of": attempt["representation_of"],
+				"attempt_no": attempt["attempt_no"],
+			}
+		).insert(ignore_permissions=True)
+		again.send_to_provider()
+		return again.name
 
 	@frappe.whitelist()
 	def send_to_provider(self):
@@ -245,4 +358,12 @@ class MandatePresentation(Document):
 			"mandate_crn": mandate.crn,
 			"provider_plan_id": self.provider_plan_id,
 			"provider_txn_id": self.provider_txn_id,
+			"attempt_no": self.attempt_no,
+			# A provider may present a failed debit again through its own action, which the bank
+			# counts as a re-presentation, rather than as a new debit.
+			"represent_txn_id": frappe.db.get_value(
+				"Mandate Presentation", self.representation_of, "provider_txn_id"
+			)
+			if self.representation_of
+			else None,
 		}
