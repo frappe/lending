@@ -29,9 +29,9 @@ class LendingSettings(Document):
 		)
 
 		auto_create_customer: DF.Check
+		auto_present_debits: DF.Check
 		collection_mode_of_payment: DF.Link | None
 		collection_provider: DF.Data | None
-		dry_run_collection: DF.Check
 		enable_borrower_portal: DF.Check
 		enable_margin_call: DF.Check
 		enable_public_apply: DF.Check
@@ -62,6 +62,7 @@ class LendingSettings(Document):
 			"Custom",
 		]
 		presentation_lead_days: DF.Int
+		retry_wait_days: DF.Int
 		sale_charge: DF.Link | None
 	# end: auto-generated types
 
