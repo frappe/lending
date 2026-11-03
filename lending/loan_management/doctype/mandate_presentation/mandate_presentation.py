@@ -8,6 +8,7 @@ from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetim
 
 from lending.loan_integrations import collection
 from lending.loan_integrations.api import run_integration
+from lending.loan_management.bounce import raise_bounce_charge
 from lending.loan_management.doctype.bounce_reason.bounce_reason import get_bounce_reason
 from lending.loan_management.mandate_collection import get_collection_provider
 
@@ -234,54 +235,10 @@ class MandatePresentation(Document):
 		if self.bounce_charge_invoice:
 			frappe.throw(_("Bounce charge is already raised in {0}.").format(self.bounce_charge_invoice))
 
-		charge = frappe.db.get_single_value("Lending Settings", "bounce_charge_type")
-		if not charge:
-			frappe.throw(_("Set a Bounce Charge in Lending Settings first."))
+		invoice = raise_bounce_charge(self.loan, self.amount, _("Bounce charge for failed debit {0}").format(self.name))
 
-		loan = frappe.db.get_value("Loan", self.loan, ["applicant_type", "applicant", "loan_product"], as_dict=True)
-		if loan.applicant_type != "Customer":
-			frappe.throw(_("A bounce charge can be raised only for a loan given to a Customer."))
-
-		amount, income_account = self.get_bounce_charge_amount(loan.loan_product, charge)
-		if amount <= 0:
-			frappe.throw(_("No bounce charge amount is set for {0} on Loan Product {1}.").format(charge, loan.loan_product))
-
-		invoice = frappe.get_doc(
-			{
-				"doctype": "Sales Invoice",
-				"customer": loan.applicant,
-				"loan": self.loan,
-				"company": self.company,
-				"posting_date": today(),
-				"value_date": today(),
-				"due_date": today(),
-				"conversion_rate": 1,
-				"ignore_default_payment_terms_template": 1,
-				"remarks": _("Bounce charge for failed debit {0}").format(self.name),
-				"items": [{"item_code": charge, "qty": 1, "rate": amount, "income_account": income_account}],
-			}
-		)
-		invoice.insert(ignore_permissions=True)
-		invoice.submit()
-
-		self.db_set("bounce_charge_invoice", invoice.name)
-		return invoice.name
-
-	def get_bounce_charge_amount(self, loan_product: str, charge: str) -> tuple[float, str | None]:
-		row = frappe.db.get_value(
-			"Loan Charges",
-			{"parent": loan_product, "parenttype": "Loan Product", "charge_type": charge},
-			["charge_based_on", "amount", "percentage", "income_account"],
-			as_dict=True,
-		)
-
-		if not row:
-			return 0, None
-
-		if row.charge_based_on == "Percentage":
-			return flt(self.amount) * flt(row.percentage) / 100, row.income_account
-
-		return flt(row.amount), row.income_account
+		self.db_set("bounce_charge_invoice", invoice)
+		return invoice
 
 	@frappe.whitelist()
 	def present_again(self):
