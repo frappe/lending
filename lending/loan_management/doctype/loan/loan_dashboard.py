@@ -25,6 +25,10 @@ def get_data():
 				],
 			},
 			{
+				"label": "Auto Debit",
+				"items": ["Loan Mandate", "Mandate Presentation"],
+			},
+			{
 				"label": "Security",
 				"items": [
 					"Loan Security Assignment",
