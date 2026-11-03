@@ -1,0 +1,273 @@
+{
+ "actions": [],
+ "creation": "2026-11-03 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "loan_mandate",
+  "loan",
+  "company",
+  "mandate_type",
+  "col_4",
+  "status",
+  "amount",
+  "due_date",
+  "crn",
+  "sec_9",
+  "provider_plan_id",
+  "provider_txn_id",
+  "utr",
+  "col_13",
+  "collected_on",
+  "last_synced_on",
+  "sec_16",
+  "loan_repayment",
+  "posting_error",
+  "col_19",
+  "bounce_reason",
+  "failure_code",
+  "failure_reason",
+  "sec_23",
+  "representation_of",
+  "attempt_no"
+ ],
+ "fields": [
+  {
+   "fieldname": "loan_mandate",
+   "fieldtype": "Link",
+   "label": "Loan Mandate",
+   "options": "Loan Mandate",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "loan",
+   "fieldtype": "Link",
+   "label": "Loan",
+   "options": "Loan",
+   "read_only": 1,
+   "fetch_from": "loan_mandate.loan",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "fetch_from": "loan_mandate.company"
+  },
+  {
+   "fieldname": "mandate_type",
+   "fieldtype": "Data",
+   "label": "Mandate Type",
+   "read_only": 1,
+   "fetch_from": "loan_mandate.mandate_type"
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "col_4"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nSent\nCollected\nFailed\nNot Sent\nCancelled",
+   "default": "Draft",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "reqd": 1,
+   "in_list_view": 1,
+   "options": "Company:company:default_currency"
+  },
+  {
+   "fieldname": "due_date",
+   "fieldtype": "Date",
+   "label": "Debit Date",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "crn",
+   "fieldtype": "Data",
+   "label": "Our Reference",
+   "read_only": 1,
+   "no_copy": 1,
+   "unique": 1,
+   "description": "Sent to the provider as the reference of this debit."
+  },
+  {
+   "fieldtype": "Section Break",
+   "label": "Provider Response",
+   "fieldname": "sec_9"
+  },
+  {
+   "fieldname": "provider_plan_id",
+   "fieldtype": "Data",
+   "label": "Provider Plan Id",
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "provider_txn_id",
+   "fieldtype": "Data",
+   "label": "Provider Transaction Id",
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "utr",
+   "fieldtype": "Data",
+   "label": "UTR",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "col_13"
+  },
+  {
+   "fieldname": "collected_on",
+   "fieldtype": "Datetime",
+   "label": "Collected On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "last_synced_on",
+   "fieldtype": "Datetime",
+   "label": "Last Synced On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldtype": "Section Break",
+   "label": "Result",
+   "fieldname": "sec_16"
+  },
+  {
+   "fieldname": "loan_repayment",
+   "fieldtype": "Link",
+   "label": "Loan Repayment",
+   "options": "Loan Repayment",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "posting_error",
+   "fieldtype": "Small Text",
+   "label": "Posting Error",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Why the repayment could not be posted yet. The daily job tries again."
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "col_19"
+  },
+  {
+   "fieldname": "bounce_reason",
+   "fieldtype": "Link",
+   "label": "Bounce Reason",
+   "options": "Bounce Reason",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "failure_code",
+   "fieldtype": "Data",
+   "label": "Failure Code",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "failure_reason",
+   "fieldtype": "Small Text",
+   "label": "Failure Reason",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldtype": "Section Break",
+   "label": "Re-presentation",
+   "fieldname": "sec_23"
+  },
+  {
+   "fieldname": "representation_of",
+   "fieldtype": "Link",
+   "label": "Representation Of",
+   "options": "Mandate Presentation",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "attempt_no",
+   "fieldtype": "Int",
+   "label": "Attempt",
+   "default": "1",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-03 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Loan Management",
+ "name": "Mandate Presentation",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "System Manager"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "Loan Manager"
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Loan Reporter"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "MPR-.#####",
+ "search_fields": "loan,loan_mandate,utr",
+ "track_changes": 1
+}
