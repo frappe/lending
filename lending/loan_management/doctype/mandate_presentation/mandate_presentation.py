@@ -15,7 +15,7 @@ from lending.loan_management.mandate_collection import get_collection_provider
 OPEN_STATUSES = ("Draft", "Sent")
 FINAL_STATUSES = ("Collected", "Failed", "Not Sent", "Cancelled")
 
-PROVIDER_FIELDS = ("provider_plan_id", "provider_txn_id", "utr", "failure_code", "failure_reason")
+PROVIDER_FIELDS = ("provider_plan_id", "provider_txn_id", "utr", "failure_code", "failure_reason", "due_date")
 
 # With no demand raised yet, a collected amount waits this long for the demand job before it is
 # posted as it is.
