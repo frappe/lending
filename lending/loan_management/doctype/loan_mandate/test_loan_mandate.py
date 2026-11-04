@@ -1,6 +1,8 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
+from unittest.mock import patch
+
 import frappe
 
 from lending.tests.collection_utils import (
@@ -18,6 +20,10 @@ class TestLoanMandate(LendingTestSuite):
 		cls.loan, _disbursement = create_disbursed_loan()
 
 	def setUp(self):
+		# a refused call commits to keep its log, which would keep test data
+		patcher = patch.object(frappe.db, "commit")
+		patcher.start()
+		self.addCleanup(patcher.stop)
 		install_fake_adapter()
 
 	def test_crn_is_made_and_fits_the_provider_limit(self):

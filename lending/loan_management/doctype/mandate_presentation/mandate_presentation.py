@@ -280,7 +280,7 @@ class MandatePresentation(Document):
 		result = run_integration(provider, context, self, collection.CREATE_DEBIT)
 
 		if result["status"] != "Completed":
-			frappe.throw(_("The provider did not take the debit: {0}").format(result.get("error")))
+			collection.throw_keeping_log(_("The provider did not take the debit: {0}").format(result.get("error")))
 
 		self.reload()
 		return self.as_dict()
@@ -306,7 +306,7 @@ class MandatePresentation(Document):
 		result = run_integration(provider, self.provider_context(collection.CANCEL_DEBIT), self, collection.CANCEL_DEBIT)
 
 		if result["status"] != "Completed":
-			frappe.throw(_("The provider did not cancel the debit: {0}").format(result.get("error")))
+			collection.throw_keeping_log(_("The provider did not cancel the debit: {0}").format(result.get("error")))
 
 		self.reload()
 		return self.as_dict()
