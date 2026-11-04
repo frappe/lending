@@ -157,7 +157,7 @@ class LoanMandate(Document):
 		result = run_integration(provider, self.provider_context(collection.CREATE_MANDATE), self, collection.CREATE_MANDATE)
 
 		if result["status"] != "Completed":
-			frappe.throw(_("The provider did not take the mandate: {0}").format(result.get("error")))
+			collection.throw_keeping_log(_("The provider did not take the mandate: {0}").format(result.get("error")))
 
 		self.reload()
 		return self.as_dict()
@@ -182,7 +182,7 @@ class LoanMandate(Document):
 		result = run_integration(self.provider, self.provider_context(collection.CANCEL_MANDATE), self, collection.CANCEL_MANDATE)
 
 		if result["status"] != "Completed":
-			frappe.throw(_("The provider did not cancel the mandate: {0}").format(result.get("error")))
+			collection.throw_keeping_log(_("The provider did not cancel the mandate: {0}").format(result.get("error")))
 
 		self.reload()
 		return self.as_dict()
