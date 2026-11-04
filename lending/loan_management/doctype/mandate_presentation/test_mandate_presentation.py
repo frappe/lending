@@ -28,6 +28,11 @@ def make_presentation(mandate, amount=10000, due_date=None, **extra):
 	).insert(ignore_permissions=True)
 
 
+def calls_for(mandate):
+	"""The job goes through every active mandate on the site, not only the one made by the test."""
+	return [call for call in FakeCollectAdapter.calls if call[1].get("mandate_crn") == mandate.crn]
+
+
 class TestMandatePresentation(LendingTestSuite):
 	@classmethod
 	def make_class_data(cls):
@@ -53,6 +58,14 @@ class TestMandatePresentation(LendingTestSuite):
 		presentation = make_presentation(self.mandate)
 		presentation.send_to_provider()
 		return presentation
+
+	def test_the_debit_date_follows_the_provider(self):
+		presentation = self.sent()
+		moved = add_days(nowdate(), 5)
+
+		presentation.apply_provider_update({"due_date": moved})
+
+		self.assertEqual(str(frappe.db.get_value("Mandate Presentation", presentation.name, "due_date")), moved)
 
 	def test_the_daily_job_leaves_a_draft_alone_when_automatic_debits_are_off(self):
 		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 0)
@@ -186,7 +199,7 @@ class TestMandatePresentation(LendingTestSuite):
 		self.assertEqual(len(rows), 1)
 		self.assertEqual(rows[0].status, "Sent")
 		self.assertGreater(rows[0].amount, 0)
-		self.assertEqual(len(FakeCollectAdapter.calls), 1)
+		self.assertEqual(len(calls_for(self.mandate)), 1)
 
 	def test_daily_job_waits_after_a_failed_debit(self):
 		presentation = self.sent()
@@ -268,7 +281,7 @@ class TestMandateBounce(LendingTestSuite):
 		self.assertEqual(len(again), 1)
 		self.assertEqual(again[0].representation_of, first.name)
 		self.assertEqual(again[0].attempt_no, 2)
-		self.assertEqual(FakeCollectAdapter.calls[-1][1]["represent_txn_id"], "NPT1")
+		self.assertEqual(calls_for(self.mandate)[-1][1]["represent_txn_id"], "NPT1")
 
 	def test_job_waits_before_presenting_again(self):
 		self.failed("04", days_ago=0)

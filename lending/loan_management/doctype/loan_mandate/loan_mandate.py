@@ -17,7 +17,14 @@ from lending.loan_management.mandate_collection import get_collection_provider
 TERMINAL_STATUSES = ("Rejected", "Failed", "Cancelled", "Revoked", "Expired")
 FORWARD_ORDER = {"Draft": 0, "Pending Authorisation": 1, "Pending Registration": 2, "Active": 3}
 
-PROVIDER_FIELDS = ("provider_mandate_id", "umrn", "authentication_url", "reject_code", "reject_reason")
+PROVIDER_FIELDS = (
+	"provider_mandate_id",
+	"umrn",
+	"authentication_url",
+	"reject_code",
+	"reject_reason",
+	"first_collection_date",
+)
 
 CRN_PATTERN = re.compile(r"^[A-Za-z0-9]{1,20}$")
 
