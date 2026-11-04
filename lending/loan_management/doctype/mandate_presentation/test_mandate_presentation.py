@@ -54,6 +54,36 @@ class TestMandatePresentation(LendingTestSuite):
 		presentation.send_to_provider()
 		return presentation
 
+	def test_the_daily_job_leaves_a_draft_alone_when_automatic_debits_are_off(self):
+		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 0)
+		presentation = make_presentation(self.mandate)
+		late = make_presentation(self.mandate, status="Not Sent", due_date=add_days(nowdate(), 3))
+		late.db_set({"status": "Draft", "due_date": nowdate()})
+
+		mandate_collection.retry_unsent_presentations()
+
+		self.assertEqual(FakeCollectAdapter.calls, [])
+		self.assertEqual(frappe.db.get_value("Mandate Presentation", presentation.name, "status"), "Draft")
+		self.assertEqual(frappe.db.get_value("Mandate Presentation", late.name, "status"), "Not Sent")
+
+	def test_a_refused_debit_keeps_its_log(self):
+		FakeCollectAdapter.responses["create_debit"] = Exception("Mandate entity not found")
+		presentation = make_presentation(self.mandate)
+		frappe.db.commit.reset_mock()
+
+		with self.assertRaises(frappe.ValidationError):
+			presentation.send_to_provider()
+
+		frappe.db.commit.assert_called_once()
+		self.assertEqual(
+			frappe.db.get_value(
+				"Integration Request",
+				{"reference_doctype": "Mandate Presentation", "reference_docname": presentation.name},
+				"status",
+			),
+			"Failed",
+		)
+
 	def test_only_an_active_mandate_with_room_can_be_debited(self):
 		draft = make_mandate(self.loan.name)
 

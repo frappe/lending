@@ -101,13 +101,15 @@ def sync_open_presentations():
 
 
 def retry_unsent_presentations():
+	auto_present = cint(get_setting("auto_present_debits", 0))
+
 	for name in frappe.get_all("Mandate Presentation", filters={"status": "Draft"}, pluck="name"):
 		doc = frappe.get_doc("Mandate Presentation", name)
 
 		try:
 			if getdate(doc.due_date) <= getdate(today()):
 				doc.apply_provider_update({"status": "Not Sent"})
-			else:
+			elif auto_present:
 				doc.send_to_provider()
 
 			frappe.db.commit()  # nosemgrep
