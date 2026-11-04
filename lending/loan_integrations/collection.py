@@ -16,6 +16,13 @@ CANCEL_DEBIT = "Cancel Debit"
 OPERATIONS = (CREATE_MANDATE, CANCEL_MANDATE, CREATE_DEBIT, CANCEL_DEBIT)
 
 
+def throw_keeping_log(message: str):
+	"""A throw rolls back the Integration Request of the failed call. That row is the only record
+	of the failure, and when the provider did answer it is also what stops a second debit."""
+	frappe.db.commit()  # nosemgrep
+	frappe.throw(message)
+
+
 class CollectionAdapter(BaseAdapter):
 	"""Base for a provider that registers bank mandates (NACH, UPI Autopay) and debits them.
 

@@ -8,6 +8,8 @@ from lending.loan_management.doctype.process_loan_demand.process_loan_demand imp
 )
 from lending.tests.test_utils import create_loan, make_loan_disbursement_entry
 
+TEST_RAIL = "TestRail"
+
 
 class FakeCollectAdapter(CollectionAdapter):
 	"""Stands in for a provider. Tests set `responses` to what each call should answer."""
@@ -49,8 +51,17 @@ class FakeCollectAdapter(CollectionAdapter):
 def install_fake_adapter(responses=None):
 	FakeCollectAdapter.responses = responses or {}
 	FakeCollectAdapter.calls = []
+	allow_test_rail()
 	register(FakeCollectAdapter)
 	frappe.db.set_single_value("Lending Settings", "collection_provider", FakeCollectAdapter.key)
+
+
+def allow_test_rail():
+	"""A country app may turn Mandate Type into a list of its own rails."""
+	field = frappe.get_meta("Loan Mandate").get_field("mandate_type")
+
+	if field.options and TEST_RAIL not in field.options:
+		field.options += f"\n{TEST_RAIL}"
 
 
 def create_disbursed_loan(days_back=70, first_emi_days_back=40):
