@@ -155,6 +155,27 @@ class TestMandatePresentation(LendingTestSuite):
 			frappe.db.get_value("Loan Repayment", repayments[0].name, "amount_paid"), 10000
 		)
 
+	def test_an_old_copy_of_the_debit_does_not_post_a_second_repayment(self):
+		presentation = self.sent()
+		old_copy = frappe.get_doc("Mandate Presentation", presentation.name)
+
+		presentation.apply_provider_update({"status": "Collected", "utr": "UTR777"})
+		old_copy.post_repayment()
+
+		self.assertEqual(
+			frappe.db.count("Loan Repayment", {"against_loan": self.loan.name, "reference_number": ["in", ["UTR777", "NPT1"]], "docstatus": 1}),
+			1,
+		)
+
+	def test_money_on_a_closed_debit_is_raised_for_a_person(self):
+		presentation = self.sent()
+		presentation.apply_provider_update({"status": "Failed", "failure_code": "04"})
+
+		with patch.object(frappe, "log_error") as log_error:
+			presentation.apply_provider_update({"status": "Collected", "utr": "LATE"})
+
+		self.assertIn("collected after", log_error.call_args.kwargs["title"])
+
 	def test_failed_debit_keeps_the_reason_and_cannot_turn_into_collected(self):
 		frappe.get_doc(
 			{"doctype": "Bounce Reason", "rail": "TestRail", "reason_code": "04", "reason_name": "Balance Insufficient"}
@@ -343,6 +364,11 @@ class TestMandateBounce(LendingTestSuite):
 
 		with self.assertRaises(frappe.ValidationError):
 			presentation.levy_bounce_charge()
+
+		old_copy = frappe.get_doc("Mandate Presentation", presentation.name)
+		old_copy.bounce_charge_invoice = None
+		with self.assertRaises(frappe.ValidationError):
+			old_copy.levy_bounce_charge()
 
 	def test_no_charge_when_turned_off(self):
 		frappe.db.set_single_value("Lending Settings", "levy_bounce_charge_automatically", 0)

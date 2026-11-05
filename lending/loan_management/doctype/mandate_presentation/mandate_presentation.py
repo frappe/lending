@@ -103,6 +103,15 @@ class MandatePresentation(Document):
 
 		status = update.get("status")
 
+		if status == "Collected" and self.status in FINAL_STATUSES and self.status != "Collected":
+			# The bank took the money on a debit already closed here, so a person must settle it.
+			frappe.log_error(
+				title=f"Debit {self.name} was collected after it was marked {self.status}",
+				message=frappe.as_json(update),
+				reference_doctype=self.doctype,
+				reference_name=self.name,
+			)
+
 		if status and self.status not in FINAL_STATUSES:
 			self.status = status
 
@@ -132,7 +141,8 @@ class MandatePresentation(Document):
 		A failure here must not undo the fact that the bank paid us, so the reason is kept on the
 		row and the daily job tries again.
 		"""
-		if self.loan_repayment:
+		# A locking read sees the latest row, so the daily job and a webhook cannot both post it.
+		if frappe.db.get_value(self.doctype, self.name, "loan_repayment", for_update=True):
 			return
 
 		reference = self.utr or self.provider_txn_id or self.name
@@ -232,8 +242,10 @@ class MandatePresentation(Document):
 		if self.status != "Failed":
 			frappe.throw(_("A bounce charge applies only to a failed debit."))
 
-		if self.bounce_charge_invoice:
-			frappe.throw(_("Bounce charge is already raised in {0}.").format(self.bounce_charge_invoice))
+		# A locking read sees the latest row, so a second click cannot raise a second invoice.
+		raised = frappe.db.get_value(self.doctype, self.name, "bounce_charge_invoice", for_update=True)
+		if raised:
+			frappe.throw(_("Bounce charge is already raised in {0}.").format(raised))
 
 		invoice = raise_bounce_charge(self.loan, self.amount, _("Bounce charge for failed debit {0}").format(self.name))
 

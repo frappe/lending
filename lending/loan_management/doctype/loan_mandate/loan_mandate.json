@@ -96,7 +96,8 @@
    "read_only": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "search_index": 1
   },
   {
    "fieldname": "provider",
@@ -281,7 +282,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-03 10:00:00.000000",
+ "modified": "2026-11-05 09:40:36.281052",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Mandate",
