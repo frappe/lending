@@ -97,6 +97,42 @@ class TestMandatePresentation(LendingTestSuite):
 			"Failed",
 		)
 
+	def read_logs(self, presentation):
+		return frappe.get_all(
+			"Integration Request",
+			filters={"reference_docname": presentation.name, "request_description": "Get Debit"},
+			fields=["status", "output"],
+		)
+
+	def test_refresh_status_logs_what_the_provider_answered(self):
+		presentation = self.sent()
+		FakeCollectAdapter.responses["get_debit"] = {
+			"update": {"status": "Sent"},
+			"response": {"state": "processing", "customer_vpa": "a@bank", "customer_name": "A", "customer_identifier": "a@b.com"},
+		}
+
+		presentation.refresh_from_provider()
+		presentation.refresh_from_provider()
+
+		logs = self.read_logs(presentation)
+		self.assertEqual([log.status for log in logs], ["Completed", "Completed"])
+		answer = frappe.parse_json(logs[0].output)["response"]
+		self.assertEqual(answer["state"], "processing")
+		self.assertEqual(answer["customer_vpa"], "***")
+		self.assertEqual(answer["customer_name"], "***")
+		self.assertEqual(answer["customer_identifier"], "***")
+
+	def test_a_failed_read_keeps_its_log(self):
+		presentation = self.sent()
+		FakeCollectAdapter.responses["get_debit"] = Exception("Digio answered 500")
+		frappe.db.commit.reset_mock()
+
+		with patch("frappe.log_error"), self.assertRaises(frappe.ValidationError):
+			presentation.refresh_from_provider()
+
+		frappe.db.commit.assert_called_once()
+		self.assertEqual([log.status for log in self.read_logs(presentation)], ["Failed"])
+
 	def test_only_an_active_mandate_with_room_can_be_debited(self):
 		draft = make_mandate(self.loan.name)
 
@@ -238,6 +274,7 @@ class TestMandatePresentation(LendingTestSuite):
 		presentation.reload()
 		self.assertEqual(presentation.status, "Collected")
 		self.assertEqual(presentation.utr, "UTR55")
+		self.assertEqual([log.status for log in self.read_logs(presentation)], ["Completed"])
 
 
 class TestMandateBounce(LendingTestSuite):

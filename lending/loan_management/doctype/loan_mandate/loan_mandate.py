@@ -196,15 +196,14 @@ class LoanMandate(Document):
 
 	@frappe.whitelist()
 	def refresh_from_provider(self):
-		"""Read the mandate again. A read can be repeated, so it does not go through run_integration."""
-		from lending.loan_integrations.adapters import get_adapter
-
 		frappe.has_permission(self.doctype, "write", self, throw=True)
 
 		if not (self.provider and self.provider_mandate_id):
 			frappe.throw(_("This mandate has not been sent to a provider yet."))
 
-		result = get_adapter(self.provider).get_mandate(self.provider_mandate_id)
+		result = collection.read_from_provider(
+			self.provider, self, collection.GET_MANDATE, self.provider_mandate_id
+		)
 		self.apply_provider_update(result["update"])
 		return self.as_dict()
 

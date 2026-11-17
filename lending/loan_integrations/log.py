@@ -9,7 +9,7 @@ import frappe
 # with the borrower's tax ID, date of birth and address, hence tax_id, birth and address.
 SENSITIVE = re.compile(
 	r"secret|password|otp|aadhaar|token|pin|cvv|url|link|pan|tax_id|mobile|phone|email|dob|birth|address|\bname\b"
-	r"|account|bank_code|vpa",
+	r"|account|bank_code|vpa|name\b|identifier",
 	re.IGNORECASE,
 )
 
