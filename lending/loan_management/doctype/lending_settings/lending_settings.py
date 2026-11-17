@@ -13,6 +13,10 @@ APPLY_ROUTE = "/apply"
 # Pages a visitor uses to become a borrower, published only with the public form.
 PUBLIC_APPLY_ROUTES = (APPLY_ROUTE, "/register")
 
+# A field of a single doctype has no saved value until the form is saved, and the form shows
+# and saves it as 0, not its default: no wait before presenting again, and no attempts left.
+FIELDS_WITH_DEFAULTS = ("presentation_lead_days", "retry_wait_days", "max_presentation_attempts")
+
 
 class LendingSettings(Document):
 	# begin: auto-generated types
@@ -142,3 +146,14 @@ def portal_app() -> str:
 	from lending.portal.studio_build.app import APP_NAME
 
 	return APP_NAME
+
+
+def set_missing_collection_defaults():
+	meta = frappe.get_meta("Lending Settings")
+
+	for fieldname in FIELDS_WITH_DEFAULTS:
+		saved = frappe.db.get_value(
+			"Singles", {"doctype": "Lending Settings", "field": fieldname}, "value", order_by=None
+		)
+		if saved is None:
+			frappe.db.set_single_value("Lending Settings", fieldname, meta.get_field(fieldname).default)
