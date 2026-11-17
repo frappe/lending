@@ -4,6 +4,7 @@
 import frappe
 from frappe import _
 
+from lending.loan_integrations import log
 from lending.loan_integrations.base import BaseAdapter
 
 PROVIDER_TYPE = "Mandate Collection"
@@ -12,6 +13,8 @@ CREATE_MANDATE = "Create Mandate"
 CANCEL_MANDATE = "Cancel Mandate"
 CREATE_DEBIT = "Create Debit"
 CANCEL_DEBIT = "Cancel Debit"
+GET_MANDATE = "Get Mandate"
+GET_DEBIT = "Get Debit"
 
 OPERATIONS = (CREATE_MANDATE, CANCEL_MANDATE, CREATE_DEBIT, CANCEL_DEBIT)
 
@@ -21,6 +24,32 @@ def throw_keeping_log(message: str):
 	of the failure, and when the provider did answer it is also what stops a second debit."""
 	frappe.db.commit()  # nosemgrep
 	frappe.throw(message)
+
+
+def read_from_provider(provider: str, reference_doc, operation: str, provider_id: str) -> dict:
+	"""Ask the provider for the current state of a mandate or debit and log what it answered.
+	A read can be repeated, so unlike run_integration it never stops at an earlier call."""
+	from lending.loan_integrations.adapters import get_adapter
+
+	adapter = get_adapter(provider)
+	read = {GET_MANDATE: adapter.get_mandate, GET_DEBIT: adapter.get_debit}[operation]
+	request = log.start(
+		service=provider,
+		operation=operation,
+		context={"operation": operation, "provider_id": provider_id},
+		reference_doctype=reference_doc.doctype,
+		reference_docname=reference_doc.name,
+		url=adapter.target_url(),
+	)
+
+	try:
+		result = read(provider_id)
+	except Exception as e:
+		log.fail(request, e)
+		throw_keeping_log(_("Could not read the status from the provider: {0}").format(str(e)))
+
+	log.succeed(request, {"update": result.get("update") or {}, "response": result.get("response")})
+	return result
 
 
 class CollectionAdapter(BaseAdapter):
@@ -76,7 +105,8 @@ class CollectionAdapter(BaseAdapter):
 		raise NotImplementedError
 
 	def get_mandate(self, provider_mandate_id: str) -> dict:
-		"""Read the current state. Returns {"update": {...}} like the handlers above."""
+		"""Read the current state. Returns {"update": {...}} like the handlers above, and may add
+		"response", the provider's own answer, which is kept in the Integration Request."""
 		raise NotImplementedError
 
 	def get_debit(self, provider_txn_id: str) -> dict:
