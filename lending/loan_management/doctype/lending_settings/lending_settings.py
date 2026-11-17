@@ -1,8 +1,12 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
-# import frappe
+import frappe
 from frappe.model.document import Document
+
+# A field of a single doctype has no saved value until the form is saved, and the form shows
+# and saves it as 0, not its default: no wait before presenting again, and no attempts left.
+FIELDS_WITH_DEFAULTS = ("presentation_lead_days", "retry_wait_days", "max_presentation_attempts")
 
 
 class LendingSettings(Document):
@@ -27,3 +31,14 @@ class LendingSettings(Document):
 	# end: auto-generated types
 
 	pass
+
+
+def set_missing_collection_defaults():
+	meta = frappe.get_meta("Lending Settings")
+
+	for fieldname in FIELDS_WITH_DEFAULTS:
+		saved = frappe.db.get_value(
+			"Singles", {"doctype": "Lending Settings", "field": fieldname}, "value", order_by=None
+		)
+		if saved is None:
+			frappe.db.set_single_value("Lending Settings", fieldname, meta.get_field(fieldname).default)
