@@ -77,9 +77,9 @@ def post_pending_repayments():
 
 def sync_open_presentations():
 	"""Read the result of debits whose date has passed. A missed webhook is caught here."""
-	from lending.loan_integrations.adapters import get_adapter
+	from lending.loan_integrations import collection
 
-	adapter = get_adapter(get_collection_provider(required=True))
+	provider = get_collection_provider(required=True)
 
 	for name in frappe.get_all(
 		"Mandate Presentation",
@@ -91,7 +91,8 @@ def sync_open_presentations():
 		doc = frappe.get_doc("Mandate Presentation", name)
 
 		try:
-			doc.apply_provider_update(adapter.get_debit(doc.provider_txn_id)["update"])
+			result = collection.read_from_provider(provider, doc, collection.GET_DEBIT, doc.provider_txn_id)
+			doc.apply_provider_update(result["update"])
 			frappe.db.commit()  # nosemgrep
 		except Exception:
 			frappe.db.rollback()

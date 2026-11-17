@@ -33,6 +33,25 @@ class TestLoanMandate(LendingTestSuite):
 		self.assertEqual(mandate.applicant, self.loan.applicant)
 		self.assertEqual(mandate.status, "Draft")
 
+	def test_refresh_status_logs_what_the_provider_answered(self):
+		mandate = make_mandate(self.loan.name)
+		mandate.apply_provider_update({"status": "Pending Authorisation", "provider_mandate_id": "ENA1"})
+		mandate.db_set("provider", FakeCollectAdapter.key)
+		FakeCollectAdapter.responses["get_mandate"] = {
+			"update": {"status": "Active", "umrn": "UMRN1"},
+			"response": {"status": "register_success"},
+		}
+
+		mandate.refresh_from_provider()
+
+		self.assertEqual(mandate.status, "Active")
+		output = frappe.db.get_value(
+			"Integration Request",
+			{"reference_docname": mandate.name, "request_description": "Get Mandate"},
+			"output",
+		)
+		self.assertEqual(frappe.parse_json(output)["response"]["status"], "register_success")
+
 	def test_bad_terms_are_refused(self):
 		with self.assertRaises(frappe.ValidationError):
 			make_mandate(self.loan.name, frequency="Monthly")

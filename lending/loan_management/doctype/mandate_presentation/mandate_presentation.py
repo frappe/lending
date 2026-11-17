@@ -325,15 +325,13 @@ class MandatePresentation(Document):
 
 	@frappe.whitelist()
 	def refresh_from_provider(self):
-		from lending.loan_integrations.adapters import get_adapter
-
 		frappe.has_permission(self.doctype, "write", self, throw=True)
 
 		if not self.provider_txn_id:
 			frappe.throw(_("This debit has not been sent to the provider yet."))
 
 		provider = get_collection_provider(required=True)
-		result = get_adapter(provider).get_debit(self.provider_txn_id)
+		result = collection.read_from_provider(provider, self, collection.GET_DEBIT, self.provider_txn_id)
 		self.apply_provider_update(result["update"])
 		return self.as_dict()
 

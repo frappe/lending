@@ -8,7 +8,7 @@ import frappe
 # A signed link carries its own credential in its query string, hence url and link.
 SENSITIVE = re.compile(
 	r"secret|password|otp|aadhaar|token|pin|cvv|url|link|pan|mobile|phone|email|dob|\bname\b"
-	r"|account|bank_code|vpa",
+	r"|account|bank_code|vpa|name\b|identifier",
 	re.IGNORECASE,
 )
 
