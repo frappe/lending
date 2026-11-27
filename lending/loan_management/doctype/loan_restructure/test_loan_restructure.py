@@ -123,15 +123,13 @@ class TestLoanRestructure(LendingTestSuite):
 		)
 		process_daily_loan_demands(loan=loan.name, posting_date="2026-09-07")
 
-		loan_restructure = create_loan_restructure(
-			loan=loan.name,
-			restructure_date="2026-09-17",
-		)
-		loan_restructure.status = "Approved"
-		loan_restructure.save()
+		for first_status, changed_status in (("Rejected", "Approved"), ("Approved", "Rejected")):
+			loan_restructure = create_loan_restructure(loan=loan.name, restructure_date="2026-09-17")
+			loan_restructure.status = first_status
+			loan_restructure.save()
 
-		loan_restructure.status = "Rejected"
-		self.assertRaises(frappe.ValidationError, loan_restructure.save)
+			loan_restructure.status = changed_status
+			self.assertRaises(frappe.ValidationError, loan_restructure.save)
 
 
 def create_loan_restructure(
