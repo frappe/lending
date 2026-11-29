@@ -160,7 +160,7 @@ before_uninstall = "lending.install.before_uninstall"
 doc_events = {
 	"Company": {
 		"validate": "lending.overrides.company.validate_loan_tables",
-		"after_insert": "lending.install.add_vehicle_finance_defaults_for_company",
+		"after_insert": "lending.install.add_channel_defaults_for_company",
 	},
 	"Sales Invoice": {
 		"on_submit": [

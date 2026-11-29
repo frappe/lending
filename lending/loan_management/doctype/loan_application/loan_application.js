@@ -5,6 +5,7 @@ lending.common.setup_filters("Loan Application");
 
 frappe.ui.form.on('Loan Application', {
 	setup: function (frm) {
+		frm.set_query("dsa", () => ({ filters: { supplier_group: "DSA", disabled: 0 } }));
 		frm.make_methods = {
 			'Loan': function () { frm.trigger('create_loan') },
 			'Loan Security Assignment': function () { frm.trigger('create_loan_security_assignment_from_loan_application') },

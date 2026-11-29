@@ -18,6 +18,8 @@
   "company",
   "posting_date",
   "loan_lead",
+  "sourcing_channel",
+  "dsa",
   "applicant_address_details_section",
   "address_line_1",
   "address_line_2",
@@ -86,6 +88,21 @@
    "fieldtype": "Date",
    "label": "Application Date",
    "reqd": 1
+  },
+  {
+   "fieldname": "sourcing_channel",
+   "fieldtype": "Select",
+   "label": "Sourcing Channel",
+   "options": "\nDirect\nDealer\nDSA"
+  },
+  {
+   "depends_on": "eval:doc.sourcing_channel=='DSA'",
+   "description": "The DSA or connector who brought the borrower, paid a commission by Process DSA Payout",
+   "fieldname": "dsa",
+   "fieldtype": "Link",
+   "label": "DSA",
+   "mandatory_depends_on": "eval:doc.sourcing_channel=='DSA'",
+   "options": "Supplier"
   },
   {
    "fieldname": "loan_lead",
@@ -396,7 +413,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-29 11:30:00.000000",
+ "modified": "2026-11-29 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Application",

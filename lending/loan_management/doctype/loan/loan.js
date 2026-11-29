@@ -8,6 +8,7 @@ const loan_application_fields = ["loan_product", "loan_amount", "repayment_metho
 
 frappe.ui.form.on('Loan', {
 	setup: function(frm) {
+		frm.set_query("dsa", () => ({ filters: { supplier_group: "DSA", disabled: 0 } }));
 		frm.make_methods = {
 			'Loan Disbursement': function() { frm.trigger('make_loan_disbursement') },
 			'Loan Security Release': function() { frm.trigger('create_loan_security_release') },

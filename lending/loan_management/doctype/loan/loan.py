@@ -83,6 +83,7 @@ class Loan(LoanController):
 		disbursed_amount: DF.Currency
 		disbursement_account: DF.Link | None
 		disbursement_date: DF.Date | None
+		dsa: DF.Link | None
 		excess_amount_paid: DF.Currency
 		fldg_trigger_date: DF.Date | None
 		fldg_triggered: DF.Check
@@ -124,6 +125,7 @@ class Loan(LoanController):
 		repayment_schedule_type: DF.Data | None
 		repayment_start_date: DF.Date | None
 		settlement_date: DF.Date | None
+		sourcing_channel: DF.Literal["", "Direct", "Dealer", "DSA"]
 		status: DF.Literal["", "Draft", "Sanctioned", "Partially Disbursed", "Disbursed", "Active", "Loan Closure Requested", "Closed", "Written Off", "Settled"]
 		tenure_post_restructure: DF.Int
 		total_amount_paid: DF.Currency

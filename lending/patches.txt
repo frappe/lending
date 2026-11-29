@@ -58,3 +58,4 @@ lending.patches.v16_0.backfill_recommended_terms_on_loan_application
 lending.patches.v16_0.link_disbursement_to_legacy_repayment_schedule
 lending.patches.v16_0.convert_collection_offset_sequence_to_offset_order
 lending.patches.v16_0.add_vehicle_finance_defaults
+lending.patches.v16_0.add_dsa_defaults

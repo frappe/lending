@@ -61,6 +61,7 @@ class LoanApplication(Document):
 		decision: DF.Link | None
 		country: DF.Link | None
 		documents: DF.Table[LoanApplicationDocument]
+		dsa: DF.Link | None
 		is_secured_loan: DF.Check
 		is_term_loan: DF.Check
 		loan_amount: DF.Currency
@@ -75,6 +76,7 @@ class LoanApplication(Document):
 		repayment_frequency: DF.Literal["Monthly", "Weekly", "Bi-Weekly", "Quarterly"]
 		repayment_method: DF.Literal["", "Repay Fixed Amount per Period", "Repay Over Number of Periods"]
 		repayment_periods: DF.Int
+		sourcing_channel: DF.Literal["", "Direct", "Dealer", "DSA"]
 		state: DF.Data | None
 		status: DF.Literal["Open", "Approved", "Rejected"]
 		total_payable_amount: DF.Currency

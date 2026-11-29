@@ -341,6 +341,7 @@ def after_install():
 	add_server_scripts()
 	add_adverse_action_reasons()
 	add_vehicle_finance_defaults()
+	add_dsa_defaults()
 
 
 def before_uninstall():
@@ -472,8 +473,34 @@ def add_vehicle_finance_defaults():
 		).insert(ignore_permissions=True)
 
 
-def add_vehicle_finance_defaults_for_company(doc, method=None):
+def add_dsa_defaults():
+	# The supplier group a DSA belongs to, and the item its commission is billed on; both wait for the
+	# root groups and the "Nos" unit that ERPNext's setup wizard makes
+	root = frappe.db.get_value("Supplier Group", {"is_group": 1, "parent_supplier_group": ("is", "not set")})
+	if root and not frappe.db.exists("Supplier Group", "DSA"):
+		frappe.get_doc(
+			{"doctype": "Supplier Group", "supplier_group_name": "DSA", "parent_supplier_group": root}
+		).insert(ignore_permissions=True)
+
+	item_group = frappe.db.get_value("Item Group", {"is_group": 1, "parent_item_group": ("is", "not set")})
+	if item_group and frappe.db.exists("UOM", "Nos") and not frappe.db.exists("Item", "DSA Commission"):
+		frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": "DSA Commission",
+				"item_name": "DSA Commission",
+				"item_group": item_group,
+				"stock_uom": "Nos",
+				"is_stock_item": 0,
+				"is_sales_item": 0,
+				"is_purchase_item": 1,
+			}
+		).insert(ignore_permissions=True)
+
+
+def add_channel_defaults_for_company(doc, method=None):
 	add_vehicle_finance_defaults()
+	add_dsa_defaults()
 
 
 def delete_custom_fields(custom_fields):
