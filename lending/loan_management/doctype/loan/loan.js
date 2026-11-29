@@ -143,6 +143,38 @@ frappe.ui.form.on('Loan', {
 			});
 		}
 
+		if (frm.doc.docstatus == 1 && frm.doc.is_secured_loan
+			&& ["Sanctioned", "Partially Disbursed"].includes(frm.doc.status)) {
+			frappe.db.get_list("Loan Vehicle", {
+				filters: { current_loan: frm.doc.name, dealer: ["is", "set"] },
+				fields: ["dealer"],
+				limit: 0,
+			}).then((vehicles) => {
+				const dealers = [...new Set(vehicles.map((vehicle) => vehicle.dealer))];
+				if (!dealers.length) {
+					return;
+				}
+				frm.add_custom_button(__('Delivery Order'), function() {
+					const open_order = (dealer) => frappe.model.open_mapped_doc({
+						method: "lending.vehicle_finance.doctype.vehicle_delivery_order.vehicle_delivery_order.make_delivery_order",
+						frm: frm,
+						args: { dealer: dealer },
+					});
+					if (dealers.length == 1) {
+						open_order(dealers[0]);
+						return;
+					}
+					frappe.prompt({
+						fieldname: "dealer",
+						fieldtype: "Select",
+						label: __("Dealer"),
+						options: dealers,
+						reqd: 1,
+					}, (values) => open_order(values.dealer), __("Pick the Dealer"));
+				}, __('Create'));
+			});
+		}
+
 		if (frm.doc.docstatus == 1 && frm.doc.is_secured_loan) {
 			frm.add_custom_button(__('Loan Security Ledger'), function() {
 				frappe.route_options = {

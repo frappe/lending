@@ -552,6 +552,7 @@ def validate_disbursement(doc):
 			)
 
 	validate_dealer_payee(doc, vehicle_rows)
+	validate_delivery_order(doc)
 
 	blocking = frappe.get_all(
 		"Post Disbursal Document",
@@ -588,6 +589,80 @@ def validate_dealer_payee(doc, vehicle_rows):
 				", ".join(sorted(dealers)),
 			),
 			title=_("Wrong Dealer"),
+		)
+
+
+def validate_delivery_order(doc):
+	if doc.payee_type != "Dealer":
+		doc.delivery_order = None
+		return
+
+	disbursement_date = getdate(doc.disbursement_date)
+	if not doc.delivery_order:
+		doc.delivery_order = frappe.db.get_value(
+			"Vehicle Delivery Order",
+			{
+				"loan": doc.against_loan,
+				"dealer": doc.payee,
+				"docstatus": 1,
+				"posting_date": ("<=", disbursement_date),
+				"valid_till": (">=", disbursement_date),
+			},
+			"name",
+			order_by="posting_date desc, creation desc",
+		)
+	if not doc.delivery_order:
+		frappe.throw(
+			_("Issue a Vehicle Delivery Order to {0} on Loan {1} before paying the dealer").format(
+				frappe.bold(doc.payee), frappe.bold(doc.against_loan)
+			),
+			title=_("Delivery Order Needed"),
+		)
+
+	order = frappe.db.get_value(
+		"Vehicle Delivery Order",
+		doc.delivery_order,
+		["loan", "dealer", "docstatus", "posting_date", "valid_till", "total_finance_amount"],
+		as_dict=True,
+	)
+	if order.docstatus != 1 or order.loan != doc.against_loan or order.dealer != doc.payee:
+		frappe.throw(
+			_("Vehicle Delivery Order {0} is not a submitted order to {1} on Loan {2}").format(
+				frappe.bold(doc.delivery_order), frappe.bold(doc.payee), frappe.bold(doc.against_loan)
+			)
+		)
+	if getdate(order.posting_date) > disbursement_date:
+		frappe.throw(
+			_("Vehicle Delivery Order {0} is dated {1}, after this disbursement").format(
+				frappe.bold(doc.delivery_order), frappe.format_value(order.posting_date, {"fieldtype": "Date"})
+			)
+		)
+	if getdate(order.valid_till) < disbursement_date:
+		frappe.throw(
+			_("Vehicle Delivery Order {0} expired on {1}. Issue a new one to pay the dealer.").format(
+				frappe.bold(doc.delivery_order), frappe.format_value(order.valid_till, {"fieldtype": "Date"})
+			)
+		)
+
+	paid = sum(
+		flt(amount)
+		for amount in frappe.get_all(
+			"Loan Disbursement",
+			filters={"delivery_order": doc.delivery_order, "docstatus": 1, "name": ("!=", doc.name)},
+			pluck="disbursed_amount",
+		)
+	)
+	if flt(paid + flt(doc.disbursed_amount), 2) > flt(order.total_finance_amount, 2):
+		frappe.throw(
+			_(
+				"Vehicle Delivery Order {0} promises the dealer {1}. {2} is already paid against it, so {3} more would exceed it."
+			).format(
+				frappe.bold(doc.delivery_order),
+				frappe.format_value(order.total_finance_amount, {"fieldtype": "Currency"}),
+				frappe.format_value(paid, {"fieldtype": "Currency"}),
+				frappe.format_value(doc.disbursed_amount, {"fieldtype": "Currency"}),
+			),
+			title=_("More Than the Delivery Order"),
 		)
 
 

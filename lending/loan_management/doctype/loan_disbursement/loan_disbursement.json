@@ -38,6 +38,7 @@
   "accounting_details",
   "payee_type",
   "payee",
+  "delivery_order",
   "mode_of_payment",
   "disbursement_account",
   "refund_account",
@@ -394,6 +395,15 @@
    "label": "Dealer",
    "mandatory_depends_on": "eval:doc.payee_type=='Dealer'",
    "options": "Supplier"
+  },
+  {
+   "depends_on": "eval:doc.payee_type=='Dealer'",
+   "description": "For a vehicle loan, a dealer is paid against a submitted delivery order. Blank picks the dealer's latest valid one.",
+   "fieldname": "delivery_order",
+   "fieldtype": "Link",
+   "label": "Delivery Order",
+   "options": "Vehicle Delivery Order",
+   "search_index": 1
   },
   {
    "depends_on": "eval:doc.payee_type!='Dealer'",

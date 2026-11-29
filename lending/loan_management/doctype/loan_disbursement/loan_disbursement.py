@@ -78,6 +78,7 @@ class LoanDisbursement(LoanController):
 		cost_center: DF.Link | None
 		current_disbursed_amount: DF.Currency
 		days_past_due: DF.Int
+		delivery_order: DF.Link | None
 		disbursed_amount: DF.Currency
 		disbursement_account: DF.Link | None
 		disbursement_date: DF.Date

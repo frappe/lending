@@ -8,6 +8,9 @@ frappe.ui.form.on('Loan Disbursement', {
 		frm.ignore_doctypes_on_cancel_all = ["Loan Security Deposit", "Loan Repayment Schedule",
 			"Sales Invoice", "Loan Interest Accrual", "Loan Demand", "Loan Restructure", "Loan Repayment", "Process Loan Classification"];
 		frm.set_query("payee", () => ({ filters: { supplier_group: "Vehicle Dealer", disabled: 0 } }));
+		frm.set_query("delivery_order", () => ({
+			filters: { loan: frm.doc.against_loan, dealer: frm.doc.payee, docstatus: 1 },
+		}));
 	},
 	refresh: function(frm) {
 		frm.set_query('against_loan', function() {

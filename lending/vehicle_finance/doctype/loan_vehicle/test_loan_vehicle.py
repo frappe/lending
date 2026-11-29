@@ -41,6 +41,9 @@ from lending.vehicle_finance.doctype.loan_vehicle.loan_vehicle import mark_repos
 from lending.vehicle_finance.doctype.post_disbursal_document.post_disbursal_document import (
 	mark_overdue_documents,
 )
+from lending.vehicle_finance.doctype.vehicle_delivery_order.vehicle_delivery_order import (
+	make_delivery_order,
+)
 from lending.vehicle_finance.loan_hooks import get_loan_vehicles, issue_noc
 
 APPLICANT = "_Test CV Customer"
@@ -505,12 +508,14 @@ class TestLoanVehicle(LendingTestSuite):
 		vehicle = create_vehicle(dealer=dealer)
 		self.assertEqual(vehicle.dealer_name, dealer)
 		loan = make_loan([vehicle])
+		order = issue_delivery_order(loan.name)
 
-		# The vehicle's dealer becomes the payee without being picked
+		# The vehicle's dealer becomes the payee, against its delivery order, without being picked
 		disbursement = make_loan_disbursement_entry(
 			loan.name, 400000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
 		)
 		self.assertEqual((disbursement.payee_type, disbursement.payee), ("Dealer", dealer))
+		self.assertEqual(disbursement.delivery_order, order.name)
 
 		credits = {
 			row.account: row
@@ -568,6 +573,7 @@ class TestLoanVehicle(LendingTestSuite):
 		dealer = create_dealer()
 		frappe.db.set_value("Loan Product", PRODUCT, "dealer_payable_account", None)
 		loan = make_loan([create_vehicle(dealer=dealer)])
+		issue_delivery_order(loan.name)
 
 		with self.assertRaisesRegex(frappe.ValidationError, "Set the Dealer Payable Account"):
 			make_loan_disbursement_entry(
@@ -934,6 +940,15 @@ def create_dealer(name="_Test Concorde Motors"):
 	if not frappe.db.exists("Supplier", name):
 		frappe.get_doc({"doctype": "Supplier", "supplier_name": name, "supplier_group": "Vehicle Dealer"}).insert()
 	return name
+
+
+def issue_delivery_order(loan, posting_date="2026-03-31", **values):
+	order = make_delivery_order(loan)
+	order.posting_date = posting_date
+	order.update(values)
+	order.insert()
+	order.submit()
+	return order
 
 
 def create_fixed_security():
