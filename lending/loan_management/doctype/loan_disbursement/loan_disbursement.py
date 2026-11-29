@@ -88,6 +88,7 @@ class LoanDisbursement(LoanController):
 		loan_disbursement_charges: DF.Table[LoanDisbursementCharge]
 		loan_partner: DF.Link | None
 		loan_product: DF.Link | None
+		margin_money_amount: DF.Currency
 		mode_of_payment: DF.Link | None
 		monthly_repayment_amount: DF.Currency
 		payee: DF.Link | None
@@ -128,6 +129,9 @@ class LoanDisbursement(LoanController):
 		self.assign_tranche_number()
 
 	def validate_payee(self):
+		if not self.delivery_order:
+			# Margin money is passed on only against a delivery order, set in validate_delivery_order
+			self.margin_money_amount = 0
 		if not self.payee_type:
 			self.payee_type = "Applicant"
 		if self.payee_type == "Applicant":
@@ -881,6 +885,17 @@ class LoanDisbursement(LoanController):
 			remarks,
 			against_party=payout_party,
 		)
+
+		if flt(self.margin_money_amount):
+			# The borrower's margin money, held in the margin account, goes to the dealer with the loan
+			self.add_gl_entry(
+				gle_map,
+				frappe.db.get_value("Loan Product", self.loan_product, "margin_money_account"),
+				payout_account,
+				self.margin_money_amount,
+				_("Margin money paid to the dealer"),
+				against_party=payout_party,
+			)
 
 		if self.withhold_security_deposit:
 			security_deposit_account = frappe.db.get_value(

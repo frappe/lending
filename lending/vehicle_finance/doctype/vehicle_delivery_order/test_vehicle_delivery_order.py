@@ -22,6 +22,46 @@ from lending.vehicle_finance.doctype.vehicle_delivery_order.vehicle_delivery_ord
 )
 
 
+def create_margin_money_account():
+	account = "Margin Money Received - _TC"
+	if not frappe.db.exists("Account", account):
+		frappe.get_doc(
+			{
+				"doctype": "Account",
+				"account_name": "Margin Money Received",
+				"company": "_Test Company",
+				"parent_account": "Accounts Receivable - _TC",
+				"account_type": "Receivable",
+				"root_type": "Asset",
+				"report_type": "Balance Sheet",
+			}
+		).insert()
+	frappe.db.set_value("Loan Product", "CV Loan", "margin_money_account", account)
+	return account
+
+
+def receive_margin(account, amount):
+	payment = frappe.get_doc(
+		{
+			"doctype": "Payment Entry",
+			"payment_type": "Receive",
+			"company": "_Test Company",
+			"posting_date": "2026-03-31",
+			"party_type": "Customer",
+			"party": APPLICANT,
+			"paid_from": account,
+			"paid_to": "Cash - _TC",
+			"paid_amount": amount,
+			"received_amount": amount,
+			"source_exchange_rate": 1,
+			"target_exchange_rate": 1,
+		}
+	)
+	payment.insert()
+	payment.submit()
+	return payment
+
+
 class TestVehicleDeliveryOrder(LendingTestSuite):
 	def setUp(self):
 		master_init()
@@ -82,6 +122,47 @@ class TestVehicleDeliveryOrder(LendingTestSuite):
 		# A disbursement on the order cannot be left without it
 		with self.assertRaises(frappe.LinkExistsError):
 			frappe.get_doc("Vehicle Delivery Order", order.name).cancel()
+
+	def test_margin_collected_by_the_lender_reaches_the_dealer_once(self):
+		margin_account = create_margin_money_account()
+		loan = make_loan([create_vehicle(dealer=self.dealer)])
+		order = issue_delivery_order(loan.name, margin_collected_by="Lender")
+		self.assertIn(
+			"Do not collect it again",
+			frappe.get_print("Vehicle Delivery Order", order.name, print_format="Vehicle Delivery Order"),
+		)
+
+		# The dealer cannot get the borrower's ₹1,50,000 before the borrower pays it
+		with self.assertRaisesRegex(frappe.ValidationError, "has paid"):
+			make_loan_disbursement_entry(
+				loan.name, 400000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+			)
+
+		receive_margin(margin_account, 150000)
+		first = make_loan_disbursement_entry(
+			loan.name, 400000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+		)
+		self.assertEqual(flt(first.margin_money_amount), 150000)
+		margin_debit = frappe.db.get_value(
+			"GL Entry",
+			{"voucher_no": first.name, "account": margin_account, "is_cancelled": 0},
+			["debit", "party"],
+			as_dict=True,
+		)
+		self.assertEqual((flt(margin_debit.debit), margin_debit.party), (150000, APPLICANT))
+		self.assertEqual(
+			frappe.db.get_value(
+				"GL Entry",
+				{"voucher_no": first.name, "account": "Creditors - _TC", "is_cancelled": 0},
+				"party",
+			),
+			self.dealer,
+		)
+
+		second = make_loan_disbursement_entry(
+			loan.name, 200000, disbursement_date="2026-04-02", repayment_start_date="2026-05-05"
+		)
+		self.assertEqual(flt(second.margin_money_amount), 0)
 
 	def test_expired_order_cannot_pay_the_dealer(self):
 		loan = make_loan([create_vehicle(dealer=self.dealer)])

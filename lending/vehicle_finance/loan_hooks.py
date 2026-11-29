@@ -11,6 +11,10 @@ from frappe.query_builder import DocType
 from frappe.query_builder import functions as fn
 from frappe.utils import add_days, add_months, flt, getdate, nowdate
 
+from erpnext.accounts.utils import get_balance_on
+
+from lending.loan_management.utils import loan_accounting_enabled
+
 MONTHS = [
 	"January",
 	"February",
@@ -622,7 +626,16 @@ def validate_delivery_order(doc):
 	order = frappe.db.get_value(
 		"Vehicle Delivery Order",
 		doc.delivery_order,
-		["loan", "dealer", "docstatus", "posting_date", "valid_till", "total_finance_amount"],
+		[
+			"loan",
+			"dealer",
+			"docstatus",
+			"posting_date",
+			"valid_till",
+			"total_finance_amount",
+			"margin_collected_by",
+			"total_margin_money",
+		],
 		as_dict=True,
 	)
 	if order.docstatus != 1 or order.loan != doc.against_loan or order.dealer != doc.payee:
@@ -663,6 +676,68 @@ def validate_delivery_order(doc):
 				frappe.format_value(doc.disbursed_amount, {"fieldtype": "Currency"}),
 			),
 			title=_("More Than the Delivery Order"),
+		)
+
+	doc.margin_money_amount = get_margin_to_pass_on(doc, order)
+	if flt(doc.margin_money_amount) and doc.docstatus == 1:
+		validate_margin_received(doc)
+
+
+def get_margin_to_pass_on(doc, order):
+	if order.margin_collected_by != "Lender":
+		return 0
+	# The dealer gets the margin once, with the first disbursement against the order
+	passed_on = frappe.db.exists(
+		"Loan Disbursement",
+		{
+			"delivery_order": doc.delivery_order,
+			"docstatus": 1,
+			"margin_money_amount": (">", 0),
+			"name": ("!=", doc.name),
+		},
+	)
+	return 0 if passed_on else flt(order.total_margin_money)
+
+
+def validate_margin_received(doc):
+	if not loan_accounting_enabled(doc.company):
+		return
+
+	account = frappe.db.get_value("Loan Product", doc.loan_product, "margin_money_account")
+	if not account:
+		frappe.throw(
+			_("Set the Margin Money Account on Loan Product {0} to pass the borrower's margin money to the dealer").format(
+				frappe.bold(doc.loan_product)
+			)
+		)
+
+	# Two loans of one borrower must not both spend the same margin. The Loan is already locked, so
+	# locking the borrower next keeps the Loan-then-applicant order that a sale and a release use.
+	frappe.db.get_value(doc.applicant_type, doc.applicant, "name", for_update=True)
+
+	# The borrower's Payment Entry leaves a credit balance on the account. Every argument is passed,
+	# because get_balance_on falls back to the request's form values for a missing one.
+	received = -flt(
+		get_balance_on(
+			account=account,
+			date=getdate(doc.disbursement_date),
+			party_type=doc.applicant_type,
+			party=doc.applicant,
+			company=doc.company,
+			ignore_account_permission=True,
+		)
+	)
+	if flt(received, 2) < flt(doc.margin_money_amount, 2):
+		frappe.throw(
+			_(
+				"{0} has paid {1} of the margin money {2} into {3}. Record the rest with a Payment Entry before paying the dealer."
+			).format(
+				frappe.bold(doc.applicant),
+				frappe.format_value(max(received, 0), {"fieldtype": "Currency"}),
+				frappe.format_value(doc.margin_money_amount, {"fieldtype": "Currency"}),
+				frappe.bold(account),
+			),
+			title=_("Margin Money Not Received"),
 		)
 
 

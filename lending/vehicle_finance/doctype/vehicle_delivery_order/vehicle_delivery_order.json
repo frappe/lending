@@ -15,6 +15,7 @@
   "dealer_name",
   "posting_date",
   "valid_till",
+  "margin_collected_by",
   "vehicles_section",
   "items",
   "totals_section",
@@ -25,6 +26,7 @@
   "total_margin_money",
   "delivery_section",
   "delivered_on",
+  "margin_collected",
   "column_break_4",
   "delivery_remarks",
   "amended_from"
@@ -107,6 +109,15 @@
    "label": "Valid Till"
   },
   {
+   "default": "Dealer",
+   "description": "Lender: the borrower pays the margin money to the lender, who pays it to the dealer with the first disbursement against this order",
+   "fieldname": "margin_collected_by",
+   "fieldtype": "Select",
+   "label": "Margin Money Collected By",
+   "options": "Dealer\nLender",
+   "reqd": 1
+  },
+  {
    "fieldname": "vehicles_section",
    "fieldtype": "Section Break",
    "label": "Vehicles"
@@ -163,6 +174,14 @@
    "label": "Delivered On"
   },
   {
+   "allow_on_submit": 1,
+   "default": "0",
+   "depends_on": "eval:doc.margin_collected_by=='Dealer'",
+   "fieldname": "margin_collected",
+   "fieldtype": "Check",
+   "label": "Dealer Confirmed the Margin Money"
+  },
+  {
    "fieldname": "column_break_4",
    "fieldtype": "Column Break"
   },
@@ -190,7 +209,7 @@
    "link_fieldname": "delivery_order"
   }
  ],
- "modified": "2026-11-29 10:00:00.000000",
+ "modified": "2026-11-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Vehicle Finance",
  "name": "Vehicle Delivery Order",

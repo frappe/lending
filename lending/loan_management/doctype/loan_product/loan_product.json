@@ -90,6 +90,7 @@
   "column_break_vfin",
   "valuation_validity_days",
   "dealer_payable_account",
+  "margin_money_account",
   "vehicle_ltv_section",
   "vehicle_ltv_rules",
   "pdd_section",
@@ -609,6 +610,13 @@
    "options": "Account"
   },
   {
+   "description": "When the lender collects the margin money, the borrower pays it into this receivable account with a Payment Entry, and the disbursement passes it on to the dealer",
+   "fieldname": "margin_money_account",
+   "fieldtype": "Link",
+   "label": "Margin Money Account",
+   "options": "Account"
+  },
+  {
    "fieldname": "vehicle_ltv_section",
    "fieldtype": "Section Break",
    "label": "LTV and Age Rules"
@@ -639,7 +647,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-28 10:00:00.000000",
+ "modified": "2026-11-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Product",
