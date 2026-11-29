@@ -169,8 +169,9 @@ def cancel_vehicle(vehicle: str):
 	doc.db_set("status", "Cancelled")
 
 
-@frappe.whitelist()
 def mark_repossessed(vehicle: str):
+	# Not whitelisted: a Vehicle Repossession calls it once the notice period and the police
+	# intimation are recorded, so nobody can take a vehicle without them
 	doc = frappe.get_doc("Loan Vehicle", vehicle)
 	doc.check_permission("write")
 

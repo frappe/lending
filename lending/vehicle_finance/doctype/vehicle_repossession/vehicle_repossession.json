@@ -1,0 +1,314 @@
+{
+ "actions": [],
+ "autoname": "VREP-.YYYY.-.#####",
+ "creation": "2026-11-30 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "vehicle",
+  "vehicle_title",
+  "registration_number",
+  "loan",
+  "company",
+  "column_break_1",
+  "status",
+  "applicant_type",
+  "applicant",
+  "applicant_name",
+  "notice_section",
+  "notice_date",
+  "notice_served_by",
+  "notice_proof",
+  "earliest_repossession_date",
+  "column_break_2",
+  "police_station",
+  "police_pre_intimation_date",
+  "police_pre_intimation_proof",
+  "repossession_section",
+  "repossession_date",
+  "repo_agency",
+  "repossessed_at",
+  "inventory_memo",
+  "column_break_3",
+  "odometer_reading",
+  "keys_received",
+  "rc_received",
+  "condition_remarks",
+  "police_post_intimation_section",
+  "police_post_intimation_date",
+  "column_break_4",
+  "police_post_intimation_proof",
+  "withdrawal_section",
+  "withdrawn_on",
+  "column_break_5",
+  "withdrawal_reason"
+ ],
+ "fields": [
+  {
+   "fieldname": "vehicle",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Vehicle",
+   "options": "Loan Vehicle",
+   "reqd": 1,
+   "search_index": 1,
+   "set_only_once": 1
+  },
+  {
+   "fetch_from": "vehicle.title",
+   "fieldname": "vehicle_title",
+   "fieldtype": "Data",
+   "label": "Vehicle Title",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "vehicle.registration_number",
+   "fieldname": "registration_number",
+   "fieldtype": "Data",
+   "label": "Registration Number",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "vehicle.current_loan",
+   "fieldname": "loan",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Loan",
+   "options": "Loan",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "loan.company",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Notice Sent",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Notice Sent\nRepossessed\nWithdrawn",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "vehicle.applicant_type",
+   "fieldname": "applicant_type",
+   "fieldtype": "Select",
+   "label": "Applicant Type",
+   "options": "Customer\nEmployee",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "vehicle.applicant",
+   "fieldname": "applicant",
+   "fieldtype": "Dynamic Link",
+   "label": "Applicant",
+   "options": "applicant_type",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "vehicle.applicant_name",
+   "fieldname": "applicant_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Applicant Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notice_section",
+   "fieldtype": "Section Break",
+   "label": "Pre-Repossession Notice"
+  },
+  {
+   "default": "Today",
+   "description": "The date the borrower was served the notice to pay before the vehicle is taken",
+   "fieldname": "notice_date",
+   "fieldtype": "Date",
+   "label": "Notice Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "notice_served_by",
+   "fieldtype": "Select",
+   "label": "Served By",
+   "options": "\nRegistered Post\nSpeed Post\nCourier\nHand Delivery\nEmail"
+  },
+  {
+   "description": "Postal receipt, acknowledgement or a signed copy",
+   "fieldname": "notice_proof",
+   "fieldtype": "Attach",
+   "label": "Proof of Service"
+  },
+  {
+   "description": "Notice date plus the Repossession Notice Days in Lending Settings (never fewer than 7)",
+   "fieldname": "earliest_repossession_date",
+   "fieldtype": "Date",
+   "label": "Earliest Repossession Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "police_station",
+   "fieldtype": "Data",
+   "label": "Police Station"
+  },
+  {
+   "description": "The police must be told before the vehicle is taken, not on the same day",
+   "fieldname": "police_pre_intimation_date",
+   "fieldtype": "Date",
+   "label": "Police Told Before On"
+  },
+  {
+   "fieldname": "police_pre_intimation_proof",
+   "fieldtype": "Attach",
+   "label": "Proof of Police Intimation (Before)"
+  },
+  {
+   "fieldname": "repossession_section",
+   "fieldtype": "Section Break",
+   "label": "Repossession"
+  },
+  {
+   "description": "Saving this date marks the vehicle Repossessed",
+   "fieldname": "repossession_date",
+   "fieldtype": "Date",
+   "label": "Repossession Date"
+  },
+  {
+   "fieldname": "repo_agency",
+   "fieldtype": "Link",
+   "label": "Repo Agency",
+   "options": "Supplier"
+  },
+  {
+   "fieldname": "repossessed_at",
+   "fieldtype": "Data",
+   "label": "Place of Repossession"
+  },
+  {
+   "description": "The inventory and possession memorandum, signed by the borrower or a witness",
+   "fieldname": "inventory_memo",
+   "fieldtype": "Attach",
+   "label": "Inventory Memorandum"
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "odometer_reading",
+   "fieldtype": "Int",
+   "label": "Odometer Reading (km)"
+  },
+  {
+   "default": "0",
+   "fieldname": "keys_received",
+   "fieldtype": "Check",
+   "label": "Keys Received"
+  },
+  {
+   "default": "0",
+   "fieldname": "rc_received",
+   "fieldtype": "Check",
+   "label": "RC Received"
+  },
+  {
+   "fieldname": "condition_remarks",
+   "fieldtype": "Small Text",
+   "label": "Condition"
+  },
+  {
+   "fieldname": "police_post_intimation_section",
+   "fieldtype": "Section Break",
+   "label": "Police Intimation After Repossession"
+  },
+  {
+   "fieldname": "police_post_intimation_date",
+   "fieldtype": "Date",
+   "label": "Police Told After On"
+  },
+  {
+   "fieldname": "column_break_4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "police_post_intimation_proof",
+   "fieldtype": "Attach",
+   "label": "Proof of Police Intimation (After)"
+  },
+  {
+   "collapsible": 1,
+   "depends_on": "eval:!doc.repossession_date",
+   "fieldname": "withdrawal_section",
+   "fieldtype": "Section Break",
+   "label": "Withdrawal"
+  },
+  {
+   "description": "The borrower paid, or the lender dropped the repossession, after the notice. Closes the case before the vehicle is taken.",
+   "fieldname": "withdrawn_on",
+   "fieldtype": "Date",
+   "label": "Withdrawn On"
+  },
+  {
+   "fieldname": "column_break_5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "withdrawal_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "mandatory_depends_on": "eval:doc.withdrawn_on"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-30 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Vehicle Finance",
+ "name": "Vehicle Repossession",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Loan Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "vehicle_title"
+}

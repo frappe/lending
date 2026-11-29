@@ -34,9 +34,9 @@ frappe.ui.form.on("Loan Vehicle", {
 
 		if (frm.doc.status === "Financed") {
 			frm.add_custom_button(
-				__("Mark Repossessed"),
-				() => frm.events.call_action(frm, "mark_repossessed"),
-				__("Status")
+				__("Start Repossession"),
+				() => frappe.new_doc("Vehicle Repossession", { vehicle: frm.doc.name }),
+				__("Create")
 			);
 		}
 
