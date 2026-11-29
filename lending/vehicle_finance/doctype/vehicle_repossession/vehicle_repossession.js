@@ -5,6 +5,7 @@ frappe.ui.form.on("Vehicle Repossession", {
 	setup(frm) {
 		frm.set_query("vehicle", () => ({ filters: { status: "Financed" } }));
 		frm.set_query("repo_agency", () => ({ filters: { supplier_group: "Repo Agency", disabled: 0 } }));
+		frm.set_query("yard", () => ({ filters: { supplier_group: "Vehicle Yard", disabled: 0 } }));
 	},
 
 	refresh(frm) {

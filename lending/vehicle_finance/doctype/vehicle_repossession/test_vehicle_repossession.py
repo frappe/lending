@@ -112,6 +112,44 @@ class TestVehicleRepossession(LendingTestSuite):
 		with self.assertRaisesRegex(frappe.ValidationError, "already has an open repossession"):
 			new_case(self.vehicle.name).insert()
 
+	def test_yard_parking_and_costs_add_up(self):
+		yard = "_Test Chakan Vehicle Yard"
+		if not frappe.db.exists("Supplier", yard):
+			frappe.get_doc({"doctype": "Supplier", "supplier_name": yard, "supplier_group": "Vehicle Yard"}).insert()
+
+		# No yard or costs before the vehicle is taken
+		case = new_case(self.vehicle.name, yard=yard, yard_in_date=days_ago(1))
+		with self.assertRaisesRegex(frappe.ValidationError, "before the yard and the costs"):
+			case.insert()
+
+		case = new_case(self.vehicle.name, **repossession())
+		case.insert()
+		case.update({"yard": yard, "yard_in_date": days_ago(3), "parking_rate_per_day": 300})
+		with self.assertRaisesRegex(frappe.ValidationError, "Yard In Date cannot be before"):
+			case.save()
+
+		# In the yard from the repossession day, two days ago: ₹600 of parking so far
+		case.reload()
+		case.update({"yard": yard, "yard_in_date": days_ago(2), "parking_rate_per_day": 300})
+		case.append("costs", {"cost_type": "Agency Fee", "supplier": AGENCY, "amount": 15000})
+		case.append("costs", {"cost_type": "Towing", "amount": 4500})
+		case.save()
+		self.assertEqual((case.parking_charges, case.total_costs), (600, 20100))
+
+		# Parking cannot run ahead of today
+		case.yard_out_date = add_days(nowdate(), 3)
+		with self.assertRaisesRegex(frappe.ValidationError, "cannot be in the future"):
+			case.save()
+
+		# Out of the yard yesterday, so one day of parking
+		case.reload()
+		case.yard_out_date = days_ago(1)
+		case.save()
+		self.assertEqual((case.parking_charges, case.total_costs), (300, 19800))
+
+		after = frappe.get_print("Vehicle Repossession", case.name, print_format="Vehicle Police Intimation")
+		self.assertIn(yard, after)
+
 	def test_withdrawn_notice_closes_the_case(self):
 		# The borrower paid after the notice
 		case = new_case(self.vehicle.name, withdrawn_on=days_ago(4), withdrawal_reason="Overdue dues paid")

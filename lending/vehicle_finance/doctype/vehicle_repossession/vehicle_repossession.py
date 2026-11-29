@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, getdate, nowdate
+from frappe.utils import add_days, date_diff, flt, getdate, nowdate
 
 from lending.loan_management.doctype.lending_settings.lending_settings import (
 	get_repossession_notice_days,
@@ -43,10 +43,34 @@ class VehicleRepossession(Document):
 
 		if self.repossession_date:
 			self.status = "Repossessed"
-		elif self.withdrawn_on:
-			self.status = "Withdrawn"
+			self.set_costs()
 		else:
-			self.status = "Notice Sent"
+			if self.yard or self.costs:
+				frappe.throw(_("Record the repossession before the yard and the costs"))
+			self.status = "Withdrawn" if self.withdrawn_on else "Notice Sent"
+
+	def set_costs(self):
+		for fieldname in ("yard_in_date", "yard_out_date"):
+			if self.get(fieldname) and getdate(self.get(fieldname)) > getdate(nowdate()):
+				frappe.throw(_("{0} cannot be in the future").format(self.meta.get_label(fieldname)))
+		if self.yard_in_date and getdate(self.yard_in_date) < getdate(self.repossession_date):
+			frappe.throw(_("Yard In Date cannot be before the Repossession Date"))
+		if self.yard_out_date:
+			if not self.yard_in_date:
+				frappe.throw(_("Yard Out Date needs a Yard In Date"))
+			if getdate(self.yard_out_date) < getdate(self.yard_in_date):
+				frappe.throw(_("Yard Out Date cannot be before the Yard In Date"))
+
+		self.parking_charges = 0
+		if self.yard_in_date and flt(self.parking_rate_per_day):
+			# A vehicle still in the yard is charged to today; the sale or release fills the out date
+			days = date_diff(self.yard_out_date or nowdate(), self.yard_in_date)
+			self.parking_charges = flt(max(days, 0) * flt(self.parking_rate_per_day), 2)
+
+		for row in self.costs:
+			if flt(row.amount) <= 0:
+				frappe.throw(_("Row {0}: Enter the amount of the {1} cost").format(row.idx, row.cost_type))
+		self.total_costs = flt(sum(flt(row.amount) for row in self.costs) + self.parking_charges, 2)
 
 	def validate_withdrawal(self):
 		if self.repossession_date:

@@ -446,7 +446,7 @@ def add_vehicle_finance_defaults():
 
 	# ERPNext makes the root group in its setup wizard, so on a new site this waits for the first Company
 	root = frappe.db.get_value("Supplier Group", {"is_group": 1, "parent_supplier_group": ("is", "not set")})
-	for group in ("Vehicle Dealer", "Repo Agency"):
+	for group in ("Vehicle Dealer", "Repo Agency", "Vehicle Yard"):
 		if root and not frappe.db.exists("Supplier Group", group):
 			frappe.get_doc(
 				{"doctype": "Supplier Group", "supplier_group_name": group, "parent_supplier_group": root}
