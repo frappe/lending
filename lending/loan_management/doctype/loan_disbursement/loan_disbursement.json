@@ -36,6 +36,8 @@
   "bpi_amount_difference",
   "principal_amount_paid",
   "accounting_details",
+  "payee_type",
+  "payee",
   "mode_of_payment",
   "disbursement_account",
   "refund_account",
@@ -152,6 +154,7 @@
    "reqd": 1
   },
   {
+   "depends_on": "eval:doc.payee_type!='Dealer'",
    "fieldname": "bank_account",
    "fieldtype": "Link",
    "label": "Bank Account",
@@ -194,6 +197,7 @@
    "label": "Accounting Details"
   },
   {
+   "depends_on": "eval:doc.payee_type!='Dealer'",
    "fetch_from": "against_loan.disbursement_account",
    "fetch_if_empty": 1,
    "fieldname": "disbursement_account",
@@ -377,6 +381,22 @@
    "label": "Broken Period Interest Days"
   },
   {
+   "description": "Dealer: the amount is credited to the loan product's Dealer Payable Account, and a Payment Entry pays the dealer",
+   "fieldname": "payee_type",
+   "fieldtype": "Select",
+   "label": "Pay To",
+   "options": "\nApplicant\nDealer"
+  },
+  {
+   "depends_on": "eval:doc.payee_type=='Dealer'",
+   "fieldname": "payee",
+   "fieldtype": "Link",
+   "label": "Dealer",
+   "mandatory_depends_on": "eval:doc.payee_type=='Dealer'",
+   "options": "Supplier"
+  },
+  {
+   "depends_on": "eval:doc.payee_type!='Dealer'",
    "fieldname": "mode_of_payment",
    "fieldtype": "Link",
    "label": "Mode Of Payment",
@@ -404,7 +424,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-21 11:58:41.000000",
+ "modified": "2026-11-28 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Disbursement",

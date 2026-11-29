@@ -48,6 +48,10 @@ frappe.ui.form.on('Loan Product', {
 				};
 			});
 		});
+
+		frm.set_query("dealer_payable_account", () => ({
+			filters: { company: frm.doc.company, account_type: "Payable", is_group: 0 },
+		}));
 	}
 });
 

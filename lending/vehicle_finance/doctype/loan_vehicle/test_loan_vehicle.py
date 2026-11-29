@@ -7,6 +7,7 @@ import frappe
 from frappe.desk.query_report import run
 from frappe.utils import add_days, flt, getdate, nowdate
 
+from lending.install import add_vehicle_finance_defaults
 from lending.loan_management.doctype.loan_application.loan_application import (
 	create_loan_security_assignment,
 )
@@ -23,6 +24,7 @@ from lending.loan_management.report.ltv_by_loan.ltv_by_loan import execute as lt
 from lending.loan_management.report.pledged_collateral.pledged_collateral import (
 	execute as pledged_collateral,
 )
+from lending.loan_management.utils import get_payment_entries_for_bank_clearance
 from lending.tests.test_utils import (
 	create_loan,
 	create_loan_application,
@@ -43,6 +45,7 @@ from lending.vehicle_finance.loan_hooks import get_loan_vehicles, issue_noc
 
 APPLICANT = "_Test CV Customer"
 PRODUCT = "CV Loan"
+DEALER_PAYABLE = "Creditors - _TC"
 
 
 class TestLoanVehicle(LendingTestSuite):
@@ -497,6 +500,80 @@ class TestLoanVehicle(LendingTestSuite):
 		truck = next(row for row in sale.items if row.loan_security == vehicle.loan_security)
 		self.assertEqual(flt(truck.expected_price), 1000000)
 
+	def test_disbursement_pays_the_dealer_through_dealer_payable(self):
+		dealer = create_dealer()
+		vehicle = create_vehicle(dealer=dealer)
+		self.assertEqual(vehicle.dealer_name, dealer)
+		loan = make_loan([vehicle])
+
+		# The vehicle's dealer becomes the payee without being picked
+		disbursement = make_loan_disbursement_entry(
+			loan.name, 400000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+		)
+		self.assertEqual((disbursement.payee_type, disbursement.payee), ("Dealer", dealer))
+
+		credits = {
+			row.account: row
+			for row in frappe.get_all(
+				"GL Entry",
+				filters={"voucher_no": disbursement.name, "is_cancelled": 0, "credit": (">", 0)},
+				fields=["account", "party_type", "party", "credit"],
+			)
+		}
+		# The dealer is owed the amount net of the upfront broken period interest, and no bank is credited
+		self.assertEqual(set(credits), {DEALER_PAYABLE, "Broken Period Interest - _TC"})
+		bpi = flt(credits["Broken Period Interest - _TC"].credit)
+		self.assertTrue(bpi > 0)
+		self.assertEqual(
+			(credits[DEALER_PAYABLE].party_type, credits[DEALER_PAYABLE].party), ("Supplier", dealer)
+		)
+		self.assertEqual(flt(credits[DEALER_PAYABLE].credit, 2), flt(400000 - bpi, 2))
+
+		# The bank pays the dealer later, so bank clearance does not list the disbursement
+		bank = frappe.db.get_value("Loan", loan.name, "disbursement_account")
+		cleared = get_payment_entries_for_bank_clearance("2026-01-01", "2026-12-31", bank, None, 1, 0)
+		self.assertNotIn(disbursement.name, [entry.payment_entry for entry in cleared])
+
+	def test_payee_stays_the_applicant_when_a_vehicle_has_no_dealer(self):
+		dealer = create_dealer()
+		loan = make_loan([create_vehicle(dealer=dealer), create_vehicle()])
+
+		disbursement = make_loan_disbursement_entry(
+			loan.name, 400000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+		)
+		self.assertEqual((disbursement.payee_type, disbursement.payee), ("Applicant", None))
+
+	def test_dealer_payee_must_have_sold_a_vehicle_on_the_loan(self):
+		dealer = create_dealer()
+		other_dealer = create_dealer("_Test Other Motors")
+		loan = make_loan([create_vehicle(dealer=dealer)])
+
+		disbursement = frappe.new_doc("Loan Disbursement")
+		disbursement.update(
+			{
+				"against_loan": loan.name,
+				"company": "_Test Company",
+				"disbursement_date": "2026-04-01",
+				"repayment_start_date": "2026-05-05",
+				"disbursed_amount": 400000,
+				"cost_center": "Main - _TC",
+				"payee_type": "Dealer",
+				"payee": other_dealer,
+			}
+		)
+		with self.assertRaisesRegex(frappe.ValidationError, "did not sell a vehicle"):
+			disbursement.insert()
+
+	def test_paying_a_dealer_needs_a_dealer_payable_account(self):
+		dealer = create_dealer()
+		frappe.db.set_value("Loan Product", PRODUCT, "dealer_payable_account", None)
+		loan = make_loan([create_vehicle(dealer=dealer)])
+
+		with self.assertRaisesRegex(frappe.ValidationError, "Set the Dealer Payable Account"):
+			make_loan_disbursement_entry(
+				loan.name, 400000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+			)
+
 	def test_additional_pledge_cures_mixed_collateral_shortfall(self):
 		create_loan_security_price(
 			"Test Security 1", 500, "Nos", nowdate(), add_days(nowdate(), 1), update_if_existing=True
@@ -849,6 +926,14 @@ def assign_vehicles(loan, vehicles):
 		loan=loan,
 		securities=[{"loan_security": vehicle.loan_security, "qty": 1} for vehicle in vehicles],
 	)
+
+
+def create_dealer(name="_Test Concorde Motors"):
+	add_vehicle_finance_defaults()
+	frappe.db.set_value("Loan Product", PRODUCT, "dealer_payable_account", DEALER_PAYABLE)
+	if not frappe.db.exists("Supplier", name):
+		frappe.get_doc({"doctype": "Supplier", "supplier_name": name, "supplier_group": "Vehicle Dealer"}).insert()
+	return name
 
 
 def create_fixed_security():

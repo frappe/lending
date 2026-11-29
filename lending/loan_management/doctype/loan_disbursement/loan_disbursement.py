@@ -89,6 +89,8 @@ class LoanDisbursement(LoanController):
 		loan_product: DF.Link | None
 		mode_of_payment: DF.Link | None
 		monthly_repayment_amount: DF.Currency
+		payee: DF.Link | None
+		payee_type: DF.Literal["", "Applicant", "Dealer"]
 		posting_date: DF.Date | None
 		principal_amount_paid: DF.Currency
 		reference_date: DF.Date | None
@@ -121,7 +123,49 @@ class LoanDisbursement(LoanController):
 		self.validate_repayment_start_date()
 		self.calculate_total_emi_charges()
 		validate_disbursement(self)
+		self.validate_payee()
 		self.assign_tranche_number()
+
+	def validate_payee(self):
+		if not self.payee_type:
+			self.payee_type = "Applicant"
+		if self.payee_type == "Applicant":
+			self.payee = None
+			return
+
+		if not self.payee:
+			frappe.throw(_("Select the dealer to pay"))
+		# The money leaves the bank later, in the Payment Entry to the dealer. Without a disbursement
+		# account, bank clearance and reconciliation do not list this disbursement as a bank payment.
+		self.disbursement_account = None
+		self.bank_account = None
+		self.mode_of_payment = None
+		if not loan_accounting_enabled(self.company):
+			return
+
+		account = frappe.db.get_value("Loan Product", self.loan_product, "dealer_payable_account")
+		if not account:
+			frappe.throw(
+				_("Set the Dealer Payable Account on Loan Product {0} to pay a dealer").format(
+					frappe.bold(self.loan_product)
+				)
+			)
+		# The dealer is the party on this account, and ERPNext allows a party only on a payable one
+		if frappe.db.get_value("Account", account, "account_type") != "Payable":
+			frappe.throw(
+				_("Dealer Payable Account {0} on Loan Product {1} must be of type Payable").format(
+					frappe.bold(account), frappe.bold(self.loan_product)
+				)
+			)
+
+	def get_payout(self, cancel=0):
+		# (account, party_type, party) that the disbursed amount, net of deductions, is credited to
+		if self.get("refund_account") and cancel:
+			return self.refund_account, None, None
+		if self.payee_type == "Dealer":
+			account = frappe.db.get_value("Loan Product", self.loan_product, "dealer_payable_account")
+			return account, "Supplier", self.payee
+		return self.disbursement_account, None, None
 
 	def on_update(self):
 		if self.is_term_loan:
@@ -216,7 +260,7 @@ class LoanDisbursement(LoanController):
 		elif self.docstatus == 2:
 			self.db_set("status", "Cancelled")
 
-	def add_bpi_difference_entry(self, gle_map):
+	def add_bpi_difference_entry(self, gle_map, payout_account, payout_party):
 		if flt(self.bpi_amount_difference) > 0:
 			broken_period_interest_account = frappe.db.get_value(
 				"Loan Product", self.loan_product, "broken_period_interest_recovery_account"
@@ -230,9 +274,10 @@ class LoanDisbursement(LoanController):
 			self.add_gl_entry(
 				gle_map,
 				broken_period_interest_account,
-				self.disbursement_account,
+				payout_account,
 				-1 * self.bpi_amount_difference,
 				_("BPI difference entry"),
+				against_party=payout_party,
 			)
 
 	def submit_repayment_schedule(self):
@@ -759,6 +804,7 @@ class LoanDisbursement(LoanController):
 		remarks=None,
 		against_voucher_type=None,
 		against_voucher=None,
+		against_party=None,
 	):
 		account_type = frappe.db.get_value("Account", account, "account_type")
 		gl_entries.append(
@@ -779,6 +825,12 @@ class LoanDisbursement(LoanController):
 			)
 		)
 		account_type = frappe.db.get_value("Account", against_account, "account_type")
+		if against_party and against_party[1]:
+			party_type, party = against_party
+		elif account_type in ("Receivable", "Payable"):
+			party_type, party = self.applicant_type, self.applicant
+		else:
+			party_type, party = None, None
 		gl_entries.append(
 			self.get_gl_dict(
 				{
@@ -789,8 +841,8 @@ class LoanDisbursement(LoanController):
 					"against_voucher_type": "Loan",
 					"against_voucher": self.against_loan,
 					"remarks": remarks,
-					"party_type": self.applicant_type if account_type in ("Receivable", "Payable") else None,
-					"party": self.applicant if account_type in ("Receivable", "Payable") else None,
+					"party_type": party_type,
+					"party": party,
 					"cost_center": self.cost_center,
 					"posting_date": self.posting_date if self.docstatus == 1 else getdate(),
 				}
@@ -817,12 +869,17 @@ class LoanDisbursement(LoanController):
 
 		precision = cint(frappe.db.get_default("currency_precision")) or 2
 
-		if self.get("refund_account") and cancel:
-			bank_account = self.refund_account
-		else:
-			bank_account = self.disbursement_account
+		# Paid to a dealer, the amount net of deductions is owed to the dealer until a Payment Entry pays it
+		payout_account, *payout_party = self.get_payout(cancel)
 
-		self.add_gl_entry(gle_map, self.loan_account, bank_account, self.disbursed_amount, remarks)
+		self.add_gl_entry(
+			gle_map,
+			self.loan_account,
+			payout_account,
+			self.disbursed_amount,
+			remarks,
+			against_party=payout_party,
+		)
 
 		if self.withhold_security_deposit:
 			security_deposit_account = frappe.db.get_value(
@@ -832,9 +889,10 @@ class LoanDisbursement(LoanController):
 			self.add_gl_entry(
 				gle_map,
 				security_deposit_account,
-				bank_account,
+				payout_account,
 				-1 * self.monthly_repayment_amount,
 				remarks,
+				against_party=payout_party,
 			)
 
 		bpi_recovery_method = frappe.db.get_value(
@@ -857,12 +915,13 @@ class LoanDisbursement(LoanController):
 				self.add_gl_entry(
 					gle_map,
 					broken_period_interest_account,
-					bank_account,
+					payout_account,
 					flt(-1 * self.broken_period_interest, precision),
 					remarks,
+					against_party=payout_party,
 				)
 
-			self.add_bpi_difference_entry(gle_map)
+			self.add_bpi_difference_entry(gle_map, payout_account, payout_party)
 
 		if self.get("loan_disbursement_charges") and not cancel and not repost:
 			make_sales_invoice_for_charge(
@@ -891,11 +950,12 @@ class LoanDisbursement(LoanController):
 			self.add_gl_entry(
 				gle_map,
 				invoice.debit_to,
-				bank_account,
+				payout_account,
 				-1 * abs(invoice.grand_total),
 				remarks,
 				"Sales Invoice",
 				invoice.name,
+				against_party=payout_party,
 			)
 
 		if self.loan_partner:

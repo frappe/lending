@@ -8,6 +8,7 @@ frappe.ui.form.on("Loan Vehicle", {
 		frm.set_query("applicant_type", () => ({
 			filters: { name: ["in", ["Customer", "Employee"]] },
 		}));
+		frm.set_query("dealer", () => ({ filters: { supplier_group: "Vehicle Dealer", disabled: 0 } }));
 	},
 
 	refresh(frm) {

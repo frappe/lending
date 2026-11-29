@@ -89,6 +89,7 @@
   "max_vehicles_per_loan",
   "column_break_vfin",
   "valuation_validity_days",
+  "dealer_payable_account",
   "vehicle_ltv_section",
   "vehicle_ltv_rules",
   "pdd_section",
@@ -601,6 +602,13 @@
    "label": "Valuation Validity (Days)"
   },
   {
+   "description": "A disbursement paid to a dealer is credited here, with the dealer as party, until a Payment Entry pays the dealer",
+   "fieldname": "dealer_payable_account",
+   "fieldtype": "Link",
+   "label": "Dealer Payable Account",
+   "options": "Account"
+  },
+  {
    "fieldname": "vehicle_ltv_section",
    "fieldtype": "Section Break",
    "label": "LTV and Age Rules"
@@ -631,7 +639,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-27 10:00:00.000000",
+ "modified": "2026-11-28 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Product",

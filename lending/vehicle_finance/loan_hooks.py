@@ -538,17 +538,20 @@ def validate_disbursement(doc):
 	if not vehicles:
 		return
 
-	for vehicle in frappe.get_all(
+	vehicle_rows = frappe.get_all(
 		"Loan Vehicle",
-		filters={"name": ("in", vehicles), "asset_condition": "New"},
-		fields=["name", "chassis_number", "engine_number"],
-	):
-		if not vehicle.chassis_number or not vehicle.engine_number:
+		filters={"name": ("in", vehicles)},
+		fields=["name", "asset_condition", "chassis_number", "engine_number", "dealer"],
+	)
+	for vehicle in vehicle_rows:
+		if vehicle.asset_condition == "New" and not (vehicle.chassis_number and vehicle.engine_number):
 			frappe.throw(
 				_("Vehicle {0} needs a chassis and engine number before disbursement").format(
 					frappe.bold(vehicle.name)
 				)
 			)
+
+	validate_dealer_payee(doc, vehicle_rows)
 
 	blocking = frappe.get_all(
 		"Post Disbursal Document",
@@ -565,6 +568,26 @@ def validate_disbursement(doc):
 		frappe.throw(
 			_("Overdue post disbursal documents block this disbursement: {0}").format(documents),
 			title=_("Pending PDD"),
+		)
+
+
+def validate_dealer_payee(doc, vehicle_rows):
+	dealers = {vehicle.dealer for vehicle in vehicle_rows if vehicle.dealer}
+
+	# Only when one dealer sold every vehicle on the loan does the money go to that dealer by default
+	sold_by_one_dealer = len(dealers) == 1 and all(vehicle.dealer for vehicle in vehicle_rows)
+	if not doc.payee_type and sold_by_one_dealer:
+		doc.payee_type = "Dealer"
+		doc.payee = next(iter(dealers))
+
+	if doc.payee_type == "Dealer" and dealers and doc.payee not in dealers:
+		frappe.throw(
+			_("Dealer {0} did not sell a vehicle on Loan {1}. Pay one of: {2}").format(
+				frappe.bold(doc.payee),
+				frappe.bold(doc.against_loan),
+				", ".join(sorted(dealers)),
+			),
+			title=_("Wrong Dealer"),
 		)
 
 

@@ -32,6 +32,7 @@
   "invoice_number",
   "invoice_date",
   "invoice_value",
+  "dealer",
   "dealer_name",
   "column_break_4",
   "valuation",
@@ -233,9 +234,17 @@
    "mandatory_depends_on": "eval:doc.asset_condition=='New'"
   },
   {
+   "fieldname": "dealer",
+   "fieldtype": "Link",
+   "label": "Dealer",
+   "options": "Supplier"
+  },
+  {
+   "fetch_from": "dealer.supplier_name",
    "fieldname": "dealer_name",
    "fieldtype": "Data",
-   "label": "Dealer Name"
+   "label": "Dealer Name",
+   "read_only_depends_on": "eval:doc.dealer"
   },
   {
    "fieldname": "column_break_4",
@@ -353,7 +362,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-03 10:00:00.000000",
+ "modified": "2026-11-28 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Vehicle Finance",
  "name": "Loan Vehicle",
