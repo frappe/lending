@@ -30,6 +30,7 @@ MONTHS = [
 	"December",
 ]
 RC_NAME_MATCH_THRESHOLD = 0.85
+SUBVENTION_ITEM = "Vehicle Subvention"
 OPEN_PDD_STATUSES = ("Pending", "Overdue")
 
 
@@ -635,6 +636,8 @@ def validate_delivery_order(doc):
 			"total_finance_amount",
 			"margin_collected_by",
 			"total_margin_money",
+			"subvention_source",
+			"subvention_amount",
 		],
 		as_dict=True,
 	)
@@ -681,6 +684,119 @@ def validate_delivery_order(doc):
 	doc.margin_money_amount = get_margin_to_pass_on(doc, order)
 	if flt(doc.margin_money_amount) and doc.docstatus == 1:
 		validate_margin_received(doc)
+
+	doc.subvention_source, doc.subvention_amount = get_subvention_to_book(doc, order)
+	if flt(doc.subvention_amount):
+		validate_subvention(doc)
+
+
+def get_subvention_to_book(doc, order):
+	if not flt(order.subvention_amount):
+		return None, 0
+	# The order's subvention is booked once, with the first disbursement against it
+	booked = frappe.db.exists(
+		"Loan Disbursement",
+		{
+			"delivery_order": doc.delivery_order,
+			"docstatus": 1,
+			"subvention_amount": (">", 0),
+			"name": ("!=", doc.name),
+		},
+	)
+	return (None, 0) if booked else (order.subvention_source, flt(order.subvention_amount))
+
+
+def validate_subvention(doc):
+	if doc.subvention_source == "Dealer" and flt(doc.subvention_amount) > flt(doc.disbursed_amount):
+		frappe.throw(
+			_(
+				"The dealer's subvention of {0} is kept from the first payment against the delivery order, which is only {1}. Pay the dealer at least the subvention."
+			).format(
+				frappe.format_value(doc.subvention_amount, {"fieldtype": "Currency"}),
+				frappe.format_value(doc.disbursed_amount, {"fieldtype": "Currency"}),
+			),
+			title=_("Payment Smaller Than Subvention"),
+		)
+
+	if doc.subvention_source == "OEM":
+		# Checked here, so a submit does not fail half way while making the invoice
+		scheme = frappe.db.get_value("Vehicle Delivery Order", doc.delivery_order, "subvention_scheme")
+		if not frappe.db.get_value("Subvention Scheme", scheme, "oem"):
+			frappe.throw(_("Set the OEM on Subvention Scheme {0} to bill it").format(frappe.bold(scheme)))
+		if not frappe.db.exists("Item", SUBVENTION_ITEM):
+			frappe.throw(
+				_("Item {0} is missing. It is made with the vehicle finance defaults; create it to bill the OEM.").format(
+					frappe.bold(SUBVENTION_ITEM)
+				)
+			)
+
+	if not loan_accounting_enabled(doc.company):
+		return
+	account = frappe.db.get_value("Loan Product", doc.loan_product, "subvention_account")
+	if not account:
+		frappe.throw(
+			_("Set the Unearned Subvention Account on Loan Product {0} to book the subvention").format(
+				frappe.bold(doc.loan_product)
+			)
+		)
+	# The dealer's deduction is posted without a party, which a receivable or payable account needs
+	if frappe.db.get_value("Account", account, "account_type") in ("Receivable", "Payable"):
+		frappe.throw(
+			_("Unearned Subvention Account {0} cannot be a receivable or payable account").format(
+				frappe.bold(account)
+			)
+		)
+
+
+def create_subvention_invoice(doc):
+	if doc.subvention_source != "OEM" or not flt(doc.subvention_amount):
+		return
+
+	scheme = frappe.db.get_value("Vehicle Delivery Order", doc.delivery_order, "subvention_scheme")
+	invoice = frappe.new_doc("Sales Invoice")
+	invoice.update(
+		{
+			"customer": frappe.db.get_value("Subvention Scheme", scheme, "oem"),
+			"company": doc.company,
+			"set_posting_time": 1,
+			"posting_date": doc.disbursement_date,
+			"due_date": doc.disbursement_date,
+			"remarks": _("Subvention under {0} on Loan {1}, Delivery Order {2}").format(
+				scheme, doc.against_loan, doc.delivery_order
+			),
+		}
+	)
+	invoice.append(
+		"items",
+		{
+			"item_code": SUBVENTION_ITEM,
+			"qty": 1,
+			"rate": flt(doc.subvention_amount),
+			"income_account": frappe.db.get_value("Loan Product", doc.loan_product, "subvention_account"),
+			"cost_center": doc.cost_center,
+			"description": _("Subvention on Loan {0}").format(doc.against_loan),
+		}
+	)
+	invoice.set_missing_values()
+	# A draft for staff to check its taxes and submit; the user disbursing may not create invoices
+	invoice.insert(ignore_permissions=True)
+	doc.db_set("subvention_invoice", invoice.name)
+
+
+def remove_subvention_invoice(doc):
+	if not doc.subvention_invoice:
+		return
+	docstatus = frappe.db.get_value("Sales Invoice", doc.subvention_invoice, "docstatus")
+	if docstatus == 1:
+		frappe.throw(
+			_("Cancel Subvention Invoice {0} before you cancel this disbursement").format(
+				frappe.bold(doc.subvention_invoice)
+			)
+		)
+	invoice = doc.subvention_invoice
+	doc.db_set("subvention_invoice", None)
+	if docstatus == 0:
+		frappe.delete_doc("Sales Invoice", invoice, ignore_permissions=True)
 
 
 def get_margin_to_pass_on(doc, order):

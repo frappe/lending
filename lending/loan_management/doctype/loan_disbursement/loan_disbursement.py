@@ -44,8 +44,10 @@ from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_
 from lending.loan_management.utils import loan_accounting_enabled
 from lending.vehicle_finance.loan_hooks import (
 	create_post_disbursal_documents,
+	create_subvention_invoice,
 	delete_post_disbursal_documents,
 	get_fixed_securities,
+	remove_subvention_invoice,
 	validate_disbursement,
 )
 
@@ -104,6 +106,9 @@ class LoanDisbursement(LoanController):
 		repayment_start_date: DF.Date | None
 		sanctioned_loan_amount: DF.Currency
 		status: DF.Literal["", "Draft", "Submitted", "Cancelled", "Closed"]
+		subvention_amount: DF.Currency
+		subvention_invoice: DF.Link | None
+		subvention_source: DF.Data | None
 		tenure: DF.Int
 		total_emi_charges: DF.Currency
 		tranche_number: DF.Int
@@ -130,8 +135,10 @@ class LoanDisbursement(LoanController):
 
 	def validate_payee(self):
 		if not self.delivery_order:
-			# Margin money is passed on only against a delivery order, set in validate_delivery_order
+			# Margin money and subvention come only from a delivery order, set in validate_delivery_order
 			self.margin_money_amount = 0
+			self.subvention_amount = 0
+			self.subvention_source = None
 		if not self.payee_type:
 			self.payee_type = "Applicant"
 		if self.payee_type == "Applicant":
@@ -237,6 +244,7 @@ class LoanDisbursement(LoanController):
 
 	def on_submit(self):
 		create_post_disbursal_documents(self)
+		create_subvention_invoice(self)
 
 		if self.is_term_loan:
 			loan_status = frappe.db.get_value("Loan", self.against_loan, "status")
@@ -385,6 +393,7 @@ class LoanDisbursement(LoanController):
 
 	def on_cancel(self):
 		self.flags.ignore_links = ["GL Entry", "Loan Repayment Schedule", "Sales Invoice", "Loan Demand"]
+		remove_subvention_invoice(self)
 		delete_post_disbursal_documents(self)
 
 		self.set_status_and_amounts(cancel=1)
@@ -894,6 +903,17 @@ class LoanDisbursement(LoanController):
 				payout_account,
 				self.margin_money_amount,
 				_("Margin money paid to the dealer"),
+				against_party=payout_party,
+			)
+
+		if flt(self.subvention_amount) and self.subvention_source == "Dealer":
+			# The dealer's subvention is kept from its payment and waits as unearned income
+			self.add_gl_entry(
+				gle_map,
+				frappe.db.get_value("Loan Product", self.loan_product, "subvention_account"),
+				payout_account,
+				-1 * flt(self.subvention_amount),
+				_("Dealer subvention deducted from the payment"),
 				against_party=payout_party,
 			)
 

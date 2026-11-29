@@ -24,6 +24,11 @@
   "total_finance_amount",
   "column_break_3",
   "total_margin_money",
+  "subvention_section",
+  "subvention_scheme",
+  "subvention_source",
+  "column_break_5",
+  "subvention_amount",
   "delivery_section",
   "delivered_on",
   "margin_collected",
@@ -161,6 +166,36 @@
    "read_only": 1
   },
   {
+   "fieldname": "subvention_section",
+   "fieldtype": "Section Break",
+   "label": "Subvention"
+  },
+  {
+   "description": "Filled in from the Loan when exactly one scheme applies. Clear it to issue the order without subvention.",
+   "fieldname": "subvention_scheme",
+   "fieldtype": "Link",
+   "label": "Subvention Scheme",
+   "options": "Subvention Scheme"
+  },
+  {
+   "fetch_from": "subvention_scheme.subvention_source",
+   "fieldname": "subvention_source",
+   "fieldtype": "Data",
+   "label": "Paid By",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Dealer: deducted from the dealer's payment with the first disbursement. OEM: billed to the manufacturer when the first disbursement is made.",
+   "fieldname": "subvention_amount",
+   "fieldtype": "Currency",
+   "label": "Subvention Amount",
+   "read_only": 1
+  },
+  {
    "collapsible": 1,
    "fieldname": "delivery_section",
    "fieldtype": "Section Break",
@@ -209,7 +244,7 @@
    "link_fieldname": "delivery_order"
   }
  ],
- "modified": "2026-11-29 12:00:00.000000",
+ "modified": "2026-11-29 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Vehicle Finance",
  "name": "Vehicle Delivery Order",

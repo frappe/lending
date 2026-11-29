@@ -91,6 +91,7 @@
   "valuation_validity_days",
   "dealer_payable_account",
   "margin_money_account",
+  "subvention_account",
   "vehicle_ltv_section",
   "vehicle_ltv_rules",
   "pdd_section",
@@ -617,6 +618,13 @@
    "options": "Account"
   },
   {
+   "description": "Unearned subvention income: dealer subvention deducted from the dealer's payment, and OEM subvention billed to the manufacturer, wait here until it is earned over the loan",
+   "fieldname": "subvention_account",
+   "fieldtype": "Link",
+   "label": "Unearned Subvention Account",
+   "options": "Account"
+  },
+  {
    "fieldname": "vehicle_ltv_section",
    "fieldtype": "Section Break",
    "label": "LTV and Age Rules"
@@ -647,7 +655,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-29 12:00:00.000000",
+ "modified": "2026-11-29 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Product",

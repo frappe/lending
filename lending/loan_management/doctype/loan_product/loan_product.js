@@ -55,6 +55,9 @@ frappe.ui.form.on('Loan Product', {
 		frm.set_query("margin_money_account", () => ({
 			filters: { company: frm.doc.company, account_type: "Receivable", is_group: 0 },
 		}));
+		frm.set_query("subvention_account", () => ({
+			filters: { company: frm.doc.company, root_type: "Liability", is_group: 0 },
+		}));
 	}
 });
 

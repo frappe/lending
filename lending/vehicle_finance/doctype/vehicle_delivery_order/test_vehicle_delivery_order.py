@@ -62,6 +62,42 @@ def receive_margin(account, amount):
 	return payment
 
 
+def create_subvention_account():
+	account = "Unearned Subvention Income - _TC"
+	if not frappe.db.exists("Account", account):
+		frappe.get_doc(
+			{
+				"doctype": "Account",
+				"account_name": "Unearned Subvention Income",
+				"company": "_Test Company",
+				"parent_account": "Current Liabilities - _TC",
+				"root_type": "Liability",
+				"report_type": "Balance Sheet",
+			}
+		).insert()
+	frappe.db.set_value("Loan Product", "CV Loan", "subvention_account", account)
+	return account
+
+
+def create_scheme(name, **values):
+	scheme = frappe.get_doc(
+		{"doctype": "Subvention Scheme", "scheme_name": name, "valid_from": "2026-01-01", **values}
+	)
+	scheme.insert()
+	return scheme
+
+
+def credits_of(voucher):
+	return {
+		row.account: row
+		for row in frappe.get_all(
+			"GL Entry",
+			filters={"voucher_no": voucher, "is_cancelled": 0, "credit": (">", 0)},
+			fields=["account", "party", "credit"],
+		)
+	}
+
+
 class TestVehicleDeliveryOrder(LendingTestSuite):
 	def setUp(self):
 		master_init()
@@ -163,6 +199,89 @@ class TestVehicleDeliveryOrder(LendingTestSuite):
 			loan.name, 200000, disbursement_date="2026-04-02", repayment_start_date="2026-05-05"
 		)
 		self.assertEqual(flt(second.margin_money_amount), 0)
+
+	def test_dealer_subvention_is_kept_from_the_first_payment(self):
+		account = create_subvention_account()
+		create_scheme("_Test Dealer 1%", subvention_source="Dealer", dealer=self.dealer, rate=1)
+		loan = make_loan([create_vehicle(dealer=self.dealer)])
+
+		# The only scheme that fits is picked: 1% of the ₹8,50,000 finance amount
+		order = issue_delivery_order(loan.name)
+		self.assertEqual((order.subvention_scheme, flt(order.subvention_amount)), ("_Test Dealer 1%", 8500))
+
+		first = make_loan_disbursement_entry(
+			loan.name, 400000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+		)
+		credits = credits_of(first.name)
+		self.assertEqual(flt(credits[account].credit), 8500)
+		bpi = flt(credits["Broken Period Interest - _TC"].credit)
+		self.assertEqual(flt(credits["Creditors - _TC"].credit, 2), flt(400000 - bpi - 8500, 2))
+
+		second = make_loan_disbursement_entry(
+			loan.name, 200000, disbursement_date="2026-04-02", repayment_start_date="2026-05-05"
+		)
+		self.assertEqual(flt(second.subvention_amount), 0)
+
+	def test_cleared_scheme_stays_cleared_and_a_small_payment_cannot_carry_the_subvention(self):
+		create_subvention_account()
+		create_scheme("_Test Dealer 1%", subvention_source="Dealer", dealer=self.dealer, rate=1)
+
+		# The Loan button fills in the scheme; cleared before saving, it is not put back
+		loan = make_loan([create_vehicle(dealer=self.dealer)])
+		order = make_delivery_order(loan.name)
+		self.assertEqual(order.subvention_scheme, "_Test Dealer 1%")
+		order.subvention_scheme = None
+		order.posting_date = "2026-03-31"
+		order.insert()
+		self.assertEqual((order.subvention_scheme, flt(order.subvention_amount)), (None, 0))
+
+		# ₹8,500 cannot be kept from a ₹5,000 first payment
+		loan = make_loan([create_vehicle(dealer=self.dealer)])
+		issue_delivery_order(loan.name)
+		with self.assertRaisesRegex(frappe.ValidationError, "Pay the dealer at least the subvention"):
+			make_loan_disbursement_entry(
+				loan.name, 5000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+			)
+
+	def test_oem_subvention_is_billed_to_the_manufacturer(self):
+		account = create_subvention_account()
+		oem = "_Test Ashok Leyland Ltd"
+		make_customer(oem)
+		create_scheme(
+			"_Test OEM Dost",
+			subvention_source="OEM",
+			oem=oem,
+			vehicle_make="_Test Ashok Leyland",
+			basis="Fixed per Vehicle",
+			amount_per_vehicle=10000,
+		)
+		loan = make_loan([create_vehicle(dealer=self.dealer)])
+		order = issue_delivery_order(loan.name)
+		self.assertEqual((order.subvention_source, flt(order.subvention_amount)), ("OEM", 10000))
+
+		disbursement = make_loan_disbursement_entry(
+			loan.name, 400000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+		)
+		# The dealer is paid in full; the manufacturer gets a draft invoice into unearned income
+		self.assertNotIn(account, credits_of(disbursement.name))
+		invoice = frappe.get_doc("Sales Invoice", disbursement.subvention_invoice)
+		self.assertEqual((invoice.docstatus, invoice.customer), (0, oem))
+		self.assertEqual((invoice.items[0].income_account, flt(invoice.items[0].amount)), (account, 10000))
+
+		# Undoing the disbursement takes the unsent invoice with it
+		frappe.get_doc("Loan Disbursement", disbursement.name).cancel()
+		self.assertFalse(frappe.db.exists("Sales Invoice", invoice.name))
+
+	def test_scheme_of_another_dealer_cannot_apply(self):
+		other_dealer = create_dealer("_Test Other Motors")
+		create_scheme("_Test Other 1%", subvention_source="Dealer", dealer=other_dealer, rate=1)
+		loan = make_loan([create_vehicle(dealer=self.dealer)])
+
+		order = make_delivery_order(loan.name)
+		order.posting_date = "2026-03-31"
+		order.subvention_scheme = "_Test Other 1%"
+		with self.assertRaisesRegex(frappe.ValidationError, "cannot apply to this order"):
+			order.insert()
 
 	def test_expired_order_cannot_pay_the_dealer(self):
 		loan = make_loan([create_vehicle(dealer=self.dealer)])

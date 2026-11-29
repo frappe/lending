@@ -6,6 +6,11 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_days, flt, fmt_money, getdate
 
+from lending.vehicle_finance.doctype.subvention_scheme.subvention_scheme import (
+	SCHEME_FIELDS,
+	get_scheme_problem,
+	get_vehicle_subvention,
+)
 from lending.vehicle_finance.loan_hooks import get_fixed_securities, get_loan_vehicles
 
 VALIDITY_DAYS = 30
@@ -23,6 +28,51 @@ class VehicleDeliveryOrder(Document):
 		self.validate_vehicles()
 		self.set_amounts()
 		self.validate_loan_amount()
+		self.set_subvention()
+
+	def set_subvention(self):
+		loan_product = frappe.db.get_value("Loan", self.loan, "loan_product")
+		makes = dict(
+			frappe.get_all(
+				"Loan Vehicle",
+				filters={"name": ("in", [row.vehicle for row in self.items])},
+				fields=["name", "make"],
+				as_list=True,
+			)
+		)
+
+		if not self.subvention_scheme:
+			self.subvention_source = None
+			self.subvention_amount = 0
+			return
+
+		scheme = frappe.get_all(
+			"Subvention Scheme", filters={"name": self.subvention_scheme}, fields=SCHEME_FIELDS
+		)[0]
+		problem = get_scheme_problem(scheme, self.dealer, loan_product, self.posting_date)
+		if problem:
+			frappe.throw(
+				_("Subvention Scheme {0} cannot apply to this order: {1}").format(
+					frappe.bold(self.subvention_scheme), problem
+				)
+			)
+
+		amount = flt(get_order_subvention(self, scheme, makes), 2)
+		if not amount:
+			frappe.throw(
+				_("Subvention Scheme {0} covers none of the vehicles on this order").format(
+					frappe.bold(self.subvention_scheme)
+				)
+			)
+		if amount > flt(self.total_finance_amount):
+			frappe.throw(
+				_("Subvention {0} is more than the total finance amount {1}").format(
+					fmt_money(amount, currency=self.get_currency()),
+					fmt_money(self.total_finance_amount, currency=self.get_currency()),
+				)
+			)
+		self.subvention_source = scheme.subvention_source
+		self.subvention_amount = amount
 
 	def validate_loan(self):
 		docstatus, status = frappe.db.get_value("Loan", self.loan, ["docstatus", "status"])
@@ -114,6 +164,30 @@ class VehicleDeliveryOrder(Document):
 		return frappe.get_cached_value("Company", self.company, "default_currency")
 
 
+def get_order_subvention(order, scheme, makes):
+	return sum(
+		get_vehicle_subvention(scheme, row.finance_amount)
+		for row in order.items
+		if not scheme.vehicle_make or makes.get(row.vehicle) == scheme.vehicle_make
+	)
+
+
+def find_subvention_scheme(order, loan_product, makes):
+	# Only when exactly one scheme fits is it picked, so a choice between schemes stays with the user
+	candidates = frappe.get_all(
+		"Subvention Scheme",
+		filters={"disabled": 0, "valid_from": ("<=", getdate(order.posting_date))},
+		fields=SCHEME_FIELDS,
+	)
+	fitting = [
+		scheme.name
+		for scheme in candidates
+		if not get_scheme_problem(scheme, order.dealer, loan_product, order.posting_date)
+		and get_order_subvention(order, scheme, makes)
+	]
+	return fitting[0] if len(fitting) == 1 else None
+
+
 def get_vehicle_amounts(loan, vehicles):
 	# {vehicle: (invoice value, eligible value)}: the price the dealer quoted, and what the LTV rule lends
 	if not vehicles:
@@ -198,4 +272,14 @@ def make_delivery_order(source_name: str, target_doc: str | None = None, dealer:
 			"items",
 			{"vehicle": vehicle, "invoice_value": invoice_value, "finance_amount": finance_amount},
 		)
+
+	# Prefilled here, not in validate, so the user sees the scheme and can clear it before saving
+	makes = dict(
+		frappe.get_all(
+			"Loan Vehicle", filters={"name": ("in", rows)}, fields=["name", "make"], as_list=True
+		)
+	)
+	order.subvention_scheme = find_subvention_scheme(
+		order, frappe.db.get_value("Loan", source_name, "loan_product"), makes
+	)
 	return order

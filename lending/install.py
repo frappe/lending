@@ -454,6 +454,23 @@ def add_vehicle_finance_defaults():
 			}
 		).insert(ignore_permissions=True)
 
+	# The item on the Sales Invoice that bills an OEM for subvention; the setup wizard makes the root
+	# item group and the "Nos" unit
+	item_group = frappe.db.get_value("Item Group", {"is_group": 1, "parent_item_group": ("is", "not set")})
+	if item_group and frappe.db.exists("UOM", "Nos") and not frappe.db.exists("Item", "Vehicle Subvention"):
+		frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": "Vehicle Subvention",
+				"item_name": "Vehicle Subvention",
+				"item_group": item_group,
+				"stock_uom": "Nos",
+				"is_stock_item": 0,
+				"is_sales_item": 1,
+				"is_purchase_item": 0,
+			}
+		).insert(ignore_permissions=True)
+
 
 def add_vehicle_finance_defaults_for_company(doc, method=None):
 	add_vehicle_finance_defaults()
