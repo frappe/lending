@@ -79,11 +79,14 @@ def get_fixed_securities(loan_securities, loan=None, applicant=None):
 
 	totals = {}
 	for row in get_pledged_fixed_amounts(list(fixed), applicant=applicant):
-		amount, qty = totals.get(row.loan_security, (0.0, 0.0))
-		totals[row.loan_security] = (amount + flt(row.amount), qty + flt(row.qty))
-	for security, (amount, qty) in totals.items():
-		if qty:
-			fixed[security].eligible = amount / qty
+		amount, pledged_value, qty = totals.get(row.loan_security, (0.0, 0.0, 0.0))
+		totals[row.loan_security] = (
+			amount + flt(row.amount),
+			pledged_value + flt(row.pledged_value),
+			qty + flt(row.qty),
+		)
+	for security, (amount, pledged_value, qty) in totals.items():
+		fixed[security].eligible = get_eligible_per_unit(fixed[security].value, amount, pledged_value, qty)
 
 	return fixed
 
@@ -110,10 +113,22 @@ def get_fixed_securities_by_loan(securities_by_loan):
 
 	for row in get_pledged_fixed_amounts(list(values), loans=list(fixed_by_loan)):
 		fixed = fixed_by_loan[row.loan].get(row.loan_security)
-		if fixed and flt(row.qty):
-			fixed.eligible = flt(row.amount) / flt(row.qty)
+		if fixed:
+			fixed.eligible = get_eligible_per_unit(fixed.value, row.amount, row.pledged_value, row.qty)
 
 	return fixed_by_loan
+
+
+def get_eligible_per_unit(value, eligible_amount, pledged_value, qty):
+	# A value that fell since the pledge, as after a re-valuation of a repossessed vehicle, lowers
+	# the eligible value by the same LTV; a higher value never lends more than was sanctioned
+	if not flt(qty):
+		return 0.0
+	eligible_per_unit = flt(eligible_amount) / flt(qty)
+	value_at_pledge = flt(pledged_value) / flt(qty)
+	if value_at_pledge and flt(value) < value_at_pledge:
+		return eligible_per_unit * flt(value) / value_at_pledge
+	return eligible_per_unit
 
 
 def get_pledged_fixed_amounts(securities, loans=None, applicant=None):
@@ -128,6 +143,7 @@ def get_pledged_fixed_amounts(securities, loans=None, applicant=None):
 			assignment.loan,
 			pledge.loan_security,
 			fn.Sum(pledge.post_haircut_amount).as_("amount"),
+			fn.Sum(pledge.amount).as_("pledged_value"),
 			fn.Sum(pledge.qty).as_("qty"),
 		)
 		.where(pledge.loan_security.isin(securities))

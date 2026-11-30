@@ -3,8 +3,11 @@
 
 frappe.ui.form.on("Vehicle Valuation", {
 	setup(frm) {
+		// A repossessed vehicle is valued from its Vehicle Repossession, which sets the vehicle
 		frm.set_query("vehicle", () => ({
-			filters: { status: "Proposed", asset_condition: ["!=", "New"] },
+			filters: frm.doc.vehicle_repossession
+				? { status: "Repossessed" }
+				: { status: "Proposed", asset_condition: ["!=", "New"] },
 		}));
 	},
 });

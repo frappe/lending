@@ -40,6 +40,7 @@ class VehicleRepossession(Document):
 			self.validate_notice()
 			if self.repossession_date:
 				self.validate_repossession()
+				self.current_value = get_vehicle_value(self.vehicle)
 
 		if self.repossession_date:
 			self.status = "Repossessed"
@@ -160,6 +161,11 @@ class VehicleRepossession(Document):
 				_("The vehicle is repossessed, so these cannot change: {0}").format(", ".join(changed)),
 				title=_("Repossession Record Locked"),
 			)
+
+
+def get_vehicle_value(vehicle):
+	loan_security = frappe.db.get_value("Loan Vehicle", vehicle, "loan_security")
+	return flt(frappe.db.get_value("Loan Security", loan_security, "original_security_value"))
 
 
 def format_date(value):

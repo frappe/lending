@@ -19,5 +19,14 @@ frappe.ui.form.on("Vehicle Repossession", {
 			"inventory_memo",
 			"police_post_intimation_date",
 		].forEach((field) => frm.set_df_property(field, "read_only", locked));
+
+		if (frm.doc.status === "Repossessed") {
+			frm.add_custom_button(__("Revalue Vehicle"), () =>
+				frappe.new_doc("Vehicle Valuation", {
+					vehicle: frm.doc.vehicle,
+					vehicle_repossession: frm.doc.name,
+				})
+			);
+		}
 	},
 });

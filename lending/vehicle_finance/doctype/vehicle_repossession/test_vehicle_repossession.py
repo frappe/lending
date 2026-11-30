@@ -2,21 +2,26 @@
 # See license.txt
 
 import frappe
-from frappe.utils import add_days, getdate, nowdate
+from frappe.utils import add_days, flt, getdate, nowdate
 
 from lending.install import add_vehicle_finance_defaults
 from lending.loan_management.doctype.lending_settings.lending_settings import (
 	get_repossession_notice_days,
 )
-from lending.tests.test_utils import make_customer, master_init
+from lending.loan_management.report.ltv_by_loan.ltv_by_loan import execute as ltv_by_loan
+from lending.tests.test_utils import make_customer, make_loan_disbursement_entry, master_init
 from lending.tests.utils import LendingTestSuite
 from lending.vehicle_finance.doctype.loan_vehicle.test_loan_vehicle import (
 	APPLICANT,
+	assign_vehicles,
+	create_valuation,
 	create_vehicle,
+	make_direct_loan,
 	make_loan,
 	setup_cv_loan_product,
 	setup_vehicle_masters,
 )
+from lending.vehicle_finance.loan_hooks import get_fixed_securities
 
 AGENCY = "_Test Sure Recovery Agency"
 
@@ -149,6 +154,84 @@ class TestVehicleRepossession(LendingTestSuite):
 
 		after = frappe.get_print("Vehicle Repossession", case.name, print_format="Vehicle Police Intimation")
 		self.assertIn(yard, after)
+
+	def test_revaluation_sets_the_value_of_a_repossessed_vehicle(self):
+		loan = frappe.db.get_value("Loan Vehicle", self.vehicle.name, "current_loan")
+		make_loan_disbursement_entry(
+			loan, 500000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+		)
+
+		# While financed, the truck keeps its ₹10,00,000 value at sanction
+		with self.assertRaisesRegex(frappe.ValidationError, "frozen once it is financed"):
+			create_valuation(self.vehicle.name, market_value=700000)
+
+		case = new_case(self.vehicle.name, **repossession())
+		case.insert()
+		self.assertEqual(flt(case.current_value), 1000000)
+
+		with self.assertRaisesRegex(frappe.ValidationError, "on or after its repossession"):
+			create_valuation(self.vehicle.name, market_value=700000, valuation_date=days_ago(3))
+		with self.assertRaisesRegex(frappe.ValidationError, "cannot be in the future"):
+			create_valuation(self.vehicle.name, market_value=700000, valuation_date=add_days(nowdate(), 1))
+
+		first = create_valuation(self.vehicle.name, market_value=700000, valuation_date=days_ago(2))
+		self.assertEqual(first.vehicle_repossession, case.name)
+		self.assert_vehicle_value(case, 700000, first.name)
+
+		# The sale and the LTV by Loan report use the new value
+		sale = frappe.new_doc("Loan Security Sale")
+		sale.update({"loan": loan, "reason": "Loan Default"})
+		sale.append("items", {"loan_security": self.vehicle.loan_security, "qty": 1})
+		sale.insert()
+		self.assertEqual(flt(sale.items[0].expected_price), 700000)
+		_columns, data = ltv_by_loan({"company": "_Test Company"})
+		row = next(row for row in data if row["loan"] == loan)
+		self.assertEqual(flt(row["security_value"]), 700000)
+
+		second = create_valuation(self.vehicle.name, market_value=650000, valuation_date=days_ago(1))
+		self.assert_vehicle_value(case, 650000, second.name)
+
+		# Cancelling falls back to the earlier valuation, then to the value at sanction
+		second.cancel()
+		self.assert_vehicle_value(case, 700000, first.name)
+		first.cancel()
+		self.assert_vehicle_value(case, 1000000, None)
+
+		# The vehicle itself keeps its value and valuation at sanction
+		self.assertEqual(
+			frappe.db.get_value("Loan Vehicle", self.vehicle.name, ["asset_value", "valuation"]), (1000000, None)
+		)
+
+	def test_revaluation_lowers_the_eligible_value_of_a_truck_still_pledged(self):
+		# Two new trucks on one assignment: repossessing one leaves the assignment Pledged
+		first, second = create_vehicle(), create_vehicle()
+		loan = make_direct_loan(500000)
+		assign_vehicles(loan.name, [first, second])
+		securities = [first.loan_security, second.loan_security]
+
+		new_case(first.name, **repossession()).insert()
+		create_valuation(first.name, market_value=600000, valuation_date=days_ago(1))
+
+		# The 85% LTV rule now applies to ₹6,00,000, not to the ₹10,00,000 at sanction
+		fixed = get_fixed_securities(securities, loan=loan.name)
+		self.assertEqual((fixed[first.loan_security].value, fixed[first.loan_security].eligible), (600000, 510000))
+		self.assertEqual(
+			(fixed[second.loan_security].value, fixed[second.loan_security].eligible), (1000000, 850000)
+		)
+		self.assertEqual(get_fixed_securities(securities, applicant=APPLICANT)[first.loan_security].eligible, 510000)
+
+		# A valuation above the value at sanction never lends more than was sanctioned
+		create_valuation(first.name, market_value=1200000)
+		fixed = get_fixed_securities(securities, loan=loan.name)
+		self.assertEqual((fixed[first.loan_security].value, fixed[first.loan_security].eligible), (1200000, 850000))
+
+	def assert_vehicle_value(self, case, value, valuation):
+		self.assertEqual(
+			flt(frappe.db.get_value("Loan Security", self.vehicle.loan_security, "original_security_value")),
+			value,
+		)
+		case.reload()
+		self.assertEqual((flt(case.current_value), case.latest_valuation), (value, valuation))
 
 	def test_withdrawn_notice_closes_the_case(self):
 		# The borrower paid after the notice

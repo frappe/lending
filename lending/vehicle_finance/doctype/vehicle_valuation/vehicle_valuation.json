@@ -6,6 +6,7 @@
  "engine": "InnoDB",
  "field_order": [
   "vehicle",
+  "vehicle_repossession",
   "valuation_date",
   "valuer",
   "odometer_km",
@@ -26,6 +27,16 @@
    "label": "Vehicle",
    "options": "Loan Vehicle",
    "reqd": 1
+  },
+  {
+   "depends_on": "eval:doc.vehicle_repossession",
+   "description": "Set when the vehicle is repossessed. Submitting this valuation then sets the value used for the vehicle until it is sold.",
+   "fieldname": "vehicle_repossession",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Vehicle Repossession",
+   "options": "Vehicle Repossession",
+   "read_only": 1
   },
   {
    "default": "Today",
@@ -91,7 +102,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-03 10:00:00.000000",
+ "modified": "2026-11-30 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Vehicle Finance",
  "name": "Vehicle Valuation",
