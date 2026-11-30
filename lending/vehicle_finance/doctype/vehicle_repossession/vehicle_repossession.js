@@ -30,27 +30,33 @@ frappe.ui.form.on("Vehicle Repossession", {
 		].forEach((field) => frm.set_df_property(field, "read_only", locked));
 
 		if (frm.doc.status === "Repossessed") {
-			frm.add_custom_button(__("Revalue Vehicle"), () =>
-				frappe.new_doc("Vehicle Valuation", {
-					vehicle: frm.doc.vehicle,
-					vehicle_repossession: frm.doc.name,
-				})
+			frm.add_custom_button(
+				__("Vehicle Valuation"),
+				() =>
+					frappe.new_doc("Vehicle Valuation", {
+						vehicle: frm.doc.vehicle,
+						vehicle_repossession: frm.doc.name,
+					}),
+				__("Create")
 			);
 
 			// The server refuses a sale before the final notice period ends
 			if (frm.doc.earliest_sale_date && frappe.datetime.get_today() >= frm.doc.earliest_sale_date) {
-				frm.add_custom_button(__("Create Sale"), () =>
-					frappe
-						.call({
-							method: "lending.vehicle_finance.doctype.vehicle_repossession.vehicle_repossession.make_sale",
-							args: { vehicle_repossession: frm.doc.name },
-							freeze: true,
-						})
-						.then((r) => frappe.set_route("Form", "Loan Security Sale", r.message))
+				frm.add_custom_button(
+					__("Loan Security Sale"),
+					() =>
+						frappe
+							.call({
+								method: "lending.vehicle_finance.doctype.vehicle_repossession.vehicle_repossession.make_sale",
+								args: { vehicle_repossession: frm.doc.name },
+								freeze: true,
+							})
+							.then((r) => frappe.set_route("Form", "Loan Security Sale", r.message)),
+					__("Create")
 				);
 			}
 
-			frm.add_custom_button(__("Release to Borrower"), () => release_vehicle(frm));
+			frm.add_custom_button(__("Release to Borrower"), () => release_vehicle(frm), __("Status"));
 		}
 
 		// A sold or released case is closed; only cancelling the sale reopens one
