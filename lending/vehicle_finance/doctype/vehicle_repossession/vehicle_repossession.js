@@ -27,6 +27,24 @@ frappe.ui.form.on("Vehicle Repossession", {
 					vehicle_repossession: frm.doc.name,
 				})
 			);
+
+			// The server refuses a sale before the final notice period ends
+			if (frm.doc.earliest_sale_date && frappe.datetime.get_today() >= frm.doc.earliest_sale_date) {
+				frm.add_custom_button(__("Create Sale"), () =>
+					frappe
+						.call({
+							method: "lending.vehicle_finance.doctype.vehicle_repossession.vehicle_repossession.make_sale",
+							args: { vehicle_repossession: frm.doc.name },
+							freeze: true,
+						})
+						.then((r) => frappe.set_route("Form", "Loan Security Sale", r.message))
+				);
+			}
+		}
+
+		// A sold case is closed; cancelling the sale reopens it
+		if (frm.doc.status === "Sold") {
+			frm.disable_save();
 		}
 	},
 });

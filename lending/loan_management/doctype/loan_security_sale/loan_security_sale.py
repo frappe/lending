@@ -24,6 +24,13 @@ from lending.loan_management.doctype.loan_security_shortfall.loan_security_short
 	get_ltv_ratio_map,
 	recheck_loan_shortfall,
 )
+from lending.vehicle_finance.doctype.vehicle_repossession.vehicle_repossession import (
+	mark_vehicles_sold,
+	unmark_vehicles_sold,
+	validate_repossession_costs,
+	validate_sale_cancel,
+	validate_vehicle_sale,
+)
 from lending.vehicle_finance.loan_hooks import get_fixed_security_values
 
 
@@ -75,10 +82,12 @@ class LoanSecuritySale(Document):
 			self.applicant_email = get_applicant_email(self.applicant_type, self.applicant)
 		self.validate_shortfall_loan()
 		self.validate_items()
+		validate_vehicle_sale(self)
 		self.set_proceeds()
 
 	def before_submit(self):
 		self.validate_sold_items()
+		validate_repossession_costs(self)
 		# Checked at submit, because a draft can carry deductions before the sold qty is entered
 		if flt(self.net_proceeds) < 0:
 			frappe.throw(_("Deductions and Charges together cannot be more than the Gross Proceeds"))
@@ -88,6 +97,7 @@ class LoanSecuritySale(Document):
 
 	def on_submit(self):
 		self.db_set("status", "Sold")
+		mark_vehicles_sold(self)
 		self.update_assignment_status()
 		update_sanctioned_loan_amount_for_applicant(self.applicant, self.applicant_type)
 		if self.loan_security_shortfall:
@@ -96,12 +106,15 @@ class LoanSecuritySale(Document):
 		recheck_loan_shortfall(self.loan)
 
 	def on_cancel(self):
+		validate_sale_cancel(self)
 		self.db_set("status", "Cancelled")
 		# The submitted sale links to its repayments and charge, so none can be cancelled before it
 		for row in reversed(self.repayments):
 			self.cancel_linked("Loan Repayment", row.loan_repayment)
 		self.cancel_linked(self.charge_voucher_type, self.charge_voucher)
 		self.update_assignment_status()
+		# After the assignment status, which a cancel sets back to Pledged though the vehicle is still taken
+		unmark_vehicles_sold(self)
 		update_sanctioned_loan_amount_for_applicant(self.applicant, self.applicant_type)
 		self.reopen_cured_shortfall()
 		recheck_loan_shortfall(self.loan)

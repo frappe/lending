@@ -179,7 +179,10 @@ def mark_repossessed(vehicle: str):
 		frappe.throw(_("Only a Financed vehicle can be marked as repossessed"))
 
 	doc.db_set("status", "Repossessed")
+	mark_assignments_repossessed(doc)
 
+
+def mark_assignments_repossessed(doc):
 	assignments = frappe.get_all(
 		"Pledge",
 		filters={"loan_security": doc.loan_security, "parenttype": "Loan Security Assignment"},

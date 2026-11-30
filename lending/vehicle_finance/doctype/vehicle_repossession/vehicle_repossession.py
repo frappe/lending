@@ -7,9 +7,13 @@ from frappe.model.document import Document
 from frappe.utils import add_days, date_diff, flt, getdate, nowdate
 
 from lending.loan_management.doctype.lending_settings.lending_settings import (
+	get_final_notice_days,
 	get_repossession_notice_days,
 )
-from lending.vehicle_finance.doctype.loan_vehicle.loan_vehicle import mark_repossessed
+from lending.vehicle_finance.doctype.loan_vehicle.loan_vehicle import (
+	mark_assignments_repossessed,
+	mark_repossessed,
+)
 
 # Once the vehicle is taken, the notice and repossession record is evidence and cannot change
 LOCKED_AFTER_REPOSSESSION = (
@@ -28,6 +32,15 @@ class VehicleRepossession(Document):
 		before = self.get_doc_before_save()
 		self.repossessed_before = bool(before and before.repossession_date)
 
+		# The sale took the costs as deductions and closed the yard stay, so the case stays as sold
+		if before and before.loan_security_sale:
+			frappe.throw(
+				_("The vehicle was sold through {0}. Cancel the sale to change this repossession.").format(
+					frappe.bold(before.loan_security_sale)
+				),
+				title=_("Repossession Closed by Sale"),
+			)
+
 		if self.repossessed_before:
 			self.validate_record_unchanged(before)
 		elif before and before.withdrawn_on:
@@ -44,11 +57,35 @@ class VehicleRepossession(Document):
 
 		if self.repossession_date:
 			self.status = "Repossessed"
+			self.set_final_notice()
 			self.set_costs()
 		else:
 			if self.yard or self.costs:
 				frappe.throw(_("Record the repossession before the yard and the costs"))
+			if self.final_notice_date:
+				frappe.throw(_("The final notice comes after the repossession. Record the repossession first."))
 			self.status = "Withdrawn" if self.withdrawn_on else "Notice Sent"
+
+	def set_final_notice(self):
+		if not self.final_notice_date:
+			self.earliest_sale_date = None
+			return
+
+		if getdate(self.final_notice_date) > getdate(nowdate()):
+			frappe.throw(_("Final Notice Date cannot be in the future"))
+		if getdate(self.final_notice_date) < getdate(self.repossession_date):
+			frappe.throw(_("Final Notice Date cannot be before the Repossession Date"))
+		self.earliest_sale_date = add_days(self.final_notice_date, get_final_notice_days())
+
+	def get_parking_charges(self, until=None):
+		# A vehicle still in the yard is charged to the given day, today by default
+		if not (self.yard_in_date and flt(self.parking_rate_per_day)):
+			return 0
+		days = date_diff(self.yard_out_date or until or nowdate(), self.yard_in_date)
+		return flt(max(days, 0) * flt(self.parking_rate_per_day), 2)
+
+	def get_total_costs(self, until=None):
+		return flt(sum(flt(row.amount) for row in self.costs) + self.get_parking_charges(until), 2)
 
 	def set_costs(self):
 		for fieldname in ("yard_in_date", "yard_out_date"):
@@ -62,16 +99,11 @@ class VehicleRepossession(Document):
 			if getdate(self.yard_out_date) < getdate(self.yard_in_date):
 				frappe.throw(_("Yard Out Date cannot be before the Yard In Date"))
 
-		self.parking_charges = 0
-		if self.yard_in_date and flt(self.parking_rate_per_day):
-			# A vehicle still in the yard is charged to today; the sale or release fills the out date
-			days = date_diff(self.yard_out_date or nowdate(), self.yard_in_date)
-			self.parking_charges = flt(max(days, 0) * flt(self.parking_rate_per_day), 2)
-
 		for row in self.costs:
 			if flt(row.amount) <= 0:
 				frappe.throw(_("Row {0}: Enter the amount of the {1} cost").format(row.idx, row.cost_type))
-		self.total_costs = flt(sum(flt(row.amount) for row in self.costs) + self.parking_charges, 2)
+		self.parking_charges = self.get_parking_charges()
+		self.total_costs = self.get_total_costs()
 
 	def validate_withdrawal(self):
 		if self.repossession_date:
@@ -161,6 +193,163 @@ class VehicleRepossession(Document):
 				_("The vehicle is repossessed, so these cannot change: {0}").format(", ".join(changed)),
 				title=_("Repossession Record Locked"),
 			)
+
+
+@frappe.whitelist()
+def make_sale(vehicle_repossession: str):
+	case = frappe.get_doc("Vehicle Repossession", vehicle_repossession)
+	case.check_permission("write")
+	if case.status != "Repossessed":
+		frappe.throw(_("Only a repossessed vehicle can be sold"))
+
+	loan_security = frappe.db.get_value("Loan Vehicle", case.vehicle, "loan_security")
+	draft = frappe.get_all(
+		"Loan Security Sale Item",
+		filters={"parenttype": "Loan Security Sale", "loan_security": loan_security, "docstatus": 0},
+		pluck="parent",
+		limit=1,
+	)
+	if draft:
+		return draft[0]
+
+	sale = frappe.new_doc("Loan Security Sale")
+	sale.update(
+		{
+			"loan": case.loan,
+			"reason": "Loan Default",
+			"posting_date": nowdate(),
+			"deductions": case.get_total_costs(until=nowdate()),
+		}
+	)
+	sale.append("items", {"loan_security": loan_security, "qty": 1})
+	sale.insert()
+	return sale.name
+
+
+def validate_vehicle_sale(sale):
+	# A vehicle is sold only from its repossession, after the borrower's final chance to repay
+	rows = get_vehicle_rows(sale)
+	if not rows:
+		return
+
+	cases = {
+		case.vehicle: case
+		for case in frappe.get_all(
+			"Vehicle Repossession",
+			filters={"vehicle": ("in", [vehicle for _row, vehicle in rows]), "status": "Repossessed"},
+			fields=["name", "vehicle", "final_notice_date", "earliest_sale_date"],
+		)
+	}
+	for row, vehicle in rows:
+		case = cases.get(vehicle)
+		if not case:
+			frappe.throw(
+				_("Row {0}: Vehicle {1} is not repossessed. Record its repossession before selling it.").format(
+					row.idx, frappe.bold(vehicle)
+				),
+				title=_("Vehicle Not Repossessed"),
+			)
+		if not case.earliest_sale_date:
+			frappe.throw(
+				_("Row {0}: Serve the final notice on {1} before selling vehicle {2}").format(
+					row.idx, frappe.bold(case.name), frappe.bold(vehicle)
+				),
+				title=_("Final Notice Missing"),
+			)
+		if getdate(sale.posting_date) < getdate(case.earliest_sale_date):
+			frappe.throw(
+				_(
+					"Row {0}: The borrower got the final notice on {1}. Vehicle {2} cannot be sold before {3}."
+				).format(
+					row.idx,
+					format_date(case.final_notice_date),
+					frappe.bold(vehicle),
+					format_date(case.earliest_sale_date),
+				),
+				title=_("Final Notice Period Not Over"),
+			)
+
+
+def validate_repossession_costs(sale):
+	# The proceeds repay the repossession costs first, with parking up to the day of the sale
+	cases = get_sold_cases(sale)
+	costs = flt(sum(case.get_total_costs(until=sale.posting_date) for case in cases), 2)
+	if flt(sale.deductions) < costs:
+		frappe.throw(
+			_("Deductions must include the repossession costs of {0} recorded on {1}").format(
+				frappe.bold(frappe.format_value(costs, {"fieldtype": "Currency"})),
+				", ".join(frappe.bold(case.name) for case in cases),
+			),
+			title=_("Repossession Costs Not Deducted"),
+		)
+
+
+def mark_vehicles_sold(sale):
+	for case in get_sold_cases(sale):
+		values = {"status": "Sold", "loan_security_sale": sale.name}
+		if case.yard_in_date and not case.yard_out_date:
+			case.yard_out_date = max(getdate(sale.posting_date), getdate(case.yard_in_date))
+			values.update({"yard_out_date": case.yard_out_date, "yard_out_by_sale": 1})
+		values.update({"parking_charges": case.get_parking_charges(), "total_costs": case.get_total_costs()})
+		case.db_set(values)
+		frappe.db.set_value("Loan Vehicle", case.vehicle, "status", "Sold")
+
+
+def validate_sale_cancel(sale):
+	for vehicle in frappe.get_all(
+		"Vehicle Repossession", filters={"loan_security_sale": sale.name}, pluck="vehicle"
+	):
+		if frappe.db.get_value("Loan Vehicle", vehicle, "hypothecation_status") == "Terminated":
+			frappe.throw(
+				_("The hypothecation of vehicle {0} is terminated, so its sale cannot be cancelled").format(
+					frappe.bold(vehicle)
+				)
+			)
+
+
+def unmark_vehicles_sold(sale):
+	for name in frappe.get_all("Vehicle Repossession", filters={"loan_security_sale": sale.name}, pluck="name"):
+		case = frappe.get_doc("Vehicle Repossession", name)
+		values = {"status": "Repossessed", "loan_security_sale": None}
+		if case.yard_out_by_sale:
+			case.yard_out_date = None
+			values.update({"yard_out_date": None, "yard_out_by_sale": 0})
+		values.update({"parking_charges": case.get_parking_charges(), "total_costs": case.get_total_costs()})
+		case.db_set(values)
+
+		vehicle = frappe.get_doc("Loan Vehicle", case.vehicle)
+		vehicle.db_set("status", "Repossessed")
+		# The cancelled sale set the assignment back to Pledged, but its vehicles are still taken
+		mark_assignments_repossessed(vehicle)
+
+
+def get_vehicle_rows(sale):
+	securities = [row.loan_security for row in sale.items]
+	if not securities:
+		return []
+	vehicles = dict(
+		frappe.get_all(
+			"Loan Security",
+			filters={"name": ("in", securities), "vehicle": ("is", "set")},
+			fields=["name", "vehicle"],
+			as_list=True,
+		)
+	)
+	return [(row, vehicles[row.loan_security]) for row in sale.items if row.loan_security in vehicles]
+
+
+def get_sold_cases(sale):
+	vehicles = [vehicle for row, vehicle in get_vehicle_rows(sale) if flt(row.sold_qty) > 0]
+	if not vehicles:
+		return []
+	return [
+		frappe.get_doc("Vehicle Repossession", name)
+		for name in frappe.get_all(
+			"Vehicle Repossession",
+			filters={"vehicle": ("in", vehicles), "status": "Repossessed"},
+			pluck="name",
+		)
+	]
 
 
 def get_vehicle_value(vehicle):

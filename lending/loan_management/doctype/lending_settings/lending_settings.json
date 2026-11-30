@@ -13,6 +13,7 @@
   "vehicle_finance_section",
   "block_on_rc_owner_name_mismatch",
   "repossession_notice_days",
+  "final_notice_days",
   "column_break_vfin",
   "issue_noc_on_settled_loans",
   "collateral_section",
@@ -72,6 +73,14 @@
    "label": "Repossession Notice Days"
   },
   {
+   "default": "7",
+   "description": "Days between the final notice after a repossession and the sale of the vehicle: the borrower's final chance to repay (RBI Fair Practices Code)",
+   "fieldname": "final_notice_days",
+   "fieldtype": "Int",
+   "label": "Final Notice Days",
+   "non_negative": 1
+  },
+  {
    "default": "0",
    "fieldname": "issue_noc_on_settled_loans",
    "fieldtype": "Check",
@@ -114,7 +123,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-11-30 12:00:00.000000",
+ "modified": "2026-11-30 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Lending Settings",

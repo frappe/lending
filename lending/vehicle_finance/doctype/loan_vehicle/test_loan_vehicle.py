@@ -473,7 +473,7 @@ class TestLoanVehicle(LendingTestSuite):
 		with self.assertRaisesRegex(frappe.ValidationError, "no market price to update"):
 			price_update.insert()
 
-	def test_sale_expects_a_vehicle_to_fetch_its_pledged_value(self):
+	def test_sale_never_takes_a_vehicle_that_is_not_repossessed(self):
 		create_loan_security_price(
 			"Test Security 1", 500, "Nos", nowdate(), add_days(nowdate(), 1), update_if_existing=True
 		)
@@ -497,11 +497,10 @@ class TestLoanVehicle(LendingTestSuite):
 		sale.prefill_items()
 		self.assertEqual([row.loan_security for row in sale.items], ["Test Security 1"])
 
-		# Added by hand, the truck is expected to fetch its ₹10,00,000
+		# Added by hand, a financed truck is refused; test_vehicle_repossession sells one from its case
 		sale.append("items", {"loan_security": vehicle.loan_security, "qty": 1})
-		sale.insert()
-		truck = next(row for row in sale.items if row.loan_security == vehicle.loan_security)
-		self.assertEqual(flt(truck.expected_price), 1000000)
+		with self.assertRaisesRegex(frappe.ValidationError, "is not repossessed"):
+			sale.insert()
 
 	def test_disbursement_pays_the_dealer_through_dealer_payable(self):
 		dealer = create_dealer()

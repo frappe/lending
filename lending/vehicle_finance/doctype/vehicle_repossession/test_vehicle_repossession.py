@@ -6,11 +6,13 @@ from frappe.utils import add_days, flt, getdate, nowdate
 
 from lending.install import add_vehicle_finance_defaults
 from lending.loan_management.doctype.lending_settings.lending_settings import (
+	get_final_notice_days,
 	get_repossession_notice_days,
 )
 from lending.loan_management.report.ltv_by_loan.ltv_by_loan import execute as ltv_by_loan
 from lending.tests.test_utils import make_customer, make_loan_disbursement_entry, master_init
 from lending.tests.utils import LendingTestSuite
+from lending.vehicle_finance.doctype.loan_vehicle.loan_vehicle import mark_hypothecation_terminated
 from lending.vehicle_finance.doctype.loan_vehicle.test_loan_vehicle import (
 	APPLICANT,
 	assign_vehicles,
@@ -21,6 +23,7 @@ from lending.vehicle_finance.doctype.loan_vehicle.test_loan_vehicle import (
 	setup_cv_loan_product,
 	setup_vehicle_masters,
 )
+from lending.vehicle_finance.doctype.vehicle_repossession.vehicle_repossession import make_sale
 from lending.vehicle_finance.loan_hooks import get_fixed_securities
 
 AGENCY = "_Test Sure Recovery Agency"
@@ -178,7 +181,11 @@ class TestVehicleRepossession(LendingTestSuite):
 		self.assertEqual(first.vehicle_repossession, case.name)
 		self.assert_vehicle_value(case, 700000, first.name)
 
-		# The sale and the LTV by Loan report use the new value
+		# The sale and the LTV by Loan report use the new value; a sale needs the final notice served
+		frappe.db.set_single_value("Lending Settings", "final_notice_days", 1)
+		case.reload()
+		case.update({"final_notice_date": days_ago(2), "final_notice_served_by": "Registered Post"})
+		case.save()
 		sale = frappe.new_doc("Loan Security Sale")
 		sale.update({"loan": loan, "reason": "Loan Default"})
 		sale.append("items", {"loan_security": self.vehicle.loan_security, "qty": 1})
@@ -224,6 +231,112 @@ class TestVehicleRepossession(LendingTestSuite):
 		create_valuation(first.name, market_value=1200000)
 		fixed = get_fixed_securities(securities, loan=loan.name)
 		self.assertEqual((fixed[first.loan_security].value, fixed[first.loan_security].eligible), (1200000, 850000))
+
+	def test_vehicle_is_sold_only_after_the_final_notice(self):
+		loan = frappe.db.get_value("Loan Vehicle", self.vehicle.name, "current_loan")
+		sale = frappe.new_doc("Loan Security Sale")
+		sale.update({"loan": loan, "reason": "Loan Default"})
+		sale.append("items", {"loan_security": self.vehicle.loan_security, "qty": 1})
+		with self.assertRaisesRegex(frappe.ValidationError, "is not repossessed"):
+			sale.insert()
+
+		with self.assertRaisesRegex(frappe.ValidationError, "final notice comes after the repossession"):
+			new_case(self.vehicle.name, final_notice_date=days_ago(1)).insert()
+
+		case = new_case(self.vehicle.name, **repossession())
+		case.insert()
+		with self.assertRaisesRegex(frappe.ValidationError, "Serve the final notice"):
+			make_sale(case.name)
+
+		case.update({"final_notice_date": days_ago(3), "final_notice_served_by": "Registered Post"})
+		with self.assertRaisesRegex(frappe.ValidationError, "cannot be before the Repossession Date"):
+			case.save()
+
+		# Served yesterday, so the borrower has seven days from then to repay
+		case.reload()
+		case.update({"final_notice_date": days_ago(1), "final_notice_served_by": "Registered Post"})
+		case.save()
+		self.assertEqual(getdate(case.earliest_sale_date), getdate(add_days(nowdate(), 6)))
+		with self.assertRaisesRegex(frappe.ValidationError, "cannot be sold before"):
+			make_sale(case.name)
+
+		notice = frappe.get_print("Vehicle Repossession", case.name, print_format="Vehicle Final Notice")
+		self.assertIn("Final Notice Before Sale", notice)
+		self.assertIn(frappe.utils.formatdate(case.earliest_sale_date), notice)
+
+		# A site that never saved the field still gives seven days
+		frappe.db.set_single_value("Lending Settings", "final_notice_days", 0)
+		self.assertEqual(get_final_notice_days(), 7)
+
+	def test_sale_deducts_the_costs_and_marks_the_vehicle_sold(self):
+		yard = "_Test Chakan Vehicle Yard"
+		if not frappe.db.exists("Supplier", yard):
+			frappe.get_doc({"doctype": "Supplier", "supplier_name": yard, "supplier_group": "Vehicle Yard"}).insert()
+		loan = frappe.db.get_value("Loan Vehicle", self.vehicle.name, "current_loan")
+		make_loan_disbursement_entry(
+			loan, 500000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+		)
+
+		# Taken 30 days ago, in the yard since at ₹300 a night; the final notice ran out 13 days ago
+		case = new_case(
+			self.vehicle.name,
+			notice_date=days_ago(40),
+			**repossession(
+				police_pre_intimation_date=days_ago(35),
+				repossession_date=days_ago(30),
+				police_post_intimation_date=days_ago(30),
+			),
+			yard=yard,
+			yard_in_date=days_ago(30),
+			parking_rate_per_day=300,
+			final_notice_date=days_ago(20),
+			final_notice_served_by="Registered Post",
+		)
+		case.append("costs", {"cost_type": "Agency Fee", "supplier": AGENCY, "amount": 15000})
+		case.insert()
+
+		# ₹15,000 agency fee and ₹9,000 parking come off the proceeds
+		sale_name = make_sale(case.name)
+		self.assertEqual(make_sale(case.name), sale_name)
+		sale = frappe.get_doc("Loan Security Sale", sale_name)
+		self.assertEqual(flt(sale.deductions), 24000)
+
+		def submit(deductions):
+			sale.reload()
+			sale.items[0].update({"sold_qty": 1, "sale_price": 600000})
+			sale.deductions = deductions
+			sale.submit()
+
+		with self.assertRaisesRegex(frappe.ValidationError, "must include the repossession costs"):
+			submit(20000)
+		submit(24000)
+
+		self.assertEqual(frappe.db.get_value("Loan Vehicle", self.vehicle.name, "status"), "Sold")
+		case.reload()
+		self.assertEqual((case.status, case.loan_security_sale), ("Sold", sale.name))
+		self.assertEqual((getdate(case.yard_out_date), case.yard_out_by_sale), (getdate(nowdate()), 1))
+		self.assertEqual((flt(case.parking_charges), flt(case.total_costs)), (9000, 24000))
+
+		case.condition_remarks = "Rear tyres worn"
+		with self.assertRaisesRegex(frappe.ValidationError, "Cancel the sale to change"):
+			case.save()
+
+		# Cancelling the sale gives the case, the vehicle and its assignment back as repossessed
+		sale.cancel()
+		case.reload()
+		self.assertEqual((case.status, case.loan_security_sale, case.yard_out_date), ("Repossessed", None, None))
+		self.assertEqual(frappe.db.get_value("Loan Vehicle", self.vehicle.name, "status"), "Repossessed")
+		assignment = frappe.db.get_value(
+			"Pledge", {"loan_security": self.vehicle.loan_security, "parenttype": "Loan Security Assignment"}, "parent"
+		)
+		self.assertEqual(frappe.db.get_value("Loan Security Assignment", assignment, "status"), "Repossessed")
+
+		# Once the hypothecation is terminated, the sale stands
+		sale = frappe.get_doc("Loan Security Sale", make_sale(case.name))
+		submit(24000)
+		mark_hypothecation_terminated(self.vehicle.name)
+		with self.assertRaisesRegex(frappe.ValidationError, "hypothecation .* is terminated"):
+			sale.cancel()
 
 	def assert_vehicle_value(self, case, value, valuation):
 		self.assertEqual(
