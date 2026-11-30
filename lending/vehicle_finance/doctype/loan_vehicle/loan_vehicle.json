@@ -32,19 +32,21 @@
   "invoice_number",
   "invoice_date",
   "invoice_value",
+  "valuation",
+  "column_break_4",
   "dealer",
   "dealer_name",
-  "column_break_4",
-  "valuation",
   "asset_value",
+  "financing_section",
   "loan_security",
+  "column_break_financing",
   "current_loan",
   "section_break_4",
   "hypothecation_status",
-  "hypothecated_to",
-  "column_break_5",
   "hypothecation_endorsed_on",
   "hypothecation_terminated_on",
+  "column_break_5",
+  "hypothecated_to",
   "noc_issued_on",
   "noc_issued_by",
   "section_break_5",
@@ -234,6 +236,19 @@
    "mandatory_depends_on": "eval:doc.asset_condition=='New'"
   },
   {
+   "depends_on": "eval:doc.asset_condition!='New'",
+   "fieldname": "valuation",
+   "fieldtype": "Link",
+   "label": "Valuation",
+   "no_copy": 1,
+   "options": "Vehicle Valuation",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_4",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "dealer",
    "fieldtype": "Link",
    "label": "Dealer",
@@ -247,19 +262,6 @@
    "read_only_depends_on": "eval:doc.dealer"
   },
   {
-   "fieldname": "column_break_4",
-   "fieldtype": "Column Break"
-  },
-  {
-   "depends_on": "eval:doc.asset_condition!='New'",
-   "fieldname": "valuation",
-   "fieldtype": "Link",
-   "label": "Valuation",
-   "no_copy": 1,
-   "options": "Vehicle Valuation",
-   "read_only": 1
-  },
-  {
    "description": "Value the Loan Product LTV is applied to: invoice value for New, latest valuation for Used and Refinance",
    "fieldname": "asset_value",
    "fieldtype": "Currency",
@@ -268,12 +270,21 @@
    "read_only": 1
   },
   {
+   "fieldname": "financing_section",
+   "fieldtype": "Section Break",
+   "label": "Financing"
+  },
+  {
    "fieldname": "loan_security",
    "fieldtype": "Link",
    "label": "Loan Security",
    "no_copy": 1,
    "options": "Loan Security",
    "read_only": 1
+  },
+  {
+   "fieldname": "column_break_financing",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "current_loan",
@@ -300,16 +311,6 @@
    "read_only": 1
   },
   {
-   "fieldname": "hypothecated_to",
-   "fieldtype": "Link",
-   "label": "Hypothecated To",
-   "options": "Company"
-  },
-  {
-   "fieldname": "column_break_5",
-   "fieldtype": "Column Break"
-  },
-  {
    "fieldname": "hypothecation_endorsed_on",
    "fieldtype": "Date",
    "label": "Hypothecation Endorsed On",
@@ -322,6 +323,16 @@
    "label": "Hypothecation Terminated On",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "column_break_5",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "hypothecated_to",
+   "fieldtype": "Link",
+   "label": "Hypothecated To",
+   "options": "Company"
   },
   {
    "fieldname": "noc_issued_on",
@@ -362,7 +373,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-28 10:00:00.000000",
+ "modified": "2026-12-01 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Vehicle Finance",
  "name": "Loan Vehicle",
