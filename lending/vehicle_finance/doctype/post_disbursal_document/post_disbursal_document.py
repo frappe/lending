@@ -9,6 +9,7 @@ from frappe.utils import getdate, nowdate
 RC_DOCUMENT_TYPE = "RC"
 INVOICE_DOCUMENT_TYPE = "Tax Invoice"
 OPEN_STATUSES = ("Pending", "Overdue")
+ACTION_STATUSES = ("Received", "Verified", "Waived")
 
 
 class PostDisbursalDocument(Document):
@@ -55,6 +56,22 @@ class PostDisbursalDocument(Document):
 			vehicle.invoice_copy = self.file
 
 		vehicle.save(ignore_permissions=True)
+
+
+@frappe.whitelist()
+def update_status(post_disbursal_document: str, status: str, waiver_reason: str | None = None):
+	if status not in ACTION_STATUSES:
+		frappe.throw(_("A document can only be marked {0}").format(", ".join(ACTION_STATUSES)))
+
+	doc = frappe.get_doc("Post Disbursal Document", post_disbursal_document)
+	doc.check_permission("write")
+	if doc.status not in (*OPEN_STATUSES, "Received") or doc.status == status:
+		frappe.throw(_("Post Disbursal Document {0} is already {1}").format(doc.name, doc.status))
+
+	doc.status = status
+	if status == "Waived":
+		doc.waiver_reason = waiver_reason
+	doc.save()
 
 
 def mark_overdue_documents():

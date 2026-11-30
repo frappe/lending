@@ -40,6 +40,7 @@ from lending.tests.utils import LendingTestSuite
 from lending.vehicle_finance.doctype.loan_vehicle.loan_vehicle import mark_repossessed
 from lending.vehicle_finance.doctype.post_disbursal_document.post_disbursal_document import (
 	mark_overdue_documents,
+	update_status,
 )
 from lending.vehicle_finance.doctype.vehicle_delivery_order.vehicle_delivery_order import (
 	make_delivery_order,
@@ -176,6 +177,32 @@ class TestLoanVehicle(LendingTestSuite):
 		make_loan_disbursement_entry(
 			loan.name, 100000, disbursement_date="2026-04-20", repayment_start_date="2026-05-05"
 		)
+
+	def test_pdd_status_moves_only_forward(self):
+		vehicle = create_vehicle()
+		loan = make_loan([vehicle])
+		make_loan_disbursement_entry(
+			loan.name, 400000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+		)
+		invoice = frappe.get_doc("Post Disbursal Document", {"loan": loan.name, "document_type": "Tax Invoice"})
+		insurance = frappe.get_doc(
+			"Post Disbursal Document", {"loan": loan.name, "document_type": "Insurance Policy"}
+		)
+
+		self.assertRaises(frappe.ValidationError, update_status, invoice.name, "Overdue")
+		self.assertRaises(frappe.ValidationError, update_status, invoice.name, "Received")
+
+		invoice.file = "/files/invoice.pdf"
+		invoice.save()
+		update_status(invoice.name, "Received")
+		self.assertEqual(frappe.db.get_value("Post Disbursal Document", invoice.name, "status"), "Received")
+		self.assertRaises(frappe.ValidationError, update_status, invoice.name, "Received")
+
+		update_status(insurance.name, "Waived", "Insurer sent the policy to the borrower")
+		insurance.reload()
+		self.assertEqual(insurance.status, "Waived")
+		self.assertEqual(insurance.waiver_reason, "Insurer sent the policy to the borrower")
+		self.assertRaises(frappe.ValidationError, update_status, insurance.name, "Verified")
 
 	def test_shortfall_skips_vehicle_only_loans(self):
 		vehicle = create_vehicle()
