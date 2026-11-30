@@ -6,6 +6,15 @@ frappe.ui.form.on("Vehicle Repossession", {
 		frm.set_query("vehicle", () => ({ filters: { status: "Financed" } }));
 		frm.set_query("repo_agency", () => ({ filters: { supplier_group: "Repo Agency", disabled: 0 } }));
 		frm.set_query("yard", () => ({ filters: { supplier_group: "Vehicle Yard", disabled: 0 } }));
+		frm.set_query("costs_payment_entry", () => ({
+			filters: {
+				docstatus: 1,
+				payment_type: "Receive",
+				party_type: frm.doc.applicant_type,
+				party: frm.doc.applicant,
+				company: frm.doc.company,
+			},
+		}));
 	},
 
 	refresh(frm) {
@@ -40,11 +49,38 @@ frappe.ui.form.on("Vehicle Repossession", {
 						.then((r) => frappe.set_route("Form", "Loan Security Sale", r.message))
 				);
 			}
+
+			frm.add_custom_button(__("Release to Borrower"), () => release_vehicle(frm));
 		}
 
-		// A sold case is closed; cancelling the sale reopens it
-		if (frm.doc.status === "Sold") {
+		// A sold or released case is closed; only cancelling the sale reopens one
+		if (["Sold", "Released"].includes(frm.doc.status)) {
 			frm.disable_save();
 		}
 	},
 });
+
+function release_vehicle(frm) {
+	frappe.prompt(
+		{
+			fieldname: "release_date",
+			fieldtype: "Date",
+			label: __("Release Date"),
+			default: frappe.datetime.get_today(),
+			reqd: 1,
+		},
+		({ release_date }) =>
+			// Costs Paid By is read from the saved case
+			(frm.is_dirty() ? frm.save() : Promise.resolve())
+				.then(() =>
+					frappe.call({
+						method: "lending.vehicle_finance.doctype.vehicle_repossession.vehicle_repossession.release_vehicle",
+						args: { vehicle_repossession: frm.doc.name, release_date },
+						freeze: true,
+					})
+				)
+				.then(() => frm.reload_doc()),
+		__("Release the Vehicle to the Borrower"),
+		__("Release")
+	);
+}

@@ -4,6 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.query_builder import DocType
 from frappe.utils import add_days, date_diff, flt, getdate, nowdate
 
 from lending.loan_management.doctype.lending_settings.lending_settings import (
@@ -11,6 +12,7 @@ from lending.loan_management.doctype.lending_settings.lending_settings import (
 	get_repossession_notice_days,
 )
 from lending.vehicle_finance.doctype.loan_vehicle.loan_vehicle import (
+	mark_assignments_pledged,
 	mark_assignments_repossessed,
 	mark_repossessed,
 )
@@ -39,6 +41,13 @@ class VehicleRepossession(Document):
 					frappe.bold(before.loan_security_sale)
 				),
 				title=_("Repossession Closed by Sale"),
+			)
+		if before and before.released_on:
+			frappe.throw(
+				_(
+					"The vehicle was released to the borrower on {0}. Start a new repossession if the borrower defaults again."
+				).format(format_date(before.released_on)),
+				title=_("Repossession Closed by Release"),
 			)
 
 		if self.repossessed_before:
@@ -182,6 +191,98 @@ class VehicleRepossession(Document):
 		if getdate(self.police_post_intimation_date) < repossession_date:
 			frappe.throw(_("Police Told After On cannot be before the Repossession Date"))
 
+	def validate_release(self, release_date):
+		if self.status != "Repossessed":
+			frappe.throw(
+				_("Vehicle Repossession {0} is {1}. Only a repossessed vehicle can be released.").format(
+					frappe.bold(self.name), self.status
+				)
+			)
+		if release_date > getdate(nowdate()):
+			frappe.throw(_("Release Date cannot be in the future"))
+		if release_date < getdate(self.repossession_date):
+			frappe.throw(_("Release Date cannot be before the Repossession Date"))
+		if self.yard_in_date and release_date < getdate(self.yard_in_date):
+			frappe.throw(_("Release Date cannot be before the Yard In Date"))
+
+		draft_sale = get_draft_sale(self.vehicle)
+		if draft_sale:
+			frappe.throw(
+				_("Delete the draft Loan Security Sale {0} of this vehicle before releasing it").format(
+					frappe.bold(draft_sale)
+				)
+			)
+		self.validate_dues_paid()
+		self.validate_costs_paid(release_date)
+
+	def validate_dues_paid(self):
+		from lending.loan_management.doctype.loan_repayment.loan_repayment import calculate_amounts
+
+		# As of today, not the release date: a back-dated release must not skip a demand raised since
+		dues = flt(calculate_amounts(self.loan, nowdate())["payable_amount"], 2)
+		if dues > 0:
+			frappe.throw(
+				_("The borrower still owes {0} of overdue dues on Loan {1}. Release the vehicle once they are paid.").format(
+					frappe.bold(format_currency(dues)), frappe.bold(self.loan)
+				),
+				title=_("Overdue Dues Not Paid"),
+			)
+
+	def validate_costs_paid(self, release_date):
+		costs = self.get_total_costs(until=release_date)
+		if not costs:
+			return
+		if not self.costs_payment_entry:
+			frappe.throw(
+				_("Set Costs Paid By to the borrower's Payment Entry for the repossession costs of {0}").format(
+					frappe.bold(format_currency(costs))
+				),
+				title=_("Repossession Costs Not Paid"),
+			)
+
+		payment = frappe.db.get_value(
+			"Payment Entry",
+			self.costs_payment_entry,
+			["docstatus", "payment_type", "party_type", "party", "company", "paid_amount"],
+			as_dict=True,
+		)
+		if not (
+			payment
+			and payment.docstatus == 1
+			and payment.payment_type == "Receive"
+			and payment.party_type == self.applicant_type
+			and payment.party == self.applicant
+			and payment.company == self.company
+		):
+			frappe.throw(
+				_("Payment Entry {0} is not a submitted receipt from {1} in {2}").format(
+					frappe.bold(self.costs_payment_entry),
+					frappe.bold(self.applicant_name or self.applicant),
+					self.company,
+				)
+			)
+		if flt(payment.paid_amount) < costs:
+			frappe.throw(
+				_("Payment Entry {0} received {1}, less than the repossession costs of {2}").format(
+					frappe.bold(self.costs_payment_entry),
+					format_currency(payment.paid_amount),
+					frappe.bold(format_currency(costs)),
+				),
+				title=_("Repossession Costs Not Paid"),
+			)
+
+		other_case = frappe.db.get_value(
+			"Vehicle Repossession",
+			{"costs_payment_entry": self.costs_payment_entry, "name": ("!=", self.name)},
+			"name",
+		)
+		if other_case:
+			frappe.throw(
+				_("Payment Entry {0} already paid the costs of {1}").format(
+					frappe.bold(self.costs_payment_entry), frappe.bold(other_case)
+				)
+			)
+
 	def validate_record_unchanged(self, before):
 		changed = [
 			self.meta.get_label(fieldname)
@@ -202,16 +303,11 @@ def make_sale(vehicle_repossession: str):
 	if case.status != "Repossessed":
 		frappe.throw(_("Only a repossessed vehicle can be sold"))
 
-	loan_security = frappe.db.get_value("Loan Vehicle", case.vehicle, "loan_security")
-	draft = frappe.get_all(
-		"Loan Security Sale Item",
-		filters={"parenttype": "Loan Security Sale", "loan_security": loan_security, "docstatus": 0},
-		pluck="parent",
-		limit=1,
-	)
+	draft = get_draft_sale(case.vehicle)
 	if draft:
-		return draft[0]
+		return draft
 
+	loan_security = frappe.db.get_value("Loan Vehicle", case.vehicle, "loan_security")
 	sale = frappe.new_doc("Loan Security Sale")
 	sale.update(
 		{
@@ -226,20 +322,61 @@ def make_sale(vehicle_repossession: str):
 	return sale.name
 
 
+@frappe.whitelist()
+def release_vehicle(vehicle_repossession: str, release_date: str | None = None):
+	# Same lock order as a sale submit, Loan then case, so whichever runs second sees the other's result
+	loan = frappe.db.get_value("Vehicle Repossession", vehicle_repossession, "loan")
+	frappe.db.get_value("Loan", loan, "name", for_update=True)
+	case = frappe.get_doc("Vehicle Repossession", vehicle_repossession, for_update=True)
+	case.check_permission("write")
+	release_date = getdate(release_date or nowdate())
+	case.validate_release(release_date)
+
+	values = {"status": "Released", "released_on": release_date}
+	if case.yard_in_date and not case.yard_out_date:
+		case.yard_out_date = release_date
+		values["yard_out_date"] = release_date
+	values.update({"parking_charges": case.get_parking_charges(), "total_costs": case.get_total_costs()})
+	case.db_set(values)
+
+	vehicle = frappe.get_doc("Loan Vehicle", case.vehicle)
+	vehicle.db_set("status", "Financed")
+	mark_assignments_pledged(vehicle)
+
+
+def get_draft_sale(vehicle):
+	loan_security = frappe.db.get_value("Loan Vehicle", vehicle, "loan_security")
+	draft = frappe.get_all(
+		"Loan Security Sale Item",
+		filters={"parenttype": "Loan Security Sale", "loan_security": loan_security, "docstatus": 0},
+		pluck="parent",
+		limit=1,
+	)
+	return draft[0] if draft else None
+
+
 def validate_vehicle_sale(sale):
 	# A vehicle is sold only from its repossession, after the borrower's final chance to repay
 	rows = get_vehicle_rows(sale)
 	if not rows:
 		return
 
-	cases = {
-		case.vehicle: case
-		for case in frappe.get_all(
-			"Vehicle Repossession",
-			filters={"vehicle": ("in", [vehicle for _row, vehicle in rows]), "status": "Repossessed"},
-			fields=["name", "vehicle", "final_notice_date", "earliest_sale_date"],
+	repossession = DocType("Vehicle Repossession")
+	query = (
+		frappe.qb.from_(repossession)
+		.select(
+			repossession.name,
+			repossession.vehicle,
+			repossession.final_notice_date,
+			repossession.earliest_sale_date,
 		)
-	}
+		.where(repossession.vehicle.isin([vehicle for _row, vehicle in rows]))
+		.where(repossession.status == "Repossessed")
+	)
+	if sale.docstatus == 1:
+		# The Loan is already locked; a locking read sees a release that committed meanwhile
+		query = query.for_update()
+	cases = {case.vehicle: case for case in query.run(as_dict=True)}
 	for row, vehicle in rows:
 		case = cases.get(vehicle)
 		if not case:
@@ -359,3 +496,7 @@ def get_vehicle_value(vehicle):
 
 def format_date(value):
 	return frappe.format_value(value, {"fieldtype": "Date"})
+
+
+def format_currency(value):
+	return frappe.format_value(value, {"fieldtype": "Currency"})

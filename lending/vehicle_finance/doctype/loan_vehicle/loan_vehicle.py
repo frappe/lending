@@ -183,18 +183,28 @@ def mark_repossessed(vehicle: str):
 
 
 def mark_assignments_repossessed(doc):
+	for assignment in get_vehicle_assignments(doc, "Pledged"):
+		if all_assignment_vehicles_repossessed(assignment):
+			frappe.db.set_value("Loan Security Assignment", assignment, "status", "Repossessed")
+
+
+def mark_assignments_pledged(doc):
+	# A vehicle given back to the borrower covers its loan again
+	for assignment in get_vehicle_assignments(doc, "Repossessed"):
+		frappe.db.set_value("Loan Security Assignment", assignment, "status", "Pledged")
+
+
+def get_vehicle_assignments(doc, status):
 	assignments = frappe.get_all(
 		"Pledge",
 		filters={"loan_security": doc.loan_security, "parenttype": "Loan Security Assignment"},
 		pluck="parent",
 	)
-	for assignment in frappe.get_all(
+	return frappe.get_all(
 		"Loan Security Assignment",
-		filters={"name": ("in", assignments), "loan": doc.current_loan, "status": "Pledged", "docstatus": 1},
+		filters={"name": ("in", assignments), "loan": doc.current_loan, "status": status, "docstatus": 1},
 		pluck="name",
-	):
-		if all_assignment_vehicles_repossessed(assignment):
-			frappe.db.set_value("Loan Security Assignment", assignment, "status", "Repossessed")
+	)
 
 
 def all_assignment_vehicles_repossessed(assignment):

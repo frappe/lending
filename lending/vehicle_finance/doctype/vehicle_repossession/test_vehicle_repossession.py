@@ -9,8 +9,17 @@ from lending.loan_management.doctype.lending_settings.lending_settings import (
 	get_final_notice_days,
 	get_repossession_notice_days,
 )
+from lending.loan_management.doctype.loan_repayment.loan_repayment import calculate_amounts
+from lending.loan_management.doctype.process_loan_demand.process_loan_demand import (
+	process_daily_loan_demands,
+)
 from lending.loan_management.report.ltv_by_loan.ltv_by_loan import execute as ltv_by_loan
-from lending.tests.test_utils import make_customer, make_loan_disbursement_entry, master_init
+from lending.tests.test_utils import (
+	create_repayment_entry,
+	make_customer,
+	make_loan_disbursement_entry,
+	master_init,
+)
 from lending.tests.utils import LendingTestSuite
 from lending.vehicle_finance.doctype.loan_vehicle.loan_vehicle import mark_hypothecation_terminated
 from lending.vehicle_finance.doctype.loan_vehicle.test_loan_vehicle import (
@@ -23,7 +32,10 @@ from lending.vehicle_finance.doctype.loan_vehicle.test_loan_vehicle import (
 	setup_cv_loan_product,
 	setup_vehicle_masters,
 )
-from lending.vehicle_finance.doctype.vehicle_repossession.vehicle_repossession import make_sale
+from lending.vehicle_finance.doctype.vehicle_repossession.vehicle_repossession import (
+	make_sale,
+	release_vehicle,
+)
 from lending.vehicle_finance.loan_hooks import get_fixed_securities
 
 AGENCY = "_Test Sure Recovery Agency"
@@ -60,6 +72,53 @@ def repossession(**values):
 		"police_post_intimation_date": days_ago(2),
 		**values,
 	}
+
+
+def insert_case_in_yard(vehicle):
+	# Taken 30 days ago, in the yard since at ₹300 a night, with a ₹15,000 agency fee: ₹24,000 of
+	# costs today. The final notice ran out 13 days ago.
+	yard = "_Test Chakan Vehicle Yard"
+	if not frappe.db.exists("Supplier", yard):
+		frappe.get_doc({"doctype": "Supplier", "supplier_name": yard, "supplier_group": "Vehicle Yard"}).insert()
+	case = new_case(
+		vehicle,
+		notice_date=days_ago(40),
+		**repossession(
+			police_pre_intimation_date=days_ago(35),
+			repossession_date=days_ago(30),
+			police_post_intimation_date=days_ago(30),
+		),
+		yard=yard,
+		yard_in_date=days_ago(30),
+		parking_rate_per_day=300,
+		final_notice_date=days_ago(20),
+		final_notice_served_by="Registered Post",
+	)
+	case.append("costs", {"cost_type": "Agency Fee", "supplier": AGENCY, "amount": 15000})
+	case.insert()
+	return case
+
+
+def receive_costs(amount):
+	payment = frappe.get_doc(
+		{
+			"doctype": "Payment Entry",
+			"payment_type": "Receive",
+			"company": "_Test Company",
+			"posting_date": nowdate(),
+			"party_type": "Customer",
+			"party": APPLICANT,
+			"paid_from": "Debtors - _TC",
+			"paid_to": "Cash - _TC",
+			"paid_amount": amount,
+			"received_amount": amount,
+			"source_exchange_rate": 1,
+			"target_exchange_rate": 1,
+		}
+	)
+	payment.insert()
+	payment.submit()
+	return payment.name
 
 
 class TestVehicleRepossession(LendingTestSuite):
@@ -268,32 +327,66 @@ class TestVehicleRepossession(LendingTestSuite):
 		frappe.db.set_single_value("Lending Settings", "final_notice_days", 0)
 		self.assertEqual(get_final_notice_days(), 7)
 
-	def test_sale_deducts_the_costs_and_marks_the_vehicle_sold(self):
-		yard = "_Test Chakan Vehicle Yard"
-		if not frappe.db.exists("Supplier", yard):
-			frappe.get_doc({"doctype": "Supplier", "supplier_name": yard, "supplier_group": "Vehicle Yard"}).insert()
+	def test_release_needs_the_dues_and_the_costs_paid(self):
 		loan = frappe.db.get_value("Loan Vehicle", self.vehicle.name, "current_loan")
 		make_loan_disbursement_entry(
 			loan, 500000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
 		)
+		process_daily_loan_demands(posting_date=nowdate(), loan=loan)
+		case = insert_case_in_yard(self.vehicle.name)
 
-		# Taken 30 days ago, in the yard since at ₹300 a night; the final notice ran out 13 days ago
-		case = new_case(
-			self.vehicle.name,
-			notice_date=days_ago(40),
-			**repossession(
-				police_pre_intimation_date=days_ago(35),
-				repossession_date=days_ago(30),
-				police_post_intimation_date=days_ago(30),
-			),
-			yard=yard,
-			yard_in_date=days_ago(30),
-			parking_rate_per_day=300,
-			final_notice_date=days_ago(20),
-			final_notice_served_by="Registered Post",
+		# A draft sale still holds the vehicle
+		draft = make_sale(case.name)
+		with self.assertRaisesRegex(frappe.ValidationError, "Delete the draft Loan Security Sale"):
+			release_vehicle(case.name)
+		frappe.delete_doc("Loan Security Sale", draft)
+
+		dues = flt(calculate_amounts(loan, nowdate())["payable_amount"], 2)
+		self.assertGreater(dues, 0)
+		with self.assertRaisesRegex(frappe.ValidationError, "still owes"):
+			release_vehicle(case.name)
+		create_repayment_entry(loan, nowdate(), dues).submit()
+
+		# The borrower pays the ₹24,000 of costs to the lender, outside the loan
+		with self.assertRaisesRegex(frappe.ValidationError, "Set Costs Paid By"):
+			release_vehicle(case.name)
+		case.reload()
+		case.costs_payment_entry = receive_costs(20000)
+		case.save()
+		with self.assertRaisesRegex(frappe.ValidationError, "less than the repossession costs"):
+			release_vehicle(case.name)
+		case.reload()
+		case.costs_payment_entry = receive_costs(24000)
+		case.save()
+
+		with self.assertRaisesRegex(frappe.ValidationError, "cannot be in the future"):
+			release_vehicle(case.name, add_days(nowdate(), 1))
+		with self.assertRaisesRegex(frappe.ValidationError, "before the Repossession Date"):
+			release_vehicle(case.name, days_ago(31))
+
+		release_vehicle(case.name)
+		case.reload()
+		self.assertEqual((case.status, getdate(case.released_on)), ("Released", getdate(nowdate())))
+		self.assertEqual((getdate(case.yard_out_date), flt(case.total_costs)), (getdate(nowdate()), 24000))
+		self.assertEqual(frappe.db.get_value("Loan Vehicle", self.vehicle.name, "status"), "Financed")
+		assignment = frappe.db.get_value(
+			"Pledge", {"loan_security": self.vehicle.loan_security, "parenttype": "Loan Security Assignment"}, "parent"
 		)
-		case.append("costs", {"cost_type": "Agency Fee", "supplier": AGENCY, "amount": 15000})
-		case.insert()
+		self.assertEqual(frappe.db.get_value("Loan Security Assignment", assignment, "status"), "Pledged")
+
+		case.condition_remarks = "Handed back with keys and RC"
+		with self.assertRaisesRegex(frappe.ValidationError, "released to the borrower"):
+			case.save()
+
+		# If the borrower defaults again, a new case starts from a fresh notice
+		new_case(self.vehicle.name).insert()
+
+	def test_sale_deducts_the_costs_and_marks_the_vehicle_sold(self):
+		loan = frappe.db.get_value("Loan Vehicle", self.vehicle.name, "current_loan")
+		make_loan_disbursement_entry(
+			loan, 500000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+		)
+		case = insert_case_in_yard(self.vehicle.name)
 
 		# ₹15,000 agency fee and ₹9,000 parking come off the proceeds
 		sale_name = make_sale(case.name)
@@ -320,6 +413,8 @@ class TestVehicleRepossession(LendingTestSuite):
 		case.condition_remarks = "Rear tyres worn"
 		with self.assertRaisesRegex(frappe.ValidationError, "Cancel the sale to change"):
 			case.save()
+		with self.assertRaisesRegex(frappe.ValidationError, "Only a repossessed vehicle can be released"):
+			release_vehicle(case.name)
 
 		# Cancelling the sale gives the case, the vehicle and its assignment back as repossessed
 		sale.cancel()
