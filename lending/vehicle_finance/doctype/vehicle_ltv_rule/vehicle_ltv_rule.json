@@ -36,21 +36,23 @@
    "reqd": 1
   },
   {
+   "description": "Oldest the vehicle can be when the loan is sanctioned. 0 means no limit.",
    "fieldname": "max_age_at_sanction_years",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Max Vehicle Age at Sanction (Years)"
+   "label": "Sanction Age Limit (Years)"
   },
   {
+   "description": "Oldest the vehicle can be on the last EMI date. 0 means no limit.",
    "fieldname": "max_age_at_maturity_years",
    "fieldtype": "Float",
    "in_list_view": 1,
-   "label": "Max Vehicle Age at Maturity (Years)"
+   "label": "Maturity Age Limit (Years)"
   }
  ],
  "istable": 1,
  "links": [],
- "modified": "2026-10-03 10:00:00.000000",
+ "modified": "2026-12-01 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Vehicle Finance",
  "name": "Vehicle LTV Rule",
