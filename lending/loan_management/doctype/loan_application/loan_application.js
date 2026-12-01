@@ -183,7 +183,18 @@ frappe.ui.form.on("Proposed Pledge", {
 	loan_security: function (frm, cdt, cdn) {
 		let row = locals[cdt][cdn];
 
-		if (row.loan_security && !row.vehicle) {
+		if (!row.loan_security) {
+			return;
+		}
+
+		// A vehicle's security has no market price: hand over to the vehicle handler instead
+		frappe.db.get_value("Loan Security", row.loan_security, "vehicle", (r) => {
+			if (r.vehicle) {
+				frappe.model.set_value(cdt, cdn, "vehicle", r.vehicle);
+				return;
+			}
+
+			frappe.model.set_value(cdt, cdn, "vehicle", null);
 			frappe.call({
 				method: "lending.loan_management.doctype.loan_security_price.loan_security_price.get_loan_security_price",
 				args: {
@@ -194,7 +205,7 @@ frappe.ui.form.on("Proposed Pledge", {
 					frm.events.calculate_amounts(frm, cdt, cdn);
 				}
 			})
-		}
+		});
 	},
 
 	vehicle: function (frm, cdt, cdn) {
