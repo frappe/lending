@@ -2,37 +2,33 @@
 # See license.txt
 
 import frappe
-from frappe.tests.utils import FrappeTestCase
 from frappe.utils import add_days, flt, getdate
 
 from lending.loan_management.doctype.loan_interest_accrual.loan_interest_accrual import (
 	get_interest_for_term,
 )
+from lending.loan_management.doctype.loan_repayment.loan_repayment import calculate_amounts
 from lending.loan_management.doctype.loan_repayment_schedule.utils import (
 	get_monthly_repayment_amount,
 )
-from lending.loan_management.doctype.loan_restructure.loan_restructure import create_loan_repayment
 from lending.loan_management.doctype.process_loan_demand.process_loan_demand import (
 	process_daily_loan_demands,
 )
-from lending.loan_management.doctype.repayment_schedule import repayment_schedule
 from lending.tests.test_utils import (
 	create_loan,
 	create_repayment_entry,
-	init_customers,
-	init_loan_products,
 	make_loan_disbursement_entry,
-	master_init,
 	set_loan_accrual_frequency,
 )
+from lending.tests.utils import LendingTestSuite
 
 
-class TestLoanRepaymentSchedule(FrappeTestCase):
-	def setUp(self):
-		master_init()
-		init_loan_products()
-		init_customers()
-		self.applicant2 = frappe.db.get_value("Customer", {"name": "_Test Loan Customer"}, "name")
+class TestLoanRepaymentSchedule(LendingTestSuite):
+	applicant2 = "_Test Loan Customer"
+
+	@classmethod
+	def make_class_data(cls):
+		set_loan_accrual_frequency("Weekly")
 
 	def test_correct_moratorium_periods_after_restructure(self):
 		loan = create_loan(
@@ -199,7 +195,7 @@ class TestLoanRepaymentSchedule(FrappeTestCase):
 			self.assertEqual(repayment_schedule.repayment_start_date, getdate("2025-08-05"))
 
 	def test_date_after_advance_payment_rescheduling(self):
-		set_loan_accrual_frequency("Daily")
+		set_loan_accrual_frequency("Monthly")
 		loan = create_loan(
 			"_Test Customer 1",
 			"Term Loan Product 4",
@@ -236,3 +232,41 @@ class TestLoanRepaymentSchedule(FrappeTestCase):
 		)
 
 		self.assertEqual(next_payment_date, getdate("2025-01-10"))
+
+	def test_pre_payment_dates_move_when_repayment_frequency_is_empty(self):
+		loan = create_loan(
+			"_Test Customer 1",
+			"Term Loan Product 1",
+			12000,
+			"Repay Over Number of Periods",
+			12,
+			"Customer",
+			repayment_start_date="2025-02-05",
+			posting_date="2025-01-06",
+		)
+		loan.submit()
+		make_loan_disbursement_entry(
+			loan.name, loan.loan_amount, disbursement_date="2025-01-06", repayment_start_date="2025-02-05"
+		)
+
+		frappe.db.set_value("Loan", loan.name, "repayment_frequency", "")
+		frappe.db.set_value("Loan Repayment Schedule", {"loan": loan.name}, "repayment_frequency", "")
+
+		process_daily_loan_demands(posting_date="2025-03-05", loan=loan.name)
+		payable_amount = calculate_amounts(loan.name, "2025-03-05")["payable_amount"]
+		create_repayment_entry(loan.name, "2025-03-05", payable_amount).submit()
+		create_repayment_entry(loan.name, "2025-03-20", 1000, repayment_type="Pre Payment").submit()
+
+		schedule = frappe.get_doc(
+			"Loan Repayment Schedule", {"loan": loan.name, "docstatus": 1, "status": "Active"}
+		)
+		future_dates = [
+			getdate(d.payment_date)
+			for d in schedule.repayment_schedule
+			if getdate(d.payment_date) > getdate("2025-03-20")
+		]
+
+		self.assertEqual(schedule.repayment_frequency, "Monthly")
+		self.assertTrue(len(future_dates) > 1)
+		self.assertEqual(len(future_dates), len(set(future_dates)))
+		self.assertEqual(getdate(schedule.maturity_date), max(future_dates))
