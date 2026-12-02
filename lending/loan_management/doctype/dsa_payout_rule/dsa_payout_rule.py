@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, getdate
+from frappe.utils import cint, flt, fmt_money, getdate
 
 RULE_FIELDS = [
 	"name",
@@ -26,19 +26,31 @@ class DSAPayoutRule(Document):
 		if self.valid_upto and getdate(self.valid_upto) < getdate(self.valid_from):
 			frappe.throw(_("Valid Upto cannot be before Valid From"))
 
-		if self.basis == "Percentage of Disbursed Amount":
+		if self.basis == "Percentage":
 			self.amount_per_loan = 0
 			if not 0 < flt(self.rate) <= 100:
-				frappe.throw(_("Rate must be more than 0% and at most 100%"))
+				frappe.throw(_("Commission % must be more than 0% and at most 100%"))
 		else:
-			self.rate = 0
+			# A fixed amount is the same on every loan, so a minimum or maximum would do nothing
+			self.rate = self.minimum_payout = self.maximum_payout = 0
 			if flt(self.amount_per_loan) <= 0:
-				frappe.throw(_("Enter the Amount per Loan"))
+				frappe.throw(_("Enter the Commission per Loan"))
 
 		if flt(self.maximum_payout) and flt(self.maximum_payout) < flt(self.minimum_payout):
 			frappe.throw(_("Maximum per Loan cannot be less than Minimum per Loan"))
-		if self.clawback_months < 0:
-			frappe.throw(_("Clawback Months cannot be negative"))
+		if cint(self.clawback_months) < 0:
+			frappe.throw(_("Clawback Within (Months) cannot be negative"))
+
+		self.set_title()
+
+	def set_title(self):
+		if self.basis == "Percentage":
+			commission = f"{flt(self.rate):g}%"
+		else:
+			commission = _("{0} per loan").format(fmt_money(self.amount_per_loan, precision=0))
+		self.title = " · ".join(
+			(commission, self.dsa or _("All DSAs"), self.loan_product or _("All products"))
+		)
 
 
 def get_rules():
@@ -61,10 +73,17 @@ def pick_rule(rules, dsa, loan_product, on_date):
 
 
 def get_commission(rule, disbursed_amount):
-	if rule.basis == "Percentage of Disbursed Amount":
+	if rule.basis == "Percentage":
 		commission = flt(disbursed_amount) * flt(rule.rate) / 100
-	else:
+	elif rule.basis == "Fixed Amount":
 		commission = flt(rule.amount_per_loan)
+	else:
+		# A rule saved with a basis this code does not know must not pay a wrong amount silently
+		frappe.throw(
+			_("DSA Payout Rule {0} has an unknown Basis {1}. Open the rule and pick its Basis again.").format(
+				frappe.bold(rule.name), frappe.bold(rule.basis)
+			)
+		)
 	commission = max(commission, flt(rule.minimum_payout))
 	if flt(rule.maximum_payout):
 		commission = min(commission, flt(rule.maximum_payout))
