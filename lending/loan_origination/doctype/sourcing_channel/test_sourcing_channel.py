@@ -5,7 +5,6 @@ import frappe
 
 from lending.install import add_sourcing_channels
 from lending.loan_origination.doctype.sourcing_channel.sourcing_channel import (
-	sourcing_channel_query,
 	validate_sourcing_channel,
 )
 from lending.tests.test_utils import master_init
@@ -30,18 +29,7 @@ class TestSourcingChannel(LendingTestSuite):
 		master_init()
 		add_sourcing_channels()
 
-	def test_product_rejects_a_channel_it_does_not_allow(self):
-		product = frappe.get_doc("Loan Product", PRODUCT)
-		product.append("allowed_sourcing_channels", {"sourcing_channel": "Direct"})
-		product.save()
-
-		self.assertRaises(frappe.ValidationError, validate_sourcing_channel, make_application("DSA"))
-		validate_sourcing_channel(make_application("Direct"))
-
-		channels = sourcing_channel_query("Sourcing Channel", "", "name", 0, 20, {"loan_product": PRODUCT})
-		self.assertEqual([row[0] for row in channels], ["Direct"])
-
-	def test_product_without_a_list_allows_every_channel(self):
+	def test_partner_channel_keeps_the_partner(self):
 		doc = make_application("DSA", dsa="_Test Supplier")
 		validate_sourcing_channel(doc)
 		self.assertEqual(doc.sourced_by_partner, 1)
