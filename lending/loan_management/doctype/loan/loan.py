@@ -142,6 +142,7 @@ class Loan(LoanController):
 				self.is_imported = 1
 
 		self.set_status()
+		self.validate_loan_application()
 		self.set_loan_amount()
 		self.validate_loan_amount()
 		self.set_missing_fields()
@@ -587,6 +588,14 @@ class Loan(LoanController):
 				"Loan Product", self.loan_product, "rate_of_interest"
 			)
 
+		if (
+			self.docstatus == 0
+			and self.is_term_loan
+			and self.repayment_schedule_type != "Line of Credit"
+			and not self.repayment_frequency
+		):
+			self.repayment_frequency = "Monthly"
+
 	def check_sanctioned_amount_limit(self):
 		sanctioned_amount_limit = get_sanctioned_amount_limit(
 			self.applicant_type, self.applicant, self.company
@@ -628,6 +637,24 @@ class Loan(LoanController):
 			self.db_set("total_interest_payable", self.total_interest_payable)
 			self.db_set("monthly_repayment_amount", self.monthly_repayment_amount)
 			self.db_set("total_payment", self.total_payment)
+
+	def validate_loan_application(self):
+		# also on submit: a draft loan may predate this check
+		if not self.loan_application or not (self.is_new() or self._action == "submit"):
+			return
+
+		docstatus, status = frappe.db.get_value(
+			"Loan Application", self.loan_application, ["docstatus", "status"]
+		)
+		if docstatus != 1:
+			frappe.throw(
+				_("Loan Application {0} must be submitted before a Loan can be made from it").format(
+					self.loan_application
+				)
+			)
+
+		if status != "Approved":
+			frappe.throw(_("Loan Application {0} is {1}, not Approved").format(self.loan_application, _(status)))
 
 	def set_loan_amount(self):
 		if self.repayment_schedule_type == "Line of Credit":
@@ -1522,6 +1549,23 @@ def repost_days_past_due_log(
 
 	demands = demand_query.run(as_dict=True)
 
+	if not demands:
+		# No EMI was ever raised, so nothing is overdue. Reset it the same way as the current-date path.
+		loan_details = frappe.db.get_value("Loan", loan, ["company", "applicant_type", "applicant"], as_dict=1)
+		update_loan_and_customer_status(
+			loan,
+			loan_details.company,
+			loan_details.applicant_type,
+			loan_details.applicant,
+			0,
+			0,
+			posting_date,
+			loan_disbursement=loan_disbursement,
+			dpd_threshold=get_dpd_threshold_map().get(loan_product, 0),
+		)
+		create_dpd_record(loan, loan_disbursement, posting_date, 0, process_loan_classification)
+		return
+
 	if demands:
 		repayment_schedule_type = frappe.db.get_value("Loan", loan, "repayment_schedule_type")
 
@@ -1653,14 +1697,6 @@ def update_loan_and_customer_status(
 	else:
 		is_written_off = 0
 
-	if loan_details.get("watch_period_end_date") and getdate(loan_details.get("watch_period_end_date")) >= getdate(posting_date):
-		classification_code = loan_details.get("classification_code")
-		classification_name = loan_details.get("classification_name")
-	else:
-		classification_code, classification_name = get_classification_code_and_name(
-			days_past_due, company, is_written_off=is_written_off
-		)
-
 	if loan_details.get("repayment_schedule_type") == "Line of Credit":
 		if loan_disbursement:
 			frappe.db.set_value(
@@ -1680,6 +1716,15 @@ def update_loan_and_customer_status(
 		).run()[0][0] or 0
 
 		days_past_due = max_dpd
+
+	# Classify on the loan's DPD, which for Line of Credit is the highest across disbursements.
+	if loan_details.get("watch_period_end_date") and getdate(loan_details.get("watch_period_end_date")) >= getdate(posting_date):
+		classification_code = loan_details.get("classification_code")
+		classification_name = loan_details.get("classification_name")
+	else:
+		classification_code, classification_name = get_classification_code_and_name(
+			days_past_due, company, is_written_off=is_written_off
+		)
 
 	if loan_details.get("status") == "Settled":
 		write_off_suspense_entries(loan, loan_details.get("loan_product"), posting_date, posting_date, company)

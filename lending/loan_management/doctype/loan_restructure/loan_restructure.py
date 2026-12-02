@@ -271,6 +271,21 @@ class LoanRestructure(AccountsController):
 
 		return amount_to_adjust
 
+	def before_update_after_submit(self):
+		self.validate_status_change()
+
+	def validate_status_change(self):
+		doc_before_save = self.get_doc_before_save()
+		if not doc_before_save or doc_before_save.status not in ("Approved", "Rejected"):
+			return
+
+		if self.status != doc_before_save.status:
+			frappe.throw(
+				_("Cannot change the status of a Loan Restructure that is already {0}. Cancel it instead.").format(
+					_(doc_before_save.status)
+				)
+			)
+
 	def on_update_after_submit(self):
 		doc_before_save = self.get_doc_before_save()
 
@@ -698,10 +713,19 @@ class LoanRestructure(AccountsController):
 			schedule.insert()
 
 	def get_new_repayment_frequency(self):
-		if self.old_repayment_frequency == "One Time" and self.new_repayment_period_in_months > 1:
+		old_repayment_frequency = self.old_repayment_frequency or self.get_active_schedule_frequency()
+
+		if old_repayment_frequency == "One Time" and self.new_repayment_period_in_months > 1:
 			return "Monthly"
 
-		return self.old_repayment_frequency
+		return old_repayment_frequency
+
+	def get_active_schedule_frequency(self):
+		filters = {"loan": self.loan, "docstatus": 1, "status": "Active"}
+		if self.loan_disbursement:
+			filters["loan_disbursement"] = self.loan_disbursement
+
+		return frappe.db.get_value("Loan Repayment Schedule", filters, "repayment_frequency")
 
 	def get_schedule_details(self, adjusted_interest=0):
 		return {
