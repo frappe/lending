@@ -13,7 +13,9 @@
   "pan",
   "amended_from",
   "employment_type",
-  "lead_source",
+  "sourcing_channel",
+  "sourced_by_partner",
+  "dsa",
   "company_name",
   "income",
   "column_break_nnmy",
@@ -93,9 +95,28 @@
    "options": "Salaried\nSelf-employed"
   },
   {
-   "fieldname": "lead_source",
-   "fieldtype": "Data",
-   "label": "Lead Source"
+   "fieldname": "sourcing_channel",
+   "fieldtype": "Link",
+   "label": "Sourcing Channel",
+   "options": "Sourcing Channel"
+  },
+  {
+   "default": "0",
+   "fetch_from": "sourcing_channel.sourced_by_partner",
+   "fieldname": "sourced_by_partner",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Sourced by a Partner",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.sourced_by_partner",
+   "description": "The DSA or connector who brought the borrower",
+   "fieldname": "dsa",
+   "fieldtype": "Link",
+   "label": "Sourcing Partner",
+   "mandatory_depends_on": "eval:doc.sourced_by_partner",
+   "options": "Supplier"
   },
   {
    "depends_on": "eval:doc.applicant_type == \"Business\"",
@@ -352,7 +373,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-09-15 18:45:00.000000",
+ "modified": "2026-12-02 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Origination",
  "name": "Loan Lead",

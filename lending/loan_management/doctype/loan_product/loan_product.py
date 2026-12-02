@@ -22,6 +22,9 @@ class LoanProduct(Document):
 		from lending.loan_management.doctype.loan_product_loan_partner.loan_product_loan_partner import (
 			LoanProductLoanPartner,
 		)
+		from lending.loan_origination.doctype.loan_product_sourcing_channel.loan_product_sourcing_channel import (
+			LoanProductSourcingChannel,
+		)
 
 		additional_interest_accrued: DF.Link | None
 		additional_interest_income: DF.Link | None
@@ -29,6 +32,7 @@ class LoanProduct(Document):
 		additional_interest_suspense: DF.Link | None
 		additional_interest_waiver: DF.Link | None
 		advance_payment_handling: DF.Literal["Reduce Tenure", "Reduce EMI"]
+		allowed_sourcing_channels: DF.TableMultiSelect[LoanProductSourcingChannel]
 		amended_from: DF.Link | None
 		bpi_recovery_method: DF.Literal["", "Upfront Deduction", "Amortized Over Tenure", "Add to First EMI", "Add to Last EMI"]
 		bpi_treatment: DF.Literal["On top of first EMI", "Adjust within the EMI amount"]

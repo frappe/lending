@@ -43,6 +43,9 @@ from lending.loan_management.utils import (
 	loan_accounting_enabled,
 	update_repayment_schedule_demand_generated,
 )
+from lending.loan_origination.doctype.sourcing_channel.sourcing_channel import (
+	validate_sourcing_channel,
+)
 from lending.telemetry import capture_loan_closure
 from lending.utils import daterange
 from lending.vehicle_finance.loan_hooks import mark_vehicles_financed
@@ -125,7 +128,8 @@ class Loan(LoanController):
 		repayment_schedule_type: DF.Data | None
 		repayment_start_date: DF.Date | None
 		settlement_date: DF.Date | None
-		sourcing_channel: DF.Literal["", "Direct", "Dealer", "DSA"]
+		sourced_by_partner: DF.Check
+		sourcing_channel: DF.Link | None
 		status: DF.Literal["", "Draft", "Sanctioned", "Partially Disbursed", "Disbursed", "Active", "Loan Closure Requested", "Closed", "Written Off", "Settled"]
 		tenure_post_restructure: DF.Int
 		total_amount_paid: DF.Currency
@@ -145,6 +149,7 @@ class Loan(LoanController):
 				self.is_imported = 1
 
 		self.set_status()
+		validate_sourcing_channel(self)
 		self.set_loan_amount()
 		self.validate_loan_amount()
 		self.set_missing_fields()

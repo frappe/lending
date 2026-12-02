@@ -157,7 +157,10 @@ def get_commission_rows(company, from_date, to_date):
 		filters={
 			"company": company,
 			"docstatus": 1,
-			"sourcing_channel": "DSA",
+			"sourcing_channel": (
+				"in",
+				frappe.get_all("Sourcing Channel", filters={"sourced_by_partner": 1}, pluck="name"),
+			),
 			"dsa": ("is", "set"),
 			"disbursement_date": ("between", [getdate(from_date), getdate(to_date)]),
 		},

@@ -342,6 +342,7 @@ def after_install():
 	add_adverse_action_reasons()
 	add_vehicle_finance_defaults()
 	add_dsa_defaults()
+	add_sourcing_channels()
 
 
 def before_uninstall():
@@ -468,6 +469,25 @@ def add_vehicle_finance_defaults():
 				"is_purchase_item": 0,
 			}
 		).insert(ignore_permissions=True)
+
+
+def add_sourcing_channels():
+	# A connector is paid like a DSA, so it uses the DSA channel. A dealer is already recorded on
+	# the Loan Vehicle, so the Dealer channel names no partner.
+	channels = (
+		("Direct", 0),
+		("DSA", 1),
+		("Dealer", 0),
+	)
+	for channel_name, sourced_by_partner in channels:
+		if not frappe.db.exists("Sourcing Channel", channel_name):
+			frappe.get_doc(
+				{
+					"doctype": "Sourcing Channel",
+					"channel_name": channel_name,
+					"sourced_by_partner": sourced_by_partner,
+				}
+			).insert(ignore_permissions=True)
 
 
 def add_dsa_defaults():

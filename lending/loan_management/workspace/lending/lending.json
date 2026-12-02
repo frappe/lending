@@ -629,7 +629,7 @@
    "hidden": 0,
    "is_query_report": 0,
    "label": "LOS",
-   "link_count": 2,
+   "link_count": 3,
    "link_type": "DocType",
    "onboard": 0,
    "type": "Card Break"
@@ -650,6 +650,16 @@
    "label": "Loan Document Type",
    "link_count": 0,
    "link_to": "Loan Document Type",
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Link"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Sourcing Channel",
+   "link_count": 0,
+   "link_to": "Sourcing Channel",
    "link_type": "DocType",
    "onboard": 0,
    "type": "Link"
@@ -813,7 +823,7 @@
    "type": "Link"
   }
  ],
- "modified": "2026-12-01 14:00:00.000000",
+ "modified": "2026-12-01 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Lending",

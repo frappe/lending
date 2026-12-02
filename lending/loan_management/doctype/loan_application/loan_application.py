@@ -23,6 +23,9 @@ from lending.loan_management.doctype.loan_repayment_schedule.utils import get_fr
 from lending.loan_management.doctype.loan_security_price.loan_security_price import (
 	get_loan_security_price,
 )
+from lending.loan_origination.doctype.sourcing_channel.sourcing_channel import (
+	validate_sourcing_channel,
+)
 from lending.vehicle_finance.loan_hooks import (
 	get_fixed_security_value,
 	validate_loan_application,
@@ -76,7 +79,8 @@ class LoanApplication(Document):
 		repayment_frequency: DF.Literal["Monthly", "Weekly", "Bi-Weekly", "Quarterly"]
 		repayment_method: DF.Literal["", "Repay Fixed Amount per Period", "Repay Over Number of Periods"]
 		repayment_periods: DF.Int
-		sourcing_channel: DF.Literal["", "Direct", "Dealer", "DSA"]
+		sourced_by_partner: DF.Check
+		sourcing_channel: DF.Link | None
 		state: DF.Data | None
 		status: DF.Literal["Open", "Approved", "Rejected"]
 		total_payable_amount: DF.Currency
@@ -86,6 +90,7 @@ class LoanApplication(Document):
 
 	def validate(self):
 		validate_loan_application(self)
+		validate_sourcing_channel(self)
 		self.set_pledge_amount()
 		self.set_loan_amount()
 		self.validate_loan_amount()

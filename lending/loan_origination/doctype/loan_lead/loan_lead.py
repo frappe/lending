@@ -8,6 +8,10 @@ from frappe.model.workflow import get_workflow_name, get_workflow_state_field
 from frappe.rate_limiter import rate_limit
 from frappe.utils import add_days, cint, getdate, now_datetime
 
+from lending.loan_origination.doctype.sourcing_channel.sourcing_channel import (
+	validate_sourcing_channel,
+)
+
 TELEPHONY_APP = "telephony"
 REJECTED_WORKFLOW_STATE = "Rejected"
 PAN_COUNTRY = "India"
@@ -63,6 +67,7 @@ class LoanLead(Document):
 		company_name: DF.Data | None
 		contact: DF.Link | None
 		date_of_birth: DF.Date | None
+		dsa: DF.Link | None
 		email: DF.Data
 		email_verification_status: DF.Literal["Pending", "Initiated", "Verified"]
 		employment_type: DF.Literal["Salaried", "Self-employed"]
@@ -71,7 +76,6 @@ class LoanLead(Document):
 		indicative_amount: DF.Currency
 		indicative_roi: DF.Percent
 		indicative_tenure: DF.Int
-		lead_source: DF.Data | None
 		loan_amount: DF.Currency
 		loan_product: DF.Link
 		mobile_number: DF.Phone
@@ -82,10 +86,13 @@ class LoanLead(Document):
 		prequalified_on: DF.Datetime | None
 		proposed_tenure: DF.Int
 		rejected_on: DF.Datetime | None
+		sourced_by_partner: DF.Check
+		sourcing_channel: DF.Link | None
 		status: DF.Data | None
 	# end: auto-generated types
 
 	def validate(self):
+		validate_sourcing_channel(self)
 		self.set_age()
 		self.set_verification_statuses()
 		self.set_rejected_on()
@@ -494,5 +501,7 @@ def convert_to_loan_application(loan_lead: Document):
 	loan_application.loan_product = loan_lead.loan_product
 	loan_application.loan_amount = loan_lead.loan_amount
 	loan_application.repayment_periods = loan_lead.proposed_tenure
+	loan_application.sourcing_channel = loan_lead.sourcing_channel
+	loan_application.dsa = loan_lead.dsa
 
 	loan_application.save()

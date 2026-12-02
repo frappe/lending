@@ -19,6 +19,7 @@
   "posting_date",
   "loan_lead",
   "sourcing_channel",
+  "sourced_by_partner",
   "dsa",
   "applicant_address_details_section",
   "address_line_1",
@@ -90,18 +91,31 @@
    "reqd": 1
   },
   {
+   "fetch_from": "loan_lead.sourcing_channel",
+   "fetch_if_empty": 1,
    "fieldname": "sourcing_channel",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "label": "Sourcing Channel",
-   "options": "\nDirect\nDealer\nDSA"
+   "options": "Sourcing Channel"
   },
   {
-   "depends_on": "eval:doc.sourcing_channel=='DSA'",
+   "default": "0",
+   "fetch_from": "sourcing_channel.sourced_by_partner",
+   "fieldname": "sourced_by_partner",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Sourced by a Partner",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.sourced_by_partner",
    "description": "The DSA or connector who brought the borrower, paid a commission by Process DSA Payout",
+   "fetch_from": "loan_lead.dsa",
+   "fetch_if_empty": 1,
    "fieldname": "dsa",
    "fieldtype": "Link",
-   "label": "DSA",
-   "mandatory_depends_on": "eval:doc.sourcing_channel=='DSA'",
+   "label": "Sourcing Partner",
+   "mandatory_depends_on": "eval:doc.sourced_by_partner",
    "options": "Supplier"
   },
   {
@@ -413,7 +427,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-01 19:00:00.000000",
+ "modified": "2026-12-02 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Application",

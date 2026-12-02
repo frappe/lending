@@ -4,7 +4,7 @@
 import frappe
 from frappe.utils import flt
 
-from lending.install import add_dsa_defaults
+from lending.install import add_dsa_defaults, add_sourcing_channels
 from lending.loan_management.doctype.process_dsa_payout.process_dsa_payout import (
 	get_commission_rows,
 )
@@ -52,6 +52,7 @@ class TestProcessDSAPayout(LendingTestSuite):
 	def setUp(self):
 		master_init()
 		add_dsa_defaults()
+		add_sourcing_channels()
 		if not frappe.db.exists("Supplier", DSA):
 			frappe.get_doc({"doctype": "Supplier", "supplier_name": DSA, "supplier_group": "DSA"}).insert()
 		frappe.get_doc(

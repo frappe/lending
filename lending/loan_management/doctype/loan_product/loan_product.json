@@ -43,6 +43,7 @@
   "write_off_amount",
   "grace_period_in_days",
   "cooling_period_days",
+  "allowed_sourcing_channels",
   "section_break_ia6s",
   "loan_charges",
   "amended_from",
@@ -337,6 +338,13 @@
    "fieldtype": "Int",
    "label": "Cooling Period in Days",
    "non_negative": 1
+  },
+  {
+   "description": "Leads and applications for this product can only come from these channels. Leave empty to allow every channel.",
+   "fieldname": "allowed_sourcing_channels",
+   "fieldtype": "Table MultiSelect",
+   "label": "Allowed Sourcing Channels",
+   "options": "Loan Product Sourcing Channel"
   },
   {
    "collapsible": 1,
@@ -666,7 +674,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-01 12:00:00.000000",
+ "modified": "2026-12-01 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Product",
