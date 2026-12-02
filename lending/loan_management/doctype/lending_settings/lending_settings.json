@@ -9,7 +9,19 @@
   "auto_create_customer",
   "column_break_hwkk",
   "borrower_portal_section",
-  "portal_logo"
+  "portal_logo",
+  "mandate_collection_section",
+  "collection_provider",
+  "collection_mode_of_payment",
+  "column_break_mandate",
+  "presentation_lead_days",
+  "auto_present_debits",
+  "retry_wait_days",
+  "bounce_section",
+  "bounce_charge_type",
+  "levy_bounce_charge_automatically",
+  "column_break_bounce",
+  "max_presentation_attempts"
  ],
  "fields": [
   {
@@ -37,13 +49,85 @@
    "fieldname": "portal_logo",
    "fieldtype": "Attach Image",
    "label": "Portal Logo"
+  },
+  {
+   "fieldname": "mandate_collection_section",
+   "fieldtype": "Section Break",
+   "label": "Mandate Collection (NACH / UPI Autopay)"
+  },
+  {
+   "fieldname": "collection_provider",
+   "fieldtype": "Data",
+   "label": "Collection Provider",
+   "description": "Key of the installed provider adapter, for example digio_collect. Leave empty to turn automatic collection off."
+  },
+  {
+   "fieldname": "collection_mode_of_payment",
+   "fieldtype": "Link",
+   "label": "Mode of Payment for Collected Repayments",
+   "options": "Mode of Payment"
+  },
+  {
+   "fieldname": "column_break_mandate",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "2",
+   "fieldname": "presentation_lead_days",
+   "fieldtype": "Int",
+   "label": "Days Between Debit Request and Debit Date",
+   "description": "The daily job asks for a debit this many days before the money is taken. UPI needs at least 2 days."
+  },
+  {
+   "default": "0",
+   "fieldname": "auto_present_debits",
+   "fieldtype": "Check",
+   "label": "Present Debits Automatically",
+   "description": "When off, the daily job only works out what it would present and sends nothing to the provider."
+  },
+  {
+   "default": "3",
+   "fieldname": "retry_wait_days",
+   "fieldtype": "Int",
+   "label": "Wait Days After a Failed Debit",
+   "description": "The daily job will not present a new debit on a mandate for this many days after a failed one."
+  },
+  {
+   "fieldname": "bounce_section",
+   "fieldtype": "Section Break",
+   "label": "Failed Debits (Bounce)"
+  },
+  {
+   "fieldname": "bounce_charge_type",
+   "fieldtype": "Link",
+   "options": "Item",
+   "label": "Bounce Charge",
+   "description": "Charge item. Its amount comes from the Loan Charges table of the loan product."
+  },
+  {
+   "default": "0",
+   "fieldname": "levy_bounce_charge_automatically",
+   "fieldtype": "Check",
+   "label": "Levy Bounce Charge Automatically",
+   "description": "Check the charge policy with your compliance team before turning this on."
+  },
+  {
+   "fieldname": "column_break_bounce",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "3",
+   "fieldname": "max_presentation_attempts",
+   "fieldtype": "Int",
+   "label": "Maximum Attempts per Debit",
+   "description": "First presentation plus re-presentations. The bank's own monthly limit for each return code also applies."
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-02-18 16:26:49.539993",
+ "modified": "2026-11-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Lending Settings",

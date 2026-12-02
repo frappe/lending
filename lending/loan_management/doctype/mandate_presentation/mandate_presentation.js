@@ -1,0 +1,57 @@
+// Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and Contributors
+// License: GNU General Public License v3. See license.txt
+
+frappe.ui.form.on('Mandate Presentation', {
+	setup: function(frm) {
+		frm.set_query('loan_mandate', () => ({ filters: { status: 'Active' } }));
+	},
+
+	refresh: function(frm) {
+		if (frm.is_new() || !frm.has_perm('write')) {
+			return;
+		}
+
+		const run = (method, confirm_message) => {
+			const call = () => frm.call({ doc: frm.doc, method: method, freeze: true }).then((r) => {
+				if (method === 'present_again' && r.message) {
+					frappe.set_route('Form', 'Mandate Presentation', r.message);
+				} else {
+					frm.reload_doc();
+				}
+			});
+			confirm_message ? frappe.confirm(confirm_message, call) : call();
+		};
+
+		if (frm.doc.status === 'Draft') {
+			frm.add_custom_button(__('Send to Provider'), () =>
+				run('send_to_provider', __('Ask the bank to debit this amount on the Debit Date?'))
+			);
+		}
+
+		if (frm.doc.status === 'Sent' && frm.doc.provider_txn_id) {
+			frm.add_custom_button(__('Refresh Status'), () => run('refresh_from_provider'));
+		}
+
+		if (['Draft', 'Sent'].includes(frm.doc.status)) {
+			frm.add_custom_button(__('Cancel Debit'), () =>
+				run('cancel_with_provider', __('Cancel this debit request?'))
+			);
+		}
+
+		if (frm.doc.status === 'Failed') {
+			frm.add_custom_button(__('Present Again'), () =>
+				run('present_again', __('Present this debit to the bank again?')), __('Bounce')
+			);
+
+			if (!frm.doc.bounce_charge_invoice) {
+				frm.add_custom_button(__('Levy Bounce Charge'), () =>
+					run('levy_bounce_charge', __('Raise the bounce charge on this loan?')), __('Bounce')
+				);
+			}
+		}
+
+		if (frm.doc.posting_error && !frm.doc.loan_repayment) {
+			frm.set_intro(__('Collected, but the repayment is not posted yet: {0}', [frm.doc.posting_error]), 'orange');
+		}
+	},
+});

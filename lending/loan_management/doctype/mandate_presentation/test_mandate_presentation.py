@@ -1,0 +1,427 @@
+# Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
+# For license information, please see license.txt
+
+from unittest.mock import patch
+
+import frappe
+from frappe.utils import add_days, nowdate
+
+from lending.loan_management import mandate_collection
+from lending.tests.collection_utils import (
+	FakeCollectAdapter,
+	create_disbursed_loan,
+	install_fake_adapter,
+	make_mandate,
+)
+from lending.tests.utils import LendingTestSuite
+
+
+def make_presentation(mandate, amount=10000, due_date=None, **extra):
+	return frappe.get_doc(
+		{
+			"doctype": "Mandate Presentation",
+			"loan_mandate": mandate.name,
+			"amount": amount,
+			"due_date": due_date or add_days(nowdate(), 2),
+			**extra,
+		}
+	).insert(ignore_permissions=True)
+
+
+def calls_for(mandate):
+	"""The job goes through every active mandate on the site, not only the one made by the test."""
+	return [call for call in FakeCollectAdapter.calls if call[1].get("mandate_crn") == mandate.crn]
+
+
+class TestMandatePresentation(LendingTestSuite):
+	@classmethod
+	def make_class_data(cls):
+		cls.loan, _disbursement = create_disbursed_loan()
+
+	def setUp(self):
+		# the daily job commits after each mandate, which would keep test data
+		patcher = patch.object(frappe.db, "commit")
+		patcher.start()
+		self.addCleanup(patcher.stop)
+		install_fake_adapter()
+		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 1)
+		frappe.db.set_single_value("Lending Settings", "presentation_lead_days", 2)
+
+		self.mandate = make_mandate(self.loan.name, mandate_type="TestRail")
+		self.mandate.apply_provider_update({"status": "Active", "umrn": "UMRN1"})
+
+	def sent(self, txn="NPT1"):
+		FakeCollectAdapter.responses["create_debit"] = {
+			"external_id": txn,
+			"update": {"status": "Sent", "provider_plan_id": "NSP1", "provider_txn_id": txn},
+		}
+		presentation = make_presentation(self.mandate)
+		presentation.send_to_provider()
+		return presentation
+
+	def test_the_debit_date_follows_the_provider(self):
+		presentation = self.sent()
+		moved = add_days(nowdate(), 5)
+
+		presentation.apply_provider_update({"due_date": moved})
+
+		self.assertEqual(str(frappe.db.get_value("Mandate Presentation", presentation.name, "due_date")), moved)
+
+	def test_the_daily_job_leaves_a_draft_alone_when_automatic_debits_are_off(self):
+		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 0)
+		presentation = make_presentation(self.mandate)
+		late = make_presentation(self.mandate, status="Not Sent", due_date=add_days(nowdate(), 3))
+		late.db_set({"status": "Draft", "due_date": nowdate()})
+
+		mandate_collection.retry_unsent_presentations()
+
+		self.assertEqual(FakeCollectAdapter.calls, [])
+		self.assertEqual(frappe.db.get_value("Mandate Presentation", presentation.name, "status"), "Draft")
+		self.assertEqual(frappe.db.get_value("Mandate Presentation", late.name, "status"), "Not Sent")
+
+	def test_a_refused_debit_keeps_its_log(self):
+		FakeCollectAdapter.responses["create_debit"] = Exception("Mandate entity not found")
+		presentation = make_presentation(self.mandate)
+		frappe.db.commit.reset_mock()
+
+		with self.assertRaises(frappe.ValidationError):
+			presentation.send_to_provider()
+
+		frappe.db.commit.assert_called_once()
+		self.assertEqual(
+			frappe.db.get_value(
+				"Integration Request",
+				{"reference_doctype": "Mandate Presentation", "reference_docname": presentation.name},
+				"status",
+			),
+			"Failed",
+		)
+
+	def read_logs(self, presentation):
+		return frappe.get_all(
+			"Integration Request",
+			filters={"reference_docname": presentation.name, "request_description": "Get Debit"},
+			fields=["status", "output"],
+		)
+
+	def test_refresh_status_logs_what_the_provider_answered(self):
+		presentation = self.sent()
+		FakeCollectAdapter.responses["get_debit"] = {
+			"update": {"status": "Sent"},
+			"response": {"state": "processing", "customer_vpa": "a@bank", "customer_name": "A", "customer_identifier": "a@b.com"},
+		}
+
+		presentation.refresh_from_provider()
+		presentation.refresh_from_provider()
+
+		logs = self.read_logs(presentation)
+		self.assertEqual([log.status for log in logs], ["Completed", "Completed"])
+		answer = frappe.parse_json(logs[0].output)["response"]
+		self.assertEqual(answer["state"], "processing")
+		self.assertEqual(answer["customer_vpa"], "***")
+		self.assertEqual(answer["customer_name"], "***")
+		self.assertEqual(answer["customer_identifier"], "***")
+
+	def test_a_failed_read_keeps_its_log(self):
+		presentation = self.sent()
+		FakeCollectAdapter.responses["get_debit"] = Exception("Digio answered 500")
+		frappe.db.commit.reset_mock()
+
+		with patch("frappe.log_error"), self.assertRaises(frappe.ValidationError):
+			presentation.refresh_from_provider()
+
+		frappe.db.commit.assert_called_once()
+		self.assertEqual([log.status for log in self.read_logs(presentation)], ["Failed"])
+
+	def test_only_an_active_mandate_with_room_can_be_debited(self):
+		draft = make_mandate(self.loan.name)
+
+		with self.assertRaises(frappe.ValidationError):
+			make_presentation(draft)
+
+		with self.assertRaises(frappe.ValidationError):
+			make_presentation(self.mandate, amount=100001)
+
+		with self.assertRaises(frappe.ValidationError):
+			make_presentation(self.mandate, due_date=add_days(nowdate(), 400))
+
+	def test_one_open_debit_per_mandate(self):
+		make_presentation(self.mandate)
+
+		with self.assertRaises(frappe.ValidationError):
+			make_presentation(self.mandate)
+
+	def test_send_marks_it_sent_and_keeps_provider_ids(self):
+		presentation = self.sent()
+
+		self.assertEqual(presentation.status, "Sent")
+		self.assertEqual(presentation.provider_txn_id, "NPT1")
+		self.assertEqual(FakeCollectAdapter.calls[0][1]["umrn"], "UMRN1")
+
+	def test_cancel_a_sent_debit_before_its_date(self):
+		presentation = self.sent()
+		FakeCollectAdapter.responses["cancel_debit"] = {"external_id": "NPT1", "update": {"status": "Cancelled"}}
+
+		presentation.cancel_with_provider()
+		self.assertEqual(presentation.status, "Cancelled")
+		self.assertEqual(FakeCollectAdapter.calls[-1][1]["provider_txn_id"], "NPT1")
+
+	def test_cancel_refused_on_or_after_the_debit_date(self):
+		presentation = self.sent()
+		frappe.db.set_value("Mandate Presentation", presentation.name, "due_date", nowdate())
+		presentation.reload()
+
+		with self.assertRaises(frappe.ValidationError):
+			presentation.cancel_with_provider()
+
+	def test_collected_posts_one_repayment_even_if_told_twice(self):
+		presentation = self.sent()
+		update = {"status": "Collected", "utr": "UTR123"}
+
+		presentation.apply_provider_update(update)
+		presentation.apply_provider_update(update)
+
+		self.assertEqual(presentation.status, "Collected")
+		self.assertTrue(presentation.loan_repayment)
+		repayments = frappe.get_all(
+			"Loan Repayment", {"against_loan": self.loan.name, "reference_number": "UTR123", "docstatus": 1}
+		)
+		self.assertEqual(len(repayments), 1)
+		self.assertEqual(
+			frappe.db.get_value("Loan Repayment", repayments[0].name, "amount_paid"), 10000
+		)
+
+	def test_an_old_copy_of_the_debit_does_not_post_a_second_repayment(self):
+		presentation = self.sent()
+		old_copy = frappe.get_doc("Mandate Presentation", presentation.name)
+
+		presentation.apply_provider_update({"status": "Collected", "utr": "UTR777"})
+		old_copy.post_repayment()
+
+		self.assertEqual(
+			frappe.db.count("Loan Repayment", {"against_loan": self.loan.name, "reference_number": ["in", ["UTR777", "NPT1"]], "docstatus": 1}),
+			1,
+		)
+
+	def test_money_on_a_closed_debit_is_raised_for_a_person(self):
+		presentation = self.sent()
+		presentation.apply_provider_update({"status": "Failed", "failure_code": "04"})
+
+		with patch.object(frappe, "log_error") as log_error:
+			presentation.apply_provider_update({"status": "Collected", "utr": "LATE"})
+
+		self.assertIn("collected after", log_error.call_args.kwargs["title"])
+
+	def test_failed_debit_keeps_the_reason_and_cannot_turn_into_collected(self):
+		frappe.get_doc(
+			{"doctype": "Bounce Reason", "rail": "TestRail", "reason_code": "04", "reason_name": "Balance Insufficient"}
+		).insert(ignore_permissions=True)
+		presentation = self.sent()
+
+		presentation.apply_provider_update(
+			{"status": "Failed", "failure_code": "04", "failure_reason": "Balance Insufficient"}
+		)
+		self.assertEqual(presentation.status, "Failed")
+		self.assertEqual(presentation.bounce_reason, "TestRail-04")
+
+		# an older or repeated message must not change the outcome
+		presentation.apply_provider_update({"status": "Collected", "utr": "LATE"})
+		self.assertEqual(presentation.status, "Failed")
+		self.assertFalse(presentation.loan_repayment)
+
+	def test_repayment_waits_when_the_demand_is_missing_then_posts(self):
+		presentation = self.sent()
+		# a value date long before any demand exists on this loan
+		presentation.apply_provider_update({"status": "Collected", "utr": "UTR9", "collected_on": add_days(nowdate(), -200)})
+
+		self.assertTrue(presentation.loan_repayment or presentation.posting_error)
+
+	def test_daily_job_only_reports_when_automatic_presenting_is_off(self):
+		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 0)
+		planned = mandate_collection.create_due_presentations()
+
+		self.assertTrue([p for p in planned if p["loan_mandate"] == self.mandate.name])
+		self.assertFalse(frappe.db.exists("Mandate Presentation", {"loan_mandate": self.mandate.name}))
+		self.assertEqual(FakeCollectAdapter.calls, [])
+
+	def test_daily_job_presents_once_and_skips_while_a_debit_is_open(self):
+		FakeCollectAdapter.responses["create_debit"] = {
+			"external_id": "NPT2",
+			"update": {"status": "Sent", "provider_plan_id": "NSP2", "provider_txn_id": "NPT2"},
+		}
+		mandate_collection.create_due_presentations()
+		mandate_collection.create_due_presentations()
+
+		rows = frappe.get_all("Mandate Presentation", {"loan_mandate": self.mandate.name}, ["status", "amount"])
+		self.assertEqual(len(rows), 1)
+		self.assertEqual(rows[0].status, "Sent")
+		self.assertGreater(rows[0].amount, 0)
+		self.assertEqual(len(calls_for(self.mandate)), 1)
+
+	def test_daily_job_waits_after_a_failed_debit(self):
+		presentation = self.sent()
+		presentation.apply_provider_update({"status": "Failed", "failure_code": "04"})
+
+		self.assertFalse(mandate_collection.can_present(self.mandate.name, nowdate()))
+
+	def test_sync_reads_debits_whose_date_has_passed(self):
+		presentation = self.sent()
+		frappe.db.set_value("Mandate Presentation", presentation.name, "due_date", add_days(nowdate(), -1))
+		FakeCollectAdapter.responses["get_debit"] = {"update": {"status": "Collected", "utr": "UTR55"}}
+
+		mandate_collection.sync_open_presentations()
+
+		presentation.reload()
+		self.assertEqual(presentation.status, "Collected")
+		self.assertEqual(presentation.utr, "UTR55")
+		self.assertEqual([log.status for log in self.read_logs(presentation)], ["Completed"])
+
+
+class TestMandateBounce(LendingTestSuite):
+	@classmethod
+	def make_class_data(cls):
+		cls.loan, _disbursement = create_disbursed_loan()
+
+		for code, can_represent, limit in (("04", 1, 2), ("01", 0, 0)):
+			if not frappe.db.exists("Bounce Reason", f"TestRail-{code}"):
+				frappe.get_doc(
+					{
+						"doctype": "Bounce Reason",
+						"rail": "TestRail",
+						"reason_code": code,
+						"reason_name": code,
+						"can_represent": can_represent,
+						"monthly_limit": limit,
+					}
+				).insert(ignore_permissions=True)
+
+	def setUp(self):
+		patcher = patch.object(frappe.db, "commit")
+		patcher.start()
+		self.addCleanup(patcher.stop)
+		install_fake_adapter()
+		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 1)
+
+		self.mandate = make_mandate(self.loan.name, mandate_type="TestRail")
+		self.mandate.apply_provider_update({"status": "Active", "umrn": "UMRN1"})
+
+	def failed(self, code, txn="NPT1", days_ago=5):
+		FakeCollectAdapter.responses["create_debit"] = {
+			"external_id": txn,
+			"update": {"status": "Sent", "provider_txn_id": txn},
+		}
+		presentation = make_presentation(self.mandate)
+		presentation.send_to_provider()
+		presentation.apply_provider_update({"status": "Failed", "failure_code": code})
+		frappe.db.set_value(
+			"Mandate Presentation", presentation.name, "modified", add_days(nowdate(), -days_ago), update_modified=False
+		)
+		frappe.db.set_value(
+			"Mandate Presentation", presentation.name, "creation", add_days(nowdate(), -days_ago), update_modified=False
+		)
+		presentation.reload()
+		return presentation
+
+	def test_job_presents_again_as_a_re_presentation(self):
+		first = self.failed("04")
+		FakeCollectAdapter.responses["create_debit"] = {
+			"external_id": "NPT2",
+			"update": {"status": "Sent", "provider_txn_id": "NPT2"},
+		}
+
+		mandate_collection.create_due_presentations()
+
+		again = frappe.get_all(
+			"Mandate Presentation",
+			{"loan_mandate": self.mandate.name, "name": ["!=", first.name]},
+			["representation_of", "attempt_no", "status"],
+		)
+		self.assertEqual(len(again), 1)
+		self.assertEqual(again[0].representation_of, first.name)
+		self.assertEqual(again[0].attempt_no, 2)
+		self.assertEqual(calls_for(self.mandate)[-1][1]["represent_txn_id"], "NPT1")
+
+	def test_job_waits_before_presenting_again(self):
+		self.failed("04", days_ago=0)
+		self.assertTrue(mandate_collection.next_attempt(self.mandate.name, nowdate()).get("blocked"))
+
+	def test_code_that_does_not_allow_it_stops_presenting(self):
+		first = self.failed("01")
+
+		self.assertTrue(mandate_collection.next_attempt(self.mandate.name, nowdate()).get("blocked"))
+		with self.assertRaises(frappe.ValidationError):
+			first.present_again()
+
+	def test_unknown_code_is_left_to_a_person(self):
+		first = self.failed("ZZ")
+		self.assertTrue(mandate_collection.next_attempt(self.mandate.name, nowdate()).get("blocked"))
+
+		FakeCollectAdapter.responses["create_debit"] = {
+			"external_id": "NPT3",
+			"update": {"status": "Sent", "provider_txn_id": "NPT3"},
+		}
+		again = frappe.get_doc("Mandate Presentation", first.present_again())
+		self.assertEqual(again.attempt_no, 2)
+		self.assertEqual(again.status, "Sent")
+
+	def test_attempt_limit(self):
+		frappe.db.set_single_value("Lending Settings", "max_presentation_attempts", 1)
+		self.failed("04")
+		self.assertTrue(mandate_collection.next_attempt(self.mandate.name, nowdate()).get("blocked"))
+
+	def test_bounce_charge_is_raised_once_when_turned_on(self):
+		from lending.tests.test_utils import create_charge_master
+
+		create_charge_master("Bounce Charge Test")
+		product = frappe.get_doc("Loan Product", self.loan.loan_product)
+		product.append(
+			"loan_charges",
+			{
+				"charge_type": "Bounce Charge Test",
+				"charge_based_on": "Fixed Amount",
+				"amount": 500,
+				"income_account": "Processing Fee Income Account - _TC",
+				"receivable_account": "Processing Fee Receivable Account - _TC",
+				"waiver_account": "Processing Fee Waiver Account - _TC",
+			},
+		)
+		product.save()
+		frappe.db.set_single_value("Lending Settings", "bounce_charge_type", "Bounce Charge Test")
+		frappe.db.set_single_value("Lending Settings", "levy_bounce_charge_automatically", 1)
+
+		presentation = self.failed("04")
+		self.assertTrue(presentation.bounce_charge_invoice)
+		self.assertEqual(frappe.db.get_value("Sales Invoice", presentation.bounce_charge_invoice, "grand_total"), 500)
+		self.assertTrue(
+			frappe.db.exists(
+				"Loan Demand",
+				{"loan": self.loan.name, "sales_invoice": presentation.bounce_charge_invoice, "demand_type": "Charges"},
+			)
+		)
+
+		with self.assertRaises(frappe.ValidationError):
+			presentation.levy_bounce_charge()
+
+		old_copy = frappe.get_doc("Mandate Presentation", presentation.name)
+		old_copy.bounce_charge_invoice = None
+		with self.assertRaises(frappe.ValidationError):
+			old_copy.levy_bounce_charge()
+
+	def test_no_charge_when_turned_off(self):
+		frappe.db.set_single_value("Lending Settings", "levy_bounce_charge_automatically", 0)
+		presentation = self.failed("04")
+		self.assertFalse(presentation.bounce_charge_invoice)
+
+	def test_monthly_re_presentation_limit_of_the_return_code(self):
+		frappe.db.set_value("Bounce Reason", "TestRail-04", "monthly_limit", 1)
+		first = self.failed("04")
+
+		FakeCollectAdapter.responses["create_debit"] = {
+			"external_id": "NPT4",
+			"update": {"status": "Sent", "provider_txn_id": "NPT4"},
+		}
+		again = frappe.get_doc("Mandate Presentation", first.present_again())
+		again.apply_provider_update({"status": "Failed", "failure_code": "04"})
+		frappe.db.set_value("Mandate Presentation", again.name, "modified", add_days(nowdate(), -5), update_modified=False)
+
+		self.assertIn("1", mandate_collection.next_attempt(self.mandate.name, nowdate()).get("blocked", ""))

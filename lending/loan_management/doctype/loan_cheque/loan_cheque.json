@@ -1,0 +1,238 @@
+{
+ "actions": [],
+ "creation": "2026-11-03 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "loan",
+  "applicant_type",
+  "applicant",
+  "company",
+  "col_4",
+  "cheque_type",
+  "status",
+  "sec_7",
+  "cheque_no",
+  "cheque_date",
+  "amount",
+  "col_11",
+  "drawn_on_bank",
+  "bank_branch_code",
+  "account_number",
+  "sec_15",
+  "deposit_date",
+  "clearance_date",
+  "loan_repayment",
+  "col_19",
+  "bounce_reason",
+  "bounce_charge_invoice",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "loan",
+   "fieldtype": "Link",
+   "label": "Loan",
+   "options": "Loan",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "applicant_type",
+   "fieldtype": "Data",
+   "label": "Applicant Type",
+   "read_only": 1,
+   "fetch_from": "loan.applicant_type"
+  },
+  {
+   "fieldname": "applicant",
+   "fieldtype": "Dynamic Link",
+   "label": "Applicant",
+   "options": "applicant_type",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "fetch_from": "loan.company"
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "col_4"
+  },
+  {
+   "fieldname": "cheque_type",
+   "fieldtype": "Select",
+   "label": "Cheque Type",
+   "options": "Post-Dated\nSecurity",
+   "default": "Post-Dated",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Held\nDeposited\nCleared\nBounced\nReturned\nCancelled",
+   "default": "Held",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldtype": "Section Break",
+   "label": "Cheque",
+   "fieldname": "sec_7"
+  },
+  {
+   "fieldname": "cheque_no",
+   "fieldtype": "Data",
+   "label": "Cheque No",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cheque_date",
+   "fieldtype": "Date",
+   "label": "Cheque Date",
+   "in_list_view": 1,
+   "mandatory_depends_on": "eval:doc.cheque_type=='Post-Dated'",
+   "description": "A security cheque may be left undated until it is used."
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount",
+   "options": "Company:company:default_currency",
+   "mandatory_depends_on": "eval:doc.cheque_type=='Post-Dated'"
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "col_11"
+  },
+  {
+   "fieldname": "drawn_on_bank",
+   "fieldtype": "Data",
+   "label": "Drawn On Bank",
+   "reqd": 1
+  },
+  {
+   "fieldname": "bank_branch_code",
+   "fieldtype": "Data",
+   "label": "Bank Branch Code"
+  },
+  {
+   "fieldname": "account_number",
+   "fieldtype": "Data",
+   "label": "Account Number"
+  },
+  {
+   "fieldtype": "Section Break",
+   "label": "Result",
+   "fieldname": "sec_15"
+  },
+  {
+   "fieldname": "deposit_date",
+   "fieldtype": "Date",
+   "label": "Deposit Date",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "clearance_date",
+   "fieldtype": "Date",
+   "label": "Clearance Date",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "loan_repayment",
+   "fieldtype": "Link",
+   "label": "Loan Repayment",
+   "options": "Loan Repayment",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "col_19"
+  },
+  {
+   "fieldname": "bounce_reason",
+   "fieldtype": "Link",
+   "label": "Bounce Reason",
+   "options": "Bounce Reason",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "bounce_charge_invoice",
+   "fieldtype": "Link",
+   "label": "Bounce Charge Invoice",
+   "options": "Sales Invoice",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-03 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Loan Management",
+ "name": "Loan Cheque",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "System Manager"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "Loan Manager"
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Loan Reporter"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "LCQ-.#####",
+ "search_fields": "loan,cheque_no,applicant",
+ "track_changes": 1
+}
