@@ -142,6 +142,28 @@ class TestLoanVehicle(LendingTestSuite):
 		self.assertEqual(getdate(documents["RC"].due_date), getdate("2026-04-11"))
 		self.assertTrue(documents["RC"].blocks_next_disbursement)
 
+	def test_refinanced_vehicle_owes_the_endorsed_rc(self):
+		product = frappe.get_doc("Loan Product", PRODUCT)
+		product.append("vehicle_ltv_rules", {"asset_condition": "Refinance", "max_ltv_percent": 65})
+		product.save()
+		vehicle = create_used_vehicle(asset_condition="Refinance")
+		create_valuation(vehicle.name)
+		loan = make_loan([vehicle])
+
+		make_loan_disbursement_entry(
+			loan.name, 300000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+		)
+		documents = frappe.get_all("Post Disbursal Document", filters={"loan": loan.name}, pluck="document_type")
+		self.assertEqual(set(documents), {"RC", "Insurance Policy"})
+
+		rc = frappe.get_doc("Post Disbursal Document", {"loan": loan.name, "document_type": "RC"})
+		rc.update({"file": "/files/rc-endorsed.pdf", "registration_number": vehicle.registration_number})
+		rc.hypothecation_endorsed = 1
+		rc.save()
+		update_status(rc.name, "Received")
+		update_status(rc.name, "Verified")
+		self.assertEqual(frappe.db.get_value("Loan Vehicle", vehicle.name, "hypothecation_status"), "Endorsed")
+
 	def test_overdue_blocking_pdd_blocks_next_tranche(self):
 		vehicle = create_vehicle()
 		loan = make_loan([vehicle])

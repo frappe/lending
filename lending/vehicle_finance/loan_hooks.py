@@ -886,13 +886,14 @@ def create_post_disbursal_documents(doc):
 	for vehicle in frappe.get_all(
 		"Loan Vehicle",
 		filters={"name": ("in", vehicles)},
-		fields=["name", "asset_condition", "rc_copy", "invoice_copy"],
+		fields=["name", "asset_condition", "hypothecation_status", "invoice_copy"],
 	):
 		for requirement in requirements:
 			if requirement.asset_condition and requirement.asset_condition != vehicle.asset_condition:
 				continue
 
-			if requirement.document_type == "RC" and vehicle.rc_copy:
+			# A used or refinanced vehicle comes with an RC from before this loan, without the lender on it
+			if requirement.document_type == "RC" and vehicle.hypothecation_status == "Endorsed":
 				continue
 
 			if requirement.document_type == "Tax Invoice" and vehicle.invoice_copy:
