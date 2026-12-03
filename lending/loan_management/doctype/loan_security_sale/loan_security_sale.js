@@ -12,6 +12,11 @@ frappe.ui.form.on("Loan Security Sale", {
 	},
 
 	refresh(frm) {
+		// What the saved deductions already include, so a change only swaps that part
+		if (frm.doc.docstatus === 0) {
+			get_repossession_costs(frm).then((costs) => (frm.repossession_costs = costs));
+		}
+
 		if (frm.doc.docstatus === 0 && frm.doc.loan) {
 			frm.add_custom_button(__("Prefill Items"), () => frm.call("prefill_items"));
 		}
@@ -43,6 +48,11 @@ frappe.ui.form.on("Loan Security Sale", {
 		}
 	},
 
+	posting_date(frm) {
+		// Parking is charged up to the sale date
+		update_repossession_deductions(frm);
+	},
+
 	deductions(frm) {
 		set_net_proceeds(frm);
 	},
@@ -53,6 +63,14 @@ frappe.ui.form.on("Loan Security Sale", {
 });
 
 frappe.ui.form.on("Loan Security Sale Item", {
+	loan_security(frm) {
+		update_repossession_deductions(frm);
+	},
+
+	items_remove(frm) {
+		update_repossession_deductions(frm);
+	},
+
 	sold_qty(frm, cdt, cdn) {
 		set_proceeds(frm, cdt, cdn);
 	},
@@ -69,6 +87,35 @@ function set_proceeds(frm, cdt, cdn) {
 	const gross = (frm.doc.items || []).reduce((total, item) => total + flt(item.proceeds), 0);
 	frm.set_value("gross_proceeds", gross);
 	set_net_proceeds(frm);
+}
+
+function get_repossession_costs(frm) {
+	// Every row counts, as in Create › Loan Security Sale, which fills deductions before the sold quantity
+	const rows = (frm.doc.items || []).filter((row) => row.loan_security);
+	if (!rows.length) {
+		return Promise.resolve(0);
+	}
+
+	return frappe
+		.call({
+			method: "lending.vehicle_finance.doctype.vehicle_repossession.vehicle_repossession.get_repossession_costs",
+			args: {
+				loan_securities: rows.map((row) => row.loan_security),
+				posting_date: frm.doc.posting_date,
+			},
+		})
+		.then((r) => flt(r.message));
+}
+
+function update_repossession_deductions(frm) {
+	get_repossession_costs(frm).then((costs) => {
+		// Swap the old repossession costs for the new ones and keep any other deduction the user entered
+		const previous = flt(frm.repossession_costs);
+		frm.repossession_costs = costs;
+		if (costs !== previous) {
+			frm.set_value("deductions", Math.max(flt(frm.doc.deductions) - previous + costs, 0));
+		}
+	});
 }
 
 function set_net_proceeds(frm) {

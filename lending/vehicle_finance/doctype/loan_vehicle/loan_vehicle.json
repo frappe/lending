@@ -193,7 +193,8 @@
    "in_standard_filter": 1,
    "label": "Applicant",
    "options": "applicant_type",
-   "reqd": 1
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "fieldname": "applicant_name",
@@ -373,7 +374,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-01 14:00:00.000000",
+ "modified": "2026-12-01 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Vehicle Finance",
  "name": "Loan Vehicle",

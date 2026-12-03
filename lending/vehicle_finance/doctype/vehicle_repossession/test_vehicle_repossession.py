@@ -33,6 +33,7 @@ from lending.vehicle_finance.doctype.loan_vehicle.test_loan_vehicle import (
 	setup_vehicle_masters,
 )
 from lending.vehicle_finance.doctype.vehicle_repossession.vehicle_repossession import (
+	get_repossession_costs,
 	make_sale,
 	release_vehicle,
 )
@@ -432,6 +433,15 @@ class TestVehicleRepossession(LendingTestSuite):
 		mark_hypothecation_terminated(self.vehicle.name)
 		with self.assertRaisesRegex(frappe.ValidationError, "hypothecation .* is terminated"):
 			sale.cancel()
+
+	def test_sale_form_gets_the_costs_up_to_its_date(self):
+		# ₹15,000 agency fee plus ₹300 a night since the truck came in 30 days ago
+		insert_case_in_yard(self.vehicle.name)
+
+		self.assertEqual(get_repossession_costs([self.vehicle.loan_security], nowdate()), 24000)
+		self.assertEqual(get_repossession_costs([self.vehicle.loan_security], add_days(nowdate(), 5)), 25500)
+		self.assertEqual(get_repossession_costs(["Test Security 1"], nowdate()), 0)
+		self.assertRaises(frappe.ValidationError, get_repossession_costs, [["like", "%"]], nowdate())
 
 	def assert_vehicle_value(self, case, value, valuation):
 		self.assertEqual(

@@ -26,9 +26,20 @@ frappe.ui.form.on('Loan Application', {
 		frm.trigger("toggle_fields");
 		frm.trigger("add_toolbar_buttons");
 		frm.set_query("vehicle", "proposed_pledges", () => {
+			// An empty applicant must match no vehicle; undefined would drop the filter and list everyone's
 			return {
 				filters: {
 					status: "Proposed",
+					applicant_type: frm.doc.applicant_type,
+					applicant: frm.doc.applicant || ""
+				}
+			};
+		});
+		frm.set_query("loan_security", "proposed_pledges", () => {
+			return {
+				query: "lending.vehicle_finance.loan_hooks.pledge_security_query",
+				filters: {
+					applicant_type: frm.doc.applicant_type,
 					applicant: frm.doc.applicant
 				}
 			};
@@ -39,6 +50,12 @@ frappe.ui.form.on('Loan Application', {
 					company: frm.doc.company
 				}
 			};
+		});
+	},
+	loan_product: function (frm) {
+		// A vehicle's haircut comes from the product's LTV rules
+		(frm.doc.proposed_pledges || []).filter((row) => row.vehicle).forEach((row) => {
+			frm.script_manager.trigger("loan_security", row.doctype, row.name);
 		});
 	},
 	repayment_method: function (frm) {
@@ -188,24 +205,19 @@ frappe.ui.form.on("Proposed Pledge", {
 			return;
 		}
 
-		// A vehicle's security has no market price: hand over to the vehicle handler instead
-		frappe.db.get_value("Loan Security", row.loan_security, "vehicle", (r) => {
-			if (r.vehicle) {
-				frappe.model.set_value(cdt, cdn, "vehicle", r.vehicle);
-				return;
-			}
-
-			frappe.model.set_value(cdt, cdn, "vehicle", null);
-			frappe.call({
-				method: "lending.loan_management.doctype.loan_security_price.loan_security_price.get_loan_security_price",
-				args: {
-					loan_security: row.loan_security
-				},
-				callback: function (r) {
-					frappe.model.set_value(cdt, cdn, 'loan_security_price', r.message);
-					frm.events.calculate_amounts(frm, cdt, cdn);
+		frappe.call({
+			method: "lending.vehicle_finance.loan_hooks.get_vehicle_pledge_values",
+			args: {
+				loan_security: row.loan_security,
+				loan_product: frm.doc.loan_product
+			},
+			callback: function (r) {
+				if (r.message.vehicle) {
+					fill_vehicle_row(frm, cdt, cdn, r.message);
+				} else {
+					fill_priced_row(frm, cdt, cdn);
 				}
-			})
+			}
 		});
 	},
 
@@ -213,12 +225,11 @@ frappe.ui.form.on("Proposed Pledge", {
 		let row = locals[cdt][cdn];
 
 		if (row.vehicle) {
-			frappe.db.get_value("Loan Vehicle", row.vehicle, ["loan_security", "asset_value"], (r) => {
-				frappe.model.set_value(cdt, cdn, {
-					loan_security: r.loan_security,
-					qty: 1,
-					loan_security_price: r.asset_value
-				});
+			// Setting the security runs its handler, which fills the rest of the row
+			frappe.db.get_value("Loan Vehicle", row.vehicle, "loan_security", (r) => {
+				if (r.loan_security !== row.loan_security) {
+					frappe.model.set_value(cdt, cdn, "loan_security", r.loan_security);
+				}
 			});
 		}
 	},
@@ -231,3 +242,33 @@ frappe.ui.form.on("Proposed Pledge", {
 		frm.events.calculate_amounts(frm, cdt, cdn);
 	},
 })
+
+function fill_vehicle_row(frm, cdt, cdn, values) {
+	let updates = {
+		vehicle: values.vehicle,
+		qty: 1,
+		loan_security_price: values.value
+	};
+	// Without a loan product there is no LTV rule yet; the server sets the haircut on save
+	if (values.haircut !== null) {
+		updates.haircut = values.haircut;
+	}
+
+	// The price handler may run before the haircut is set, so recalculate once all are in
+	frappe.model.set_value(cdt, cdn, updates).then(() => frm.events.calculate_amounts(frm, cdt, cdn));
+}
+
+function fill_priced_row(frm, cdt, cdn) {
+	let row = locals[cdt][cdn];
+	frappe.model.set_value(cdt, cdn, "vehicle", null);
+	frappe.call({
+		method: "lending.loan_management.doctype.loan_security_price.loan_security_price.get_loan_security_price",
+		args: {
+			loan_security: row.loan_security
+		},
+		callback: function (r) {
+			frappe.model.set_value(cdt, cdn, 'loan_security_price', r.message);
+			frm.events.calculate_amounts(frm, cdt, cdn);
+		}
+	});
+}

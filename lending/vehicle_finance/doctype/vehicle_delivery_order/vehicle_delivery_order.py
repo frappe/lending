@@ -226,19 +226,67 @@ def get_promised_amount(loan, exclude=None):
 	)
 
 
+def get_vehicles_awaiting_order(loan):
+	vehicles = frappe.get_all(
+		"Loan Vehicle",
+		filters={"name": ("in", get_loan_vehicles(loan) or [""])},
+		fields=["name", "dealer"],
+		order_by="name",
+	)
+	ordered = {row.vehicle for row in get_open_order_rows([v.name for v in vehicles])}
+	return [v for v in vehicles if v.dealer and v.name not in ordered]
+
+
+@frappe.whitelist()
+def get_order_dealers(loan: str):
+	# The dealers that still have a vehicle on this loan without a submitted delivery order
+	frappe.has_permission("Loan", "read", doc=loan, throw=True)
+	return sorted({v.dealer for v in get_vehicles_awaiting_order(loan)})
+
+
+@frappe.whitelist()
+def get_item_amounts(loan: str, vehicle: str):
+	frappe.has_permission("Loan", "read", doc=loan, throw=True)
+	frappe.has_permission("Loan Vehicle", "read", doc=vehicle, throw=True)
+	invoice_value, finance_amount = get_vehicle_amounts(loan, [vehicle]).get(vehicle, (0.0, 0.0))
+	return {"invoice_value": invoice_value, "finance_amount": finance_amount}
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def subvention_scheme_query(
+	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
+):
+	# Only the schemes the server would accept on this order, by the same rule
+	loan, dealer, posting_date = filters.get("loan"), filters.get("dealer"), filters.get("posting_date")
+	if not all(isinstance(value or "", str) for value in (loan, dealer, posting_date)):
+		frappe.throw(_("Loan, Dealer and Posting Date must be plain values"), frappe.ValidationError)
+
+	loan_product = None
+	if loan:
+		frappe.has_permission("Loan", "read", doc=loan, throw=True)
+		loan_product = frappe.db.get_value("Loan", loan, "loan_product")
+
+	schemes = frappe.get_list(
+		"Subvention Scheme",
+		filters=[["disabled", "=", 0], ["name", "like", f"%{txt}%"]],
+		fields=[*SCHEME_FIELDS, "scheme_name"],
+		order_by="name",
+	)
+	fitting = [
+		[scheme.name, scheme.scheme_name]
+		for scheme in schemes
+		if not get_scheme_problem(scheme, dealer, loan_product, posting_date or getdate())
+	]
+	return fitting[start : start + page_len]
+
+
 @frappe.whitelist()
 def make_delivery_order(source_name: str, target_doc: str | None = None, dealer: str | None = None):
 	frappe.has_permission("Loan", "read", doc=source_name, throw=True)
 	frappe.has_permission("Vehicle Delivery Order", "create", throw=True)
 
-	vehicles = frappe.get_all(
-		"Loan Vehicle",
-		filters={"name": ("in", get_loan_vehicles(source_name) or [""])},
-		fields=["name", "dealer"],
-		order_by="name",
-	)
-	ordered = {row.vehicle for row in get_open_order_rows([v.name for v in vehicles])}
-	waiting = [v for v in vehicles if v.dealer and v.name not in ordered]
+	waiting = get_vehicles_awaiting_order(source_name)
 
 	if not dealer:
 		dealers = {v.dealer for v in waiting}

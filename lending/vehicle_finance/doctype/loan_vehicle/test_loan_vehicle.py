@@ -45,9 +45,15 @@ from lending.vehicle_finance.doctype.post_disbursal_document.post_disbursal_docu
 from lending.vehicle_finance.doctype.vehicle_delivery_order.vehicle_delivery_order import (
 	make_delivery_order,
 )
-from lending.vehicle_finance.loan_hooks import get_loan_vehicles, issue_noc
+from lending.vehicle_finance.loan_hooks import (
+	get_loan_vehicles,
+	get_vehicle_pledge_values,
+	issue_noc,
+	pledge_security_query,
+)
 
 APPLICANT = "_Test CV Customer"
+OTHER_APPLICANT = "_Test CV Other Customer"
 PRODUCT = "CV Loan"
 DEALER_PAYABLE = "Creditors - _TC"
 
@@ -361,6 +367,55 @@ class TestLoanVehicle(LendingTestSuite):
 		application.save()
 
 		self.assertEqual(application.proposed_pledges[0].loan_security, vehicle.loan_security)
+
+	def test_another_applicants_vehicle_cannot_be_pledged(self):
+		make_customer(OTHER_APPLICANT)
+		vehicle = create_vehicle(applicant=OTHER_APPLICANT)
+
+		self.assertRaisesRegex(frappe.ValidationError, "not to the applicant", make_application, [vehicle])
+		self.assertRaisesRegex(
+			frappe.ValidationError, "not to the applicant", assign_vehicles, make_direct_loan().name, [vehicle]
+		)
+
+	def test_pledge_values_carry_the_product_haircut(self):
+		lcv = create_vehicle()
+		hcv = create_vehicle(vehicle_model="_Test Tata Signa 4825", invoice_value=4000000)
+
+		self.assertEqual(
+			get_vehicle_pledge_values(lcv.loan_security, PRODUCT),
+			{"vehicle": lcv.name, "value": 1000000, "haircut": 15},
+		)
+		self.assertEqual(get_vehicle_pledge_values(hcv.loan_security, PRODUCT)["haircut"], 10)
+		self.assertIsNone(get_vehicle_pledge_values(lcv.loan_security)["haircut"])
+		self.assertEqual(get_vehicle_pledge_values(lcv.loan_security, loan=make_direct_loan().name)["haircut"], 15)
+		self.assertEqual(get_vehicle_pledge_values("Test Security 1", PRODUCT), {})
+
+	def test_security_search_offers_only_the_applicants_vehicles(self):
+		make_customer(OTHER_APPLICANT)
+		own = create_vehicle()
+		other = create_vehicle(applicant=OTHER_APPLICANT)
+
+		def search(txt):
+			filters = {"applicant_type": "Customer", "applicant": APPLICANT}
+			return [row[0] for row in pledge_security_query("Loan Security", txt, "name", 0, 20, filters)]
+
+		self.assertEqual(search(own.loan_security), [own.loan_security])
+		self.assertEqual(search(other.loan_security), [])
+		self.assertIn("Test Security 1", search("Test Security 1"))
+
+		frappe.db.set_value("Loan Security", own.loan_security, "disabled", 1)
+		self.assertEqual(search(own.loan_security), [])
+
+		self.assertRaises(
+			frappe.ValidationError,
+			pledge_security_query,
+			"Loan Security",
+			other.loan_security,
+			"name",
+			0,
+			20,
+			{"applicant_type": "Customer", "applicant": ["is", "set"]},
+		)
 
 	def test_approval_checks_use_computed_tenure(self):
 		vehicle = create_vehicle()

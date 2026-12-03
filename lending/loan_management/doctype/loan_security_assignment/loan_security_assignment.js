@@ -3,6 +3,16 @@
 
 frappe.ui.form.on('Loan Security Assignment', {
 	refresh: function(frm) {
+		frm.set_query("loan_security", "securities", () => {
+			return {
+				query: "lending.vehicle_finance.loan_hooks.pledge_security_query",
+				filters: {
+					applicant_type: frm.doc.applicant_type,
+					applicant: frm.doc.applicant
+				}
+			};
+		});
+
 		if (frm.doc.status === "Release Requested") {
 			frm.add_custom_button(__("Release"), function() {
 				frm.trigger("release_loan_security_assignment");
@@ -64,6 +74,22 @@ frappe.ui.form.on("Pledge", {
 
 					frappe.model.set_value(cdt, cdn, 'loan_security_price', r.message['value']);
 					frm.events.calculate_amounts(frm, cdt, cdn);
+				}
+			});
+
+			// A vehicle's haircut comes from the loan product's LTV rules, not from the security
+			frappe.call({
+				method: "lending.vehicle_finance.loan_hooks.get_vehicle_pledge_values",
+				args: {
+					loan_security: row.loan_security,
+					loan: frm.doc.loan,
+					loan_application: frm.doc.loan_application
+				},
+				callback: function(r) {
+					if (r.message.vehicle && r.message.haircut !== null) {
+						frappe.model.set_value(cdt, cdn, 'haircut', r.message.haircut)
+							.then(() => frm.events.calculate_amounts(frm, cdt, cdn));
+					}
 				}
 			});
 		}

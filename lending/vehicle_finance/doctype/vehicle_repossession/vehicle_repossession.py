@@ -407,10 +407,36 @@ def validate_vehicle_sale(sale):
 			)
 
 
+def get_cases_costs(cases, posting_date):
+	return flt(sum(case.get_total_costs(until=posting_date) for case in cases), 2)
+
+
+@frappe.whitelist()
+def get_repossession_costs(loan_securities: str | list, posting_date: str):
+	# The deductions the sale form must carry, by the same rule validate_repossession_costs applies
+	loan_securities = frappe.parse_json(loan_securities)
+	if not isinstance(loan_securities, list) or not all(isinstance(name, str) for name in loan_securities):
+		frappe.throw(_("Loan Securities must be a list of names"), frappe.ValidationError)
+
+	vehicles = frappe.get_all(
+		"Loan Security",
+		filters={"name": ("in", loan_securities or [""]), "vehicle": ("is", "set")},
+		pluck="vehicle",
+	)
+	cases = []
+	for name in frappe.get_all(
+		"Vehicle Repossession", filters={"vehicle": ("in", vehicles or [""]), "status": "Repossessed"}, pluck="name"
+	):
+		case = frappe.get_doc("Vehicle Repossession", name)
+		case.check_permission("read")
+		cases.append(case)
+	return get_cases_costs(cases, posting_date)
+
+
 def validate_repossession_costs(sale):
 	# The proceeds repay the repossession costs first, with parking up to the day of the sale
 	cases = get_sold_cases(sale)
-	costs = flt(sum(case.get_total_costs(until=sale.posting_date) for case in cases), 2)
+	costs = get_cases_costs(cases, sale.posting_date)
 	if flt(sale.deductions) < costs:
 		frappe.throw(
 			_("Deductions must include the repossession costs of {0} recorded on {1}").format(

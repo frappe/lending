@@ -64,6 +64,23 @@ frappe.ui.form.on("Vehicle Repossession", {
 			frm.disable_save();
 		}
 	},
+
+	yard(frm) {
+		// The vehicle usually goes from the street to the yard the same day
+		if (frm.doc.yard && !frm.doc.yard_in_date && frm.doc.repossession_date) {
+			frm.set_value("yard_in_date", frm.doc.repossession_date);
+		}
+	},
+});
+
+frappe.ui.form.on("Vehicle Repossession Cost", {
+	cost_type(frm, cdt, cdn) {
+		// The repo agency bills its fee and the towing
+		const row = locals[cdt][cdn];
+		if (["Agency Fee", "Towing"].includes(row.cost_type) && !row.supplier && frm.doc.repo_agency) {
+			frappe.model.set_value(cdt, cdn, "supplier", frm.doc.repo_agency);
+		}
+	},
 });
 
 function release_vehicle(frm) {

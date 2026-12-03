@@ -18,8 +18,12 @@ from lending.vehicle_finance.doctype.loan_vehicle.test_loan_vehicle import (
 	setup_vehicle_masters,
 )
 from lending.vehicle_finance.doctype.vehicle_delivery_order.vehicle_delivery_order import (
+	get_item_amounts,
+	get_order_dealers,
 	make_delivery_order,
+	subvention_scheme_query,
 )
+from lending.vehicle_finance.loan_hooks import get_dealer_payout
 
 
 def create_margin_money_account():
@@ -319,3 +323,62 @@ class TestVehicleDeliveryOrder(LendingTestSuite):
 		order.append("items", {"vehicle": vehicle.name})
 		with self.assertRaisesRegex(frappe.ValidationError, "already on Vehicle Delivery Order"):
 			order.insert()
+
+	def test_order_form_offers_the_dealers_and_amounts_still_open(self):
+		other_dealer = create_dealer("_Test Other Motors")
+		own, other = create_vehicle(dealer=self.dealer), create_vehicle(dealer=other_dealer)
+		loan = make_loan([own, other])
+
+		self.assertEqual(get_order_dealers(loan.name), sorted([self.dealer, other_dealer]))
+		self.assertEqual(
+			get_item_amounts(loan.name, own.name), {"invoice_value": 1000000, "finance_amount": 850000}
+		)
+
+		order = make_delivery_order(loan.name, dealer=self.dealer)
+		order.posting_date = "2026-03-31"
+		order.insert()
+		order.submit()
+		self.assertEqual(get_order_dealers(loan.name), [other_dealer])
+
+	def test_disbursement_form_gets_the_dealer_order_and_amount_left(self):
+		loan = make_loan([create_vehicle(dealer=self.dealer)])
+		self.assertEqual(
+			get_dealer_payout(loan.name, disbursement_date="2026-04-01"),
+			{
+				"dealers": [self.dealer],
+				"sold_by_one_dealer": True,
+				"payee": self.dealer,
+				"delivery_order": None,
+				"remaining": None,
+			},
+		)
+
+		order = issue_delivery_order(loan.name)
+		make_loan_disbursement_entry(
+			loan.name, 400000, disbursement_date="2026-04-01", repayment_start_date="2026-05-05"
+		)
+		payout = get_dealer_payout(loan.name, disbursement_date="2026-04-02")
+		self.assertEqual(payout["delivery_order"], order.name)
+		self.assertEqual(payout["remaining"], flt(order.total_finance_amount) - 400000)
+
+		# An expired order is not offered
+		self.assertIsNone(get_dealer_payout(loan.name, disbursement_date="2026-06-01")["delivery_order"])
+
+	def test_scheme_search_offers_only_schemes_that_fit(self):
+		other_dealer = create_dealer("_Test Other Motors")
+		create_scheme("_Test Own 1%", subvention_source="Dealer", dealer=self.dealer, rate=1)
+		create_scheme("_Test Other 1%", subvention_source="Dealer", dealer=other_dealer, rate=1)
+		create_scheme(
+			"_Test Own Expired", subvention_source="Dealer", dealer=self.dealer, rate=1, valid_upto="2026-02-01"
+		)
+		create_scheme("_Test Own Disabled", subvention_source="Dealer", dealer=self.dealer, rate=1, disabled=1)
+		loan = make_loan([create_vehicle(dealer=self.dealer)])
+
+		filters = {"loan": loan.name, "dealer": self.dealer, "posting_date": "2026-03-31"}
+		found = [row[0] for row in subvention_scheme_query("Subvention Scheme", "_Test", "name", 0, 20, filters)]
+		self.assertEqual(found, ["_Test Own 1%"])
+
+		filters["dealer"] = ["is", "set"]
+		self.assertRaises(
+			frappe.ValidationError, subvention_scheme_query, "Subvention Scheme", "", "name", 0, 20, filters
+		)

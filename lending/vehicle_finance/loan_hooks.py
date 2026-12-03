@@ -46,6 +46,65 @@ def get_fixed_security_value(loan_security):
 		return flt(frappe.db.get_value("Loan Security", loan_security, "original_security_value"))
 
 
+@frappe.whitelist()
+def get_vehicle_pledge_values(
+	loan_security: str,
+	loan_product: str | None = None,
+	loan: str | None = None,
+	loan_application: str | None = None,
+):
+	vehicle_name = frappe.db.get_value("Loan Security", loan_security, "vehicle")
+	if not vehicle_name:
+		return {}
+
+	vehicle = frappe.get_doc("Loan Vehicle", vehicle_name)
+	vehicle.check_permission("read")
+
+	if not loan_product and loan:
+		frappe.has_permission("Loan", "read", loan, throw=True)
+		loan_product = frappe.db.get_value("Loan", loan, "loan_product")
+	elif not loan_product and loan_application:
+		frappe.has_permission("Loan Application", "read", loan_application, throw=True)
+		loan_product = frappe.db.get_value("Loan Application", loan_application, "loan_product")
+
+	# The form shows the same haircut that apply_vehicle_rule sets on save
+	rule = loan_product and get_ltv_rule(frappe.get_cached_doc("Loan Product", loan_product), vehicle)
+	return {
+		"vehicle": vehicle.name,
+		"value": vehicle.asset_value,
+		"haircut": 100 - flt(rule.max_ltv_percent) if rule else None,
+	}
+
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def pledge_security_query(
+	doctype: str, txt: str, searchfield: str, start: int, page_len: int, filters: dict
+):
+	# A list here would be read as a filter operator and match every applicant
+	applicant_type, applicant = filters.get("applicant_type"), filters.get("applicant")
+	if not isinstance(applicant_type, str) or not isinstance(applicant or "", str):
+		frappe.throw(_("Applicant Type and Applicant must be plain values"), frappe.ValidationError)
+
+	# Other securities as usual, plus only this applicant's vehicles that are still to be pledged
+	vehicles = frappe.get_list(
+		"Loan Vehicle",
+		filters={"applicant_type": applicant_type, "applicant": applicant or "", "status": "Proposed"},
+		pluck="name",
+	)
+	return frappe.get_list(
+		"Loan Security",
+		fields=["name", "loan_security_name"],
+		# Frappe's own link search hides disabled records; keep that
+		filters=[["name", "like", f"%{txt}%"], ["disabled", "!=", 1]],
+		or_filters=[["vehicle", "is", "not set"], ["vehicle", "in", vehicles or [""]]],
+		order_by="name",
+		limit_start=start,
+		limit_page_length=page_len,
+		as_list=True,
+	)
+
+
 def get_fixed_security_values(loan_securities):
 	# One query for any number of securities: a loan against shares has many and no vehicle
 	if not loan_securities:
@@ -241,7 +300,7 @@ def validate_loan_application(doc):
 	validate_vehicle_count(len(vehicle_rows), context)
 
 	for row in vehicle_rows:
-		apply_vehicle_rule(row, get_proposed_vehicle(row), context)
+		apply_vehicle_rule(row, get_proposed_vehicle(row, doc), context)
 
 
 def validate_loan_application_approval(doc):
@@ -279,7 +338,7 @@ def validate_assignment_vehicles(doc):
 	validate_vehicle_count(len(pledged_vehicles | {row.vehicle for row in vehicle_rows}), context)
 
 	for row in vehicle_rows:
-		vehicle = get_proposed_vehicle(row)
+		vehicle = get_proposed_vehicle(row, doc)
 		rule = apply_vehicle_rule(row, vehicle, context)
 		validate_vehicle_for_approval(row, vehicle, rule, context)
 
@@ -395,8 +454,18 @@ def validate_vehicle_count(count, context):
 		)
 
 
-def get_proposed_vehicle(row):
+def get_proposed_vehicle(row, doc):
 	vehicle = frappe.get_doc("Loan Vehicle", row.vehicle)
+	if (vehicle.applicant_type, vehicle.applicant) != (doc.applicant_type, doc.applicant):
+		frappe.throw(
+			_("Row {0}: Vehicle {1} belongs to {2}, not to the applicant {3}").format(
+				row.idx,
+				frappe.bold(vehicle.name),
+				frappe.bold(vehicle.applicant),
+				frappe.bold(doc.applicant or doc.get("applicant_name") or ""),
+			)
+		)
+
 	if vehicle.status in ("Financed", "Repossessed"):
 		frappe.throw(
 			_("Row {0}: Vehicle {1} is already financed under Loan {2}").format(
@@ -613,6 +682,59 @@ def validate_dealer_payee(doc, vehicle_rows):
 		)
 
 
+def get_open_delivery_order(loan, dealer, disbursement_date):
+	return frappe.db.get_value(
+		"Vehicle Delivery Order",
+		{
+			"loan": loan,
+			"dealer": dealer,
+			"docstatus": 1,
+			"posting_date": ("<=", disbursement_date),
+			"valid_till": (">=", disbursement_date),
+		},
+		"name",
+		order_by="posting_date desc, creation desc",
+	)
+
+
+def get_paid_against_order(delivery_order, exclude=None):
+	filters = {"delivery_order": delivery_order, "docstatus": 1}
+	if exclude:
+		filters["name"] = ("!=", exclude)
+	return sum(flt(amount) for amount in frappe.get_all("Loan Disbursement", filters=filters, pluck="disbursed_amount"))
+
+
+@frappe.whitelist()
+def get_dealer_payout(
+	loan: str, payee: str | None = None, disbursement_date: str | None = None, delivery_order: str | None = None
+):
+	# What the disbursement form needs to pay a dealer: the same defaults the server applies on save
+	frappe.has_permission("Loan", "read", doc=loan, throw=True)
+	vehicles = frappe.get_all(
+		"Loan Vehicle", filters={"name": ("in", get_loan_vehicles(loan) or [""])}, fields=["dealer"]
+	)
+	dealers = sorted({vehicle.dealer for vehicle in vehicles if vehicle.dealer})
+	sold_by_one_dealer = len(dealers) == 1 and all(vehicle.dealer for vehicle in vehicles)
+	payee = payee or (dealers[0] if sold_by_one_dealer else None)
+
+	if payee and not delivery_order:
+		delivery_order = get_open_delivery_order(loan, payee, getdate(disbursement_date))
+
+	remaining = None
+	if delivery_order:
+		frappe.has_permission("Vehicle Delivery Order", "read", doc=delivery_order, throw=True)
+		promised = flt(frappe.db.get_value("Vehicle Delivery Order", delivery_order, "total_finance_amount"))
+		remaining = max(flt(promised - get_paid_against_order(delivery_order), 2), 0)
+
+	return {
+		"dealers": dealers,
+		"sold_by_one_dealer": sold_by_one_dealer,
+		"payee": payee,
+		"delivery_order": delivery_order,
+		"remaining": remaining,
+	}
+
+
 def validate_delivery_order(doc):
 	if doc.payee_type != "Dealer":
 		doc.delivery_order = None
@@ -620,18 +742,7 @@ def validate_delivery_order(doc):
 
 	disbursement_date = getdate(doc.disbursement_date)
 	if not doc.delivery_order:
-		doc.delivery_order = frappe.db.get_value(
-			"Vehicle Delivery Order",
-			{
-				"loan": doc.against_loan,
-				"dealer": doc.payee,
-				"docstatus": 1,
-				"posting_date": ("<=", disbursement_date),
-				"valid_till": (">=", disbursement_date),
-			},
-			"name",
-			order_by="posting_date desc, creation desc",
-		)
+		doc.delivery_order = get_open_delivery_order(doc.against_loan, doc.payee, disbursement_date)
 	if not doc.delivery_order:
 		frappe.throw(
 			_("Issue a Vehicle Delivery Order to {0} on Loan {1} before paying the dealer").format(
@@ -676,14 +787,7 @@ def validate_delivery_order(doc):
 			)
 		)
 
-	paid = sum(
-		flt(amount)
-		for amount in frappe.get_all(
-			"Loan Disbursement",
-			filters={"delivery_order": doc.delivery_order, "docstatus": 1, "name": ("!=", doc.name)},
-			pluck="disbursed_amount",
-		)
-	)
+	paid = get_paid_against_order(doc.delivery_order, exclude=doc.name)
 	if flt(paid + flt(doc.disbursed_amount), 2) > flt(order.total_finance_amount, 2):
 		frappe.throw(
 			_(
