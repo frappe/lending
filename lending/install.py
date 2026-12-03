@@ -476,11 +476,13 @@ def add_vehicle_finance_defaults():
 
 def add_sourcing_channels():
 	# A connector is paid like a DSA, so it uses the DSA channel. A dealer is already recorded on
-	# the Loan Vehicle, so the Dealer channel names no partner.
+	# the Loan Vehicle, so the Dealer channel names no partner. The borrower portal files its leads
+	# under Portal, and decisioning reads that channel to keep an unverified PAN to its own lead.
 	channels = (
 		("Direct", 0),
 		("DSA", 1),
 		("Dealer", 0),
+		("Portal", 0),
 	)
 	for channel_name, sourced_by_partner in channels:
 		if not frappe.db.exists("Sourcing Channel", channel_name):

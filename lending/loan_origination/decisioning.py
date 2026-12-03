@@ -7,7 +7,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, now_datetime
 
-from lending.loan_origination.doctype.loan_lead.loan_lead import PORTAL_LEAD_SOURCE
+from lending.loan_origination.doctype.loan_lead.loan_lead import PORTAL_SOURCING_CHANNEL
 
 APPROVE = "Approve"
 REFER = "Refer"
@@ -536,7 +536,7 @@ def _originating_lead(loan_application):
 	return frappe.db.get_value(
 		LOAN_LEAD,
 		lead_name,
-		["name", "pan", "lead_source", "income", "age", "employment_type"],
+		["name", "pan", "sourcing_channel", "income", "age", "employment_type"],
 		as_dict=True,
 	)
 
@@ -599,7 +599,7 @@ def latest_bureau_report_for_lead(lead):
 	filters = {"pan": lead.pan}
 
 	# A portal applicant's PAN is unverified, so it only reaches reports pulled for this lead.
-	if lead.get("lead_source") == PORTAL_LEAD_SOURCE:
+	if lead.get("sourcing_channel") == PORTAL_SOURCING_CHANNEL:
 		filters["loan_lead"] = lead.name
 
 	return _latest_report(filters)

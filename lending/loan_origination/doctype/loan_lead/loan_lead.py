@@ -14,7 +14,7 @@ from lending.loan_origination.doctype.sourcing_channel.sourcing_channel import (
 
 TELEPHONY_APP = "telephony"
 REJECTED_WORKFLOW_STATE = "Rejected"
-PORTAL_LEAD_SOURCE = "Portal"
+PORTAL_SOURCING_CHANNEL = "Portal"
 PAN_COUNTRY = "India"
 PAN_IDENTITY_FIELDS = ("pan",)
 CONTACT_IDENTITY_FIELDS = ("email", "mobile_number")
