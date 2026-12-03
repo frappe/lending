@@ -3,11 +3,12 @@
 
 
 import traceback
+from collections import defaultdict
 from datetime import date, datetime
 
 import frappe
 from frappe import _
-from frappe.query_builder import DocType
+from frappe.query_builder import Case, DocType
 from frappe.query_builder import functions as fn
 from frappe.query_builder.functions import Coalesce, Max, Round, Sum
 from frappe.utils import add_days, cint, flt, get_datetime, getdate, random_string
@@ -1603,29 +1604,50 @@ class LoanRepayment(LoanController):
 			query.run()
 
 	def update_demands(self, cancel=0):
-		loan_demand = frappe.qb.DocType("Loan Demand")
+		from lending.loan_management.doctype.loan_demand.loan_demand import get_batches
+
+		if self.repayment_type in ("Interest Waiver", "Penalty Waiver", "Charges Waiver"):
+			paid_amount_field = "waived_amount"
+		else:
+			paid_amount_field = "paid_amount"
+
+		paid_amount_by_demand = defaultdict(float)
+		partner_share_by_demand = defaultdict(float)
 		for payment in self.repayment_details:
-			paid_amount = payment.paid_amount
+			if not payment.loan_demand:
+				continue
+
+			paid_amount = flt(payment.paid_amount)
 			partner_share = flt(payment.partner_share)
-
 			if cancel:
-				paid_amount = -1 * flt(payment.paid_amount)
-				partner_share = -1 * flt(payment.partner_share)
+				paid_amount = -1 * paid_amount
+				partner_share = -1 * partner_share
 
-			if self.repayment_type in ("Interest Waiver", "Penalty Waiver", "Charges Waiver"):
-				paid_amount_field = "waived_amount"
-			else:
-				paid_amount_field = "paid_amount"
+			paid_amount_by_demand[payment.loan_demand] += paid_amount
+			partner_share_by_demand[payment.loan_demand] += partner_share
+
+		# a waiver can touch thousands of demands, so update them in batches instead of one query per row
+		loan_demand = frappe.qb.DocType("Loan Demand")
+		for demand_batch in get_batches(list(paid_amount_by_demand), 500):
+			paid_amount_case = Case()
+			partner_share_case = Case()
+			for demand_name in demand_batch:
+				paid_amount_case = paid_amount_case.when(
+					loan_demand.name == demand_name, flt(paid_amount_by_demand[demand_name], 9)
+				)
+				partner_share_case = partner_share_case.when(
+					loan_demand.name == demand_name, flt(partner_share_by_demand[demand_name], 9)
+				)
 
 			frappe.qb.update(loan_demand).set(
-				loan_demand[paid_amount_field], loan_demand[paid_amount_field] + paid_amount
+				loan_demand[paid_amount_field], loan_demand[paid_amount_field] + paid_amount_case
 			).set(
-				loan_demand.outstanding_amount, loan_demand.outstanding_amount - paid_amount
+				loan_demand.outstanding_amount, loan_demand.outstanding_amount - paid_amount_case
 			).set(
 				loan_demand.partner_share_allocated,
-				loan_demand.partner_share_allocated + partner_share,
+				loan_demand.partner_share_allocated + partner_share_case,
 			).where(
-				loan_demand.name == payment.loan_demand
+				loan_demand.name.isin(demand_batch)
 			).run()
 
 	def update_limits(self, query, loan, cancel=0):
@@ -2105,17 +2127,20 @@ class LoanRepayment(LoanController):
 				self.get_overall_partner_share(amount_to_adjust + sum(flt(d.paid_amount) for d in emi_rows))
 			) - sum(flt(d.partner_share) for d in emi_rows)
 
+		# an offset order can reach the same demand twice, so keep what this entry already paid per demand
+		paid_amount_by_demand = defaultdict(float)
+		for row in self.get("repayment_details"):
+			paid_amount_by_demand[row.loan_demand] += flt(row.paid_amount)
+
 		for demand in demands:
 			paid_amount = 0
 			partner_share_paid = 0
 
 			if demand.demand_type == demand_type:
 				if not demand_subtype or demand.demand_subtype == demand_subtype:
-					# an offset order can reach the same demand twice, so leave out what this entry already paid
-					already_paid = sum(
-						flt(d.paid_amount) for d in self.get("repayment_details") if d.loan_demand == demand.name
+					outstanding_amount = flt(
+						flt(demand.outstanding_amount) - paid_amount_by_demand[demand.name], precision
 					)
-					outstanding_amount = flt(flt(demand.outstanding_amount) - already_paid, precision)
 					if outstanding_amount <= 0:
 						continue
 
@@ -2140,6 +2165,7 @@ class LoanRepayment(LoanController):
 							partner_share -= partner_share_paid
 
 					if flt(paid_amount, precision) > 0:
+						paid_amount_by_demand[demand.name] += paid_amount
 						self.append(
 							"repayment_details",
 							{

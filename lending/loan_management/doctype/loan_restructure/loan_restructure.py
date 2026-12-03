@@ -999,8 +999,9 @@ def create_loan_repayment(
 				"amount": waiver_amount
 			})
 
-	repayment.save()
-	repayment.submit()
+	# submit in one step, save() then submit() runs validate and writes the rows twice
+	repayment.docstatus = 1
+	repayment.insert()
 	return repayment
 
 
