@@ -594,6 +594,14 @@ class Loan(LoanController):
 				"Loan Product", self.loan_product, "rate_of_interest"
 			)
 
+		if (
+			self.docstatus == 0
+			and self.is_term_loan
+			and self.repayment_schedule_type != "Line of Credit"
+			and not self.repayment_frequency
+		):
+			self.repayment_frequency = "Monthly"
+
 	def check_sanctioned_amount_limit(self):
 		sanctioned_amount_limit = get_sanctioned_amount_limit(
 			self.applicant_type, self.applicant, self.company
@@ -1105,6 +1113,37 @@ def make_loan_disbursement(
 	frappe.has_permission("Loan Disbursement", "create", throw=True)
 	frappe.has_permission("Loan", "read", doc=loan, throw=True)
 
+	disbursement_entry = new_loan_disbursement(
+		loan,
+		disbursement_amount,
+		repayment_start_date=repayment_start_date,
+		repayment_frequency=repayment_frequency,
+		posting_date=posting_date,
+		disbursement_date=disbursement_date,
+		bank_account=bank_account,
+		is_term_loan=is_term_loan,
+	)
+
+	if submit:
+		disbursement_entry.submit()
+
+	if as_dict:
+		return disbursement_entry.as_dict()
+	else:
+		return disbursement_entry
+
+
+def new_loan_disbursement(
+	loan: str,
+	disbursement_amount: float | None = None,
+	repayment_start_date: str | date | datetime | None = None,
+	repayment_frequency: str | None = None,
+	posting_date: str | date | datetime | None = None,
+	disbursement_date: str | date | datetime | None = None,
+	bank_account: str | None = None,
+	is_term_loan: int | None = None,
+):
+	"""Checks no permissions; the caller must."""
 	loan_doc = frappe.get_doc("Loan", loan)
 	disbursement_entry = frappe.new_doc("Loan Disbursement")
 	disbursement_entry.against_loan = loan_doc.name
@@ -1134,13 +1173,7 @@ def make_loan_disbursement(
 			},
 		)
 
-	if submit:
-		disbursement_entry.submit()
-
-	if as_dict:
-		return disbursement_entry.as_dict()
-	else:
-		return disbursement_entry
+	return disbursement_entry
 
 
 @frappe.whitelist()
@@ -1550,6 +1583,23 @@ def repost_days_past_due_log(
 
 	demands = demand_query.run(as_dict=True)
 
+	if not demands:
+		# No EMI was ever raised, so nothing is overdue. Reset it the same way as the current-date path.
+		loan_details = frappe.db.get_value("Loan", loan, ["company", "applicant_type", "applicant"], as_dict=1)
+		update_loan_and_customer_status(
+			loan,
+			loan_details.company,
+			loan_details.applicant_type,
+			loan_details.applicant,
+			0,
+			0,
+			posting_date,
+			loan_disbursement=loan_disbursement,
+			dpd_threshold=get_dpd_threshold_map().get(loan_product, 0),
+		)
+		create_dpd_record(loan, loan_disbursement, posting_date, 0, process_loan_classification)
+		return
+
 	if demands:
 		repayment_schedule_type = frappe.db.get_value("Loan", loan, "repayment_schedule_type")
 
@@ -1681,14 +1731,6 @@ def update_loan_and_customer_status(
 	else:
 		is_written_off = 0
 
-	if loan_details.get("watch_period_end_date") and getdate(loan_details.get("watch_period_end_date")) >= getdate(posting_date):
-		classification_code = loan_details.get("classification_code")
-		classification_name = loan_details.get("classification_name")
-	else:
-		classification_code, classification_name = get_classification_code_and_name(
-			days_past_due, company, is_written_off=is_written_off
-		)
-
 	if loan_details.get("repayment_schedule_type") == "Line of Credit":
 		if loan_disbursement:
 			frappe.db.set_value(
@@ -1708,6 +1750,15 @@ def update_loan_and_customer_status(
 		).run()[0][0] or 0
 
 		days_past_due = max_dpd
+
+	# Classify on the loan's DPD, which for Line of Credit is the highest across disbursements.
+	if loan_details.get("watch_period_end_date") and getdate(loan_details.get("watch_period_end_date")) >= getdate(posting_date):
+		classification_code = loan_details.get("classification_code")
+		classification_name = loan_details.get("classification_name")
+	else:
+		classification_code, classification_name = get_classification_code_and_name(
+			days_past_due, company, is_written_off=is_written_off
+		)
 
 	if loan_details.get("status") == "Settled":
 		write_off_suspense_entries(loan, loan_details.get("loan_product"), posting_date, posting_date, company)
