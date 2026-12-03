@@ -16,6 +16,7 @@
   "sourcing_channel",
   "sourced_by_partner",
   "dsa",
+  "customer",
   "company_name",
   "income",
   "column_break_nnmy",
@@ -117,6 +118,14 @@
    "label": "Sourcing Partner",
    "mandatory_depends_on": "eval:doc.sourced_by_partner",
    "options": "Supplier"
+  },
+  {
+   "description": "Set when an existing borrower raises the lead, so the application reuses their record",
+   "fieldname": "customer",
+   "fieldtype": "Link",
+   "label": "Customer",
+   "options": "Customer",
+   "search_index": 1
   },
   {
    "depends_on": "eval:doc.applicant_type == \"Business\"",
