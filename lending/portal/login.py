@@ -27,8 +27,12 @@ class PortalLoginRedirect(RedirectPage):
 		super().__init__(path, 302)
 
 	def can_render(self):
-		redirect_to = frappe.local.request.args.get("redirect-to")
-		return self.path == "login" and clean(redirect_to).startswith(PORTAL_PREFIX)
+		# frappe.get_print resolves pages without an HTTP request
+		request = getattr(frappe.local, "request", None)
+		if self.path != "login" or not request:
+			return False
+
+		return clean(request.args.get("redirect-to")).startswith(PORTAL_PREFIX)
 
 	def render(self):
 		query = frappe.safe_decode(frappe.local.request.query_string)
