@@ -10,7 +10,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.query_builder import Criterion
-from frappe.utils import cint, flt, rounded
+from frappe.utils import cint, flt, fmt_money
 
 from lending.loan_management.doctype.loan.loan import (
 	get_sanctioned_amount_limit,
@@ -23,6 +23,7 @@ from lending.loan_management.doctype.loan_repayment_schedule.utils import get_fr
 from lending.loan_management.doctype.loan_security_price.loan_security_price import (
 	get_loan_security_price,
 )
+from lending.portal.accounts import customer_for_email, customer_owning_email, link_portal_user
 
 
 class LoanApplication(Document):
@@ -97,14 +98,20 @@ class LoanApplication(Document):
 	def before_save(self):
 		if self.applicant_type == "Customer":
 			if not self.applicant:
+				existing = customer_for_email(self.applicant_email_address)
+				if existing:
+					self.applicant = existing
+					if customer_owning_email(self.applicant_email_address) == existing:
+						link_portal_user(existing, self.applicant_email_address)
+					return
+
 				if not (self.applicant_name or "").strip():
 					frappe.throw(_("First Name is required to create a new Customer."))
 
 				customer = frappe.new_doc("Customer")
 				customer.customer_name = self.applicant_name
-				customer.type = "Company"
-				customer.mobile_number = self.applicant_phone_number
-				customer.email_address = self.applicant_email_address
+				customer.customer_type = "Company"
+				customer.mobile_no = self.applicant_phone_number
 				# need to save customer first to link back from contact and address
 				customer.save()
 
@@ -144,6 +151,8 @@ class LoanApplication(Document):
 				customer.save()
 
 				self.applicant = customer.name
+
+				link_portal_user(customer.name, self.applicant_email_address)
 
 	def validate_status_change(self):
 		# status is editable after submit, but not once a loan exists
@@ -282,19 +291,37 @@ class LoanApplication(Document):
 			self.total_payable_amount = self.loan_amount
 
 	def calculate_payable_amount(self):
-		balance_amount = self.loan_amount
-		self.total_payable_amount = 0
+		precision = cint(frappe.db.get_default("currency_precision")) or 2
+		periodic_rate = flt(self.rate_of_interest) / (get_frequency(self.repayment_frequency or "Monthly") * 100)
+		balance_amount = flt(self.loan_amount)
 		self.total_payable_interest = 0
 
 		while balance_amount > 0:
-			interest_amount = rounded(
-				balance_amount * flt(self.rate_of_interest) / (get_frequency(self.repayment_frequency or "Monthly") * 100)
+			interest_amount = flt(balance_amount * periodic_rate, precision)
+			next_balance_amount = flt(balance_amount + interest_amount - self.repayment_amount, precision)
+			if next_balance_amount >= balance_amount:
+				self.throw_repayment_amount_too_low(interest_amount)
+
+			balance_amount = next_balance_amount
+			self.total_payable_interest = flt(self.total_payable_interest + interest_amount, precision)
+
+		self.total_payable_amount = flt(self.loan_amount + self.total_payable_interest, precision)
+
+	def throw_repayment_amount_too_low(self, interest_amount):
+		currency = frappe.get_cached_value("Company", self.company, "default_currency")
+		if self.repayment_method == "Repay Over Number of Periods":
+			advice = _("Please reduce the Repayment Periods.")
+		else:
+			advice = _("Please increase the Repayment Amount.")
+
+		frappe.throw(
+			_("Repayment Amount {0} does not cover the interest of {1} for each period.").format(
+				fmt_money(self.repayment_amount, currency=currency),
+				fmt_money(interest_amount, currency=currency),
 			)
-			balance_amount = rounded(balance_amount + interest_amount - self.repayment_amount)
-
-			self.total_payable_interest += interest_amount
-
-		self.total_payable_amount = self.loan_amount + self.total_payable_interest
+			+ " "
+			+ advice
+		)
 
 	def set_loan_amount(self):
 		if self.is_secured_loan and not self.proposed_pledges:
@@ -351,7 +378,7 @@ def create_loan(source_name: str, target_doc: str | None = None, submit: int = 0
 		{
 			"Loan Application": {
 				"doctype": "Loan",
-				"validation": {"docstatus": ["=", 1]},
+				"validation": {"docstatus": ["=", 1], "status": ["=", "Approved"]},
 				"postprocess": update_accounts,
 			}
 		},
