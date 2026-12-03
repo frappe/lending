@@ -5,7 +5,7 @@ from contextlib import contextmanager
 
 import frappe
 from frappe import _
-from frappe.utils import flt, fmt_money, formatdate, getdate, nowdate
+from frappe.utils import flt, fmt_money, formatdate, get_email_address, getdate, nowdate
 from frappe.website.utils import get_portal_sidebar_items
 
 from lending.portal.brand import brand_style
@@ -786,13 +786,12 @@ def application_stage(application: dict, needs_borrower: bool, loan: dict | None
 
 def leads_for_login() -> list[dict]:
 	"""Joined on the session email, never a request value: a Loan Lead has no Customer yet."""
-	user = frappe.session.user
-	if user == "Guest":
+	if frappe.session.user == "Guest":
 		frappe.throw(_("Please log in to view your account."), frappe.PermissionError)
 
 	return frappe.get_all(
 		"Loan Lead",
-		filters={"email": user, "docstatus": ["<", 2]},
+		filters={"email": get_email_address(), "docstatus": ["<", 2]},
 		fields=[
 			"name",
 			"applicant_name",
