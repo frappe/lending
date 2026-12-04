@@ -3,7 +3,7 @@
 
 const ADAPTER_FIELDS = {
 	credit_bureau_adapter: "Credit Bureau",
-	pan_verification_adapter: "PAN Verification",
+	tax_id_verification_adapter: "Tax ID Verification",
 	kyc_adapter: "KYC",
 	bank_verification_adapter: "Bank Account Verification",
 	esign_adapter: "eSign",

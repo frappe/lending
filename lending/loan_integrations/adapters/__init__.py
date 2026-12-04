@@ -9,14 +9,13 @@ from frappe import _
 _REGISTRIES: dict[str | None, dict[str, type]] = {}
 _LOADED: set[str | None] = set()
 
-# Public sources that need no credentials, so they ship with lending
-_BUILTIN_ADAPTERS = ("lending.collateral.mutual_fund.amfi.AmfiNavAdapter",)
+_BUILTIN_ADAPTERS = ()
 
 # Stand-ins for demos and tests. Never offered on a production site, where a fake lien would be a real loss
 _SAMPLE_ADAPTERS = (
 	"lending.collateral.mutual_fund.sample.SampleRegistryAdapter",
 	"lending.collateral.mutual_fund.sample.SampleNavAdapter",
-	"lending.loan_integrations.sample_verification.SamplePanAdapter",
+	"lending.loan_integrations.sample_verification.SampleTaxIdAdapter",
 	"lending.loan_integrations.sample_verification.SampleKycAdapter",
 	"lending.loan_integrations.sample_verification.SampleBankVerificationAdapter",
 	"lending.loan_integrations.sample_verification.SampleESignAdapter",

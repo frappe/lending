@@ -201,7 +201,7 @@
            "componentProps": {
             "fontSize": "text-2xl",
             "tag": "h2",
-            "text": "Sign with Aadhaar"
+            "text": "Sign your letter"
            },
            "componentSlots": {}
           },
@@ -214,7 +214,7 @@
            "componentProps": {
             "fontSize": "text-p-sm",
             "tag": "p",
-            "text": "{{ esignConsent.data.customer_name }}, enter the OTP sent to your Aadhaar-linked mobile to sign your sanction letter."
+            "text": "{{ esignConsent.data.customer_name }}, enter the OTP sent to your mobile to sign your sanction letter."
            },
            "componentSlots": {}
           },
@@ -296,7 +296,7 @@
            "componentId": "esign_consent-0-container1-container2-container1-formcontrol1",
            "componentName": "FormControl",
            "componentProps": {
-            "label": "Aadhaar OTP",
+            "label": "OTP",
             "modelValue": {
              "$type": "variable",
              "name": "otp"
@@ -420,12 +420,12 @@
  "frappe_app": "lending",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-03 16:20:50.149868",
+ "modified": "2026-12-04 18:21:18.002995",
  "modified_by": "Administrator",
- "name": "sign_with_aadhaar",
+ "name": "sign_your_letter",
  "owner": "Administrator",
  "page_name": "page-b08a2bab",
- "page_title": "Sign with Aadhaar",
+ "page_title": "Sign your letter",
  "published": 1,
  "resources": [
   {

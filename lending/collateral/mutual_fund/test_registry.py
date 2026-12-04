@@ -1,14 +1,12 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and Contributors
 # See license.txt
 
-from unittest.mock import patch
-
 import frappe
 from frappe.utils import add_days, flt, getdate, nowdate
 
 from lending.collateral.mutual_fund import registry
-from lending.collateral.mutual_fund.amfi import AmfiNavAdapter
 from lending.collateral.mutual_fund.nav_job import get_nav_dates, update_navs
+from lending.collateral.mutual_fund.registry import NavAdapter
 from lending.collateral.mutual_fund.sample import (
 	OTP,
 	SampleNavAdapter,
@@ -16,10 +14,9 @@ from lending.collateral.mutual_fund.sample import (
 	last_weekday,
 )
 from lending.collateral.mutual_fund.test_mutual_fund import (
-	ELSS,
 	FLEXI_CAP,
+	LOCKED_IN,
 	MF_TYPE,
-	NAV_FILE,
 	fund_line,
 	make_pledge,
 	setup_test_data,
@@ -36,11 +33,26 @@ from lending.tests.test_utils import (
 )
 from lending.tests.utils import LendingTestSuite
 
+PUBLISHED = []
+
+
+class PublishedNavAdapter(NavAdapter):
+	key = "_Test Published NAV"
+
+	def fetch_navs(self, context):
+		return {"navs": list(PUBLISHED)}
+
+
+def publish(*rows):
+	PUBLISHED[:] = [{"scheme_code": code, "nav": nav, "nav_date": str(nav_date)} for code, nav, nav_date in rows]
+
+
 register(SampleRegistryAdapter)
 register(SampleNavAdapter)
+register(PublishedNavAdapter)
 
 APPLICANT = "_Test Loan Customer"
-PAN = "ABCPR1234K"
+TAX_ID = "ABCPR1234K"
 
 
 def use_registry(key=SampleRegistryAdapter.key):
@@ -150,14 +162,14 @@ class TestHoldings(LendingTestSuite):
 		_, self.lsa = make_requested_pledge(qty=7)
 
 	def fetch(self, otp=OTP):
-		request_id = registry.send_holdings_otp(self.lsa.name, PAN, "9999999999")["request_id"]
-		return registry.fetch_holdings(self.lsa.name, PAN, request_id, otp)
+		request_id = registry.send_holdings_otp(self.lsa.name, TAX_ID, "9999999999")["request_id"]
+		return registry.fetch_holdings(self.lsa.name, TAX_ID, request_id, otp)
 
 	def test_holdings_are_tied_to_their_securities(self):
 		holdings = {holding["scheme_name"]: holding for holding in self.fetch()}
 
 		self.assertEqual(holdings[FLEXI_CAP]["loan_security"], FLEXI_CAP)
-		self.assertEqual(len(holdings[ELSS]["lots"]), 2)
+		self.assertEqual(len(holdings[LOCKED_IN]["lots"]), 2)
 		unlisted = [holding for holding in holdings.values() if not holding["loan_security"]]
 		self.assertEqual(len(unlisted), 1)
 
@@ -227,7 +239,7 @@ class TestReleaseAndSale(LendingTestSuite):
 
 		registry.request_redemption(sale.name)
 		sale.reload()
-		# The sample redeems at 98% of the ₹90 NAV, less 1% exit load and STT
+		# The sample redeems at 98% of the 90 NAV, less 1% exit load and taxes
 		self.assertEqual(flt(sale.items[0].sale_price), 88.2)
 		self.assertEqual(flt(sale.gross_proceeds), 8820)
 		self.assertEqual(flt(sale.deductions), flt(88.2 + 0.09, 2))
@@ -243,7 +255,7 @@ class TestNavJob(LendingTestSuite):
 		# A price entered by hand on the NAV date blocks the update (3.4), so the old prices start earlier
 		frappe.db.set_value(
 			"Loan Security Price",
-			{"loan_security": ("in", [FLEXI_CAP, ELSS])},
+			{"loan_security": ("in", [FLEXI_CAP, LOCKED_IN])},
 			"valid_from",
 			add_days(nowdate(), -3),
 		)
@@ -265,55 +277,40 @@ class TestNavJob(LendingTestSuite):
 		update_navs()
 		self.assertFalse(frappe.db.exists("Loan Security Price Update", {"loan_security_type": MF_TYPE}))
 
-	def test_amfi_prices_from_the_published_file(self):
-		use_nav(AmfiNavAdapter.key)
+	def test_published_navs_price_the_pledged_schemes(self):
+		use_nav(PublishedNavAdapter.key)
 		nav_date = last_weekday(getdate())
-		published = "\r\n".join(
-			[
-				NAV_FILE.splitlines()[0],
-				"PPFAS Mutual Fund",
-				f"122639;INF879O01027;-;Parag Parikh Flexi Cap Fund;Direct Plan;Growth;90.8844;{nav_date:%d-%b-%Y}",
-				# Not a scheme of this site, and dated a day later
-				f"151835;-;INF0QA701029;Bajaj Finserv Liquid Fund;Direct Plan;Daily - IDCW;1034.6939;{add_days(nav_date, 1):%d-%b-%Y}",
-			]
-		)
-		with patch("lending.collateral.mutual_fund.amfi.get_request_session") as session:
-			session.return_value.get.return_value.content = published.encode()
-			update_navs()
+		# The second is not a scheme of this site, and dated a day later
+		publish(("122639", 90.8844, nav_date), ("151835", 1034.6939, add_days(nav_date, 1)))
+		update_navs()
 
 		update = frappe.get_doc(
 			"Loan Security Price Update",
 			{"loan_security_type": MF_TYPE, "price_date": nav_date, "docstatus": 1},
 		)
 		self.assertEqual([(row.loan_security, flt(row.price)) for row in update.items], [(FLEXI_CAP, 90.8844)])
-		output = frappe.db.get_value(
-			"Integration Request", {"integration_request_service": AmfiNavAdapter.key}, "output", order_by="creation desc"
-		)
-		self.assertNotIn("151835", output)
 
 	def test_nav_dates_are_per_scheme(self):
-		# The liquid fund's weekend NAV of 18 October does not date the equity schemes
-		self.assertEqual(get_nav_dates(NAV_FILE, {"122639", "119544"}), [getdate("2026-10-16")])
-		self.assertEqual(
-			get_nav_dates(NAV_FILE, {"122639", "151835"}), [getdate("2026-10-16"), getdate("2026-10-18")]
+		publish(
+			("122639", 90.8844, "2026-10-16"),
+			("119544", 66.15, "2026-10-16"),
+			("151835", 1034.6939, "2026-10-18"),
+			("100001", 0, "2026-10-16"),
 		)
-		self.assertEqual(get_nav_dates(NAV_FILE, {"100001"}), [])
+		# The liquid fund's weekend NAV of 18 October does not date the equity schemes
+		self.assertEqual(get_nav_dates(PUBLISHED, {"122639", "119544"}), [getdate("2026-10-16")])
+		self.assertEqual(
+			get_nav_dates(PUBLISHED, {"122639", "151835"}), [getdate("2026-10-16"), getdate("2026-10-18")]
+		)
+		self.assertEqual(get_nav_dates(PUBLISHED, {"100001"}), [])
 
 	def test_a_weekend_nav_does_not_cost_the_other_funds_their_price(self):
-		# ELSS stands in for a liquid fund of the same type that publishes a day later
-		make_pledge([fund_line(ELSS, purchase_date=add_days(nowdate(), -1095))])
-		use_nav(AmfiNavAdapter.key)
+		# LOCKED_IN stands in for a liquid fund of the same type that publishes a day later
+		make_pledge([fund_line(LOCKED_IN, purchase_date=add_days(nowdate(), -1095))])
+		use_nav(PublishedNavAdapter.key)
 		nav_date = last_weekday(getdate())
-		published = "\r\n".join(
-			[
-				NAV_FILE.splitlines()[0],
-				f"122639;INF879O01027;-;Parag Parikh Flexi Cap Fund;Direct Plan;Growth;90.8844;{nav_date:%d-%b-%Y}",
-				f"119544;INF209K01UN8;-;Aditya Birla Sun Life ELSS Tax Saver Fund;Direct Plan;GROWTH;66.15;{add_days(nav_date, 1):%d-%b-%Y}",
-			]
-		)
-		with patch("lending.collateral.mutual_fund.amfi.get_request_session") as session:
-			session.return_value.get.return_value.content = published.encode()
-			update_navs()
+		publish(("122639", 90.8844, nav_date), ("119544", 66.15, add_days(nav_date, 1)))
+		update_navs()
 
 		priced = {
 			update.price_date: [
@@ -328,23 +325,15 @@ class TestNavJob(LendingTestSuite):
 		}
 		self.assertEqual(
 			priced,
-			{nav_date: [(FLEXI_CAP, 90.8844)], getdate(add_days(nav_date, 1)): [(ELSS, 66.15)]},
+			{nav_date: [(FLEXI_CAP, 90.8844)], getdate(add_days(nav_date, 1)): [(LOCKED_IN, 66.15)]},
 		)
 
 	def test_an_unpledged_fund_does_not_date_the_update(self):
-		# ELSS is of the same type but not pledged, so its later NAV must not move the price date
-		use_nav(AmfiNavAdapter.key)
+		# LOCKED_IN is of the same type but not pledged, so its later NAV must not move the price date
+		use_nav(PublishedNavAdapter.key)
 		nav_date = last_weekday(getdate())
-		published = "\r\n".join(
-			[
-				NAV_FILE.splitlines()[0],
-				f"122639;INF879O01027;-;Parag Parikh Flexi Cap Fund;Direct Plan;Growth;90.8844;{nav_date:%d-%b-%Y}",
-				f"119544;INF209K01UN8;-;Aditya Birla Sun Life ELSS Tax Saver Fund;Direct Plan;GROWTH;66.15;{add_days(nav_date, 1):%d-%b-%Y}",
-			]
-		)
-		with patch("lending.collateral.mutual_fund.amfi.get_request_session") as session:
-			session.return_value.get.return_value.content = published.encode()
-			update_navs()
+		publish(("122639", 90.8844, nav_date), ("119544", 66.15, add_days(nav_date, 1)))
+		update_navs()
 
 		self.assertEqual(
 			frappe.get_all(

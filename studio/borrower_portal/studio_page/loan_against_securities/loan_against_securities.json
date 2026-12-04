@@ -869,7 +869,7 @@
              "componentProps": {
               "fontSize": "text-lg",
               "tag": "h2",
-              "text": "Verify your PAN"
+              "text": "Verify your {{ securedLoan.data?.labels?.tax_id || \"Tax ID\" }}"
              },
              "componentSlots": {}
             },
@@ -882,7 +882,7 @@
              "componentProps": {
               "fontSize": "text-p-sm",
               "tag": "p",
-              "text": "Enter the PAN in your own name. We check it against the Income Tax records."
+              "text": "Enter the {{ securedLoan.data?.labels?.tax_id || \"Tax ID\" }} in your own name. We check it against {{ securedLoan.data?.labels?.tax_id_source || \"the tax records\" }}."
              },
              "componentSlots": {}
             }
@@ -933,7 +933,7 @@
                "componentProps": {
                 "fontSize": "text-base",
                 "tag": "p",
-                "text": "PAN {{ securedLoan.data.pan.pan }} is verified, in the name of {{ securedLoan.data.pan.name }}."
+                "text": "{{ securedLoan.data?.labels?.tax_id || \"Tax ID\" }} {{ securedLoan.data.tax_id.tax_id }} is verified, in the name of {{ securedLoan.data.tax_id.name }}."
                },
                "componentSlots": {}
               }
@@ -943,7 +943,7 @@
              "componentProps": {},
              "componentSlots": {},
              "originalElement": "div",
-             "visibilityCondition": "{{ securedLoan.data?.pan?.verified }}"
+             "visibilityCondition": "{{ securedLoan.data?.tax_id?.verified }}"
             },
             {
              "baseStyles": {
@@ -964,12 +964,12 @@
                  "componentId": "secured_loan-0-container1-container1-container2-container2-container2-container1-formcontrol1",
                  "componentName": "FormControl",
                  "componentProps": {
-                  "label": "PAN",
+                  "label": "{{ securedLoan.data?.labels?.tax_id || \"Tax ID\" }}",
                   "modelValue": {
                    "$type": "variable",
-                   "name": "pan"
+                   "name": "taxId"
                   },
-                  "placeholder": "ABCDE1234F",
+                  "placeholder": "{{ securedLoan.data?.labels?.tax_id_placeholder || \"\" }}",
                   "size": "md",
                   "type": "text",
                   "variant": "subtle"
@@ -1009,14 +1009,14 @@
                   "click": {
                    "action": "Run Script",
                    "event": "click",
-                   "script": "verifyPan()"
+                   "script": "verifyTaxId()"
                   }
                  },
                  "componentId": "secured_loan-0-container1-container1-container2-container2-container2-container2-button1",
                  "componentName": "Button",
                  "componentProps": {
-                  "disabled": "{{ !(pan.length === 10) }}",
-                  "label": "Verify PAN",
+                  "disabled": "{{ !(taxId.length > 0) }}",
+                  "label": "Verify",
                   "loading": "{{ busy }}",
                   "size": "md",
                   "variant": "solid"
@@ -1036,7 +1036,7 @@
              "componentProps": {},
              "componentSlots": {},
              "originalElement": "div",
-             "visibilityCondition": "{{ !securedLoan.data?.pan?.verified }}"
+             "visibilityCondition": "{{ !securedLoan.data?.tax_id?.verified }}"
             }
            ],
            "componentId": "secured_loan-0-container1-container1-container2-container2",
@@ -1051,7 +1051,7 @@
          "componentProps": {},
          "componentSlots": {},
          "originalElement": "div",
-         "visibilityCondition": "{{ shown === 'pan' }}"
+         "visibilityCondition": "{{ shown === 'tax_id' }}"
         },
         {
          "baseStyles": {
@@ -1096,7 +1096,7 @@
              "componentProps": {
               "fontSize": "text-p-sm",
               "tag": "p",
-              "text": "Choose what to borrow against. We fetch your mutual funds from CAMS and KFintech with an OTP, so you need not upload a statement."
+              "text": "Choose what to borrow against. We fetch your mutual funds from their registrars with an OTP, so you need not upload a statement."
              },
              "componentSlots": {}
             }
@@ -2541,7 +2541,7 @@
              "componentProps": {
               "fontSize": "text-p-sm",
               "tag": "p",
-              "text": "Share your Aadhaar and PAN from DigiLocker. It takes about a minute, and you need not upload any documents."
+              "text": "Share {{ securedLoan.data?.labels?.kyc_documents || \"your identity documents\" }} through {{ securedLoan.data?.labels?.kyc_provider || \"our KYC partner\" }}. It takes about a minute, and you need not upload any documents."
              },
              "componentSlots": {}
             }
@@ -2647,7 +2647,7 @@
                  "componentProps": {
                   "fontSize": "text-base",
                   "tag": "p",
-                  "text": "DigiLocker"
+                  "text": "{{ securedLoan.data?.labels?.kyc_provider || \"our KYC partner\" }}"
                  },
                  "componentSlots": {}
                 },
@@ -2660,7 +2660,7 @@
                  "componentProps": {
                   "fontSize": "text-p-sm",
                   "tag": "p",
-                  "text": "You will sign in to DigiLocker and allow us to read the two documents."
+                  "text": "You will sign in with {{ securedLoan.data?.labels?.kyc_provider || \"our KYC partner\" }} and allow us to read {{ securedLoan.data?.labels?.kyc_documents || \"your identity documents\" }}."
                  },
                  "componentSlots": {}
                 }
@@ -2726,7 +2726,7 @@
                "componentId": "secured_loan-0-container1-container1-container5-container2-container3-button2",
                "componentName": "Button",
                "componentProps": {
-                "label": "Verify with DigiLocker",
+                "label": "Start KYC",
                 "loading": "{{ busy }}",
                 "size": "md",
                 "variant": "solid"
@@ -3618,7 +3618,7 @@
                  "componentProps": {
                   "fontSize": "text-p-sm",
                   "tag": "p",
-                  "text": "{{ 'Account ' + securedLoan.data.bank.account + ' \u00b7 IFSC ' + securedLoan.data.bank.ifsc }}"
+                  "text": "{{ 'Account ' + securedLoan.data.bank.account + ' \u00b7 ' + (securedLoan.data.labels?.branch_code || 'Branch Code') + ' ' + securedLoan.data.bank.branch_code }}"
                  },
                  "componentSlots": {}
                 }
@@ -3679,12 +3679,12 @@
                  "componentId": "secured_loan-0-container1-container1-container7-container2-container2-container1-formcontrol2",
                  "componentName": "FormControl",
                  "componentProps": {
-                  "label": "IFSC",
+                  "label": "{{ securedLoan.data?.labels?.branch_code || \"Branch Code\" }}",
                   "modelValue": {
                    "$type": "variable",
-                   "name": "ifsc"
+                   "name": "branchCode"
                   },
-                  "placeholder": "HDFC0001234",
+                  "placeholder": "{{ securedLoan.data?.labels?.branch_code_placeholder || \"\" }}",
                   "size": "md",
                   "type": "text",
                   "variant": "subtle"
@@ -3768,7 +3768,7 @@
                  "componentProps": {
                   "fontSize": "text-p-sm",
                   "tag": "p",
-                  "text": "We send \u20b91 to this account to confirm it is yours. Your loan amount is paid into it."
+                  "text": "We send a small amount to this account to confirm it is yours. Your loan amount is paid into it."
                  },
                  "componentSlots": {}
                 }
@@ -3808,7 +3808,7 @@
                  "componentId": "secured_loan-0-container1-container1-container7-container2-container2-container3-button1",
                  "componentName": "Button",
                  "componentProps": {
-                  "disabled": "{{ !(accountNumber.length >= 9 && accountNumber === confirmAccount && ifsc.length === 11) }}",
+                  "disabled": "{{ !(accountNumber.length > 0 && accountNumber === confirmAccount && branchCode.length > 0) }}",
                   "label": "Verify bank account",
                   "loading": "{{ busy }}",
                   "size": "md",
@@ -3889,7 +3889,7 @@
              "componentProps": {
               "fontSize": "text-p-sm",
               "tag": "p",
-              "text": "It sets out the loan's terms and the units pledged. You sign it with Aadhaar on our eSign partner's page, using an OTP sent to your Aadhaar-linked mobile."
+              "text": "It sets out the loan's terms and the units pledged. You sign it on our eSign partner's page."
              },
              "componentSlots": {}
             }
@@ -4108,7 +4108,7 @@
                "componentId": "secured_loan-0-container1-container1-container8-container2-container3-button2",
                "componentName": "Button",
                "componentProps": {
-                "label": "Sign with Aadhaar",
+                "label": "Sign the letter",
                 "loading": "{{ busy }}",
                 "size": "md",
                 "variant": "solid"
@@ -4946,7 +4946,7 @@
  "frappe_app": "lending",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-03 16:20:50.054384",
+ "modified": "2026-12-04 18:21:18.002995",
  "modified_by": "Administrator",
  "name": "loan_against_securities",
  "owner": "Administrator",

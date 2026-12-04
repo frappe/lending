@@ -192,7 +192,7 @@ SANCTION_HTML = (
 	repaid.
 </div>
 <p style="margin-top: 18px">
-	Signed electronically by {{ holder_name }} with an Aadhaar OTP. Bank account for payment:
+	Signed electronically by {{ holder_name }}. Bank account for payment:
 	{{ bank_account }}.
 </p>
 """

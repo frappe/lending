@@ -18,16 +18,16 @@ STATEMENT_OF_ACCOUNT = "Statement of Account"
 
 
 class RegistryAdapter(BaseAdapter):
-	"""Holdings and liens on mutual fund folios, such as MFCentral for CAMS and KFintech folios."""
+	"""Holdings and liens on mutual fund folios, kept by the fund's registrar."""
 
 	provider_type = REGISTRY
 
 	def send_otp(self, context: dict) -> dict:
-		"""Ask the investor for consent to read their folios. Returns `request_id`."""
+		"""`tax_id` and `mobile`: ask the investor for consent to read their folios. Returns `request_id`."""
 		raise NotImplementedError
 
 	def fetch_holdings(self, context: dict) -> dict:
-		"""Returns `holdings`: amfi_scheme_code, scheme_name, folio_number, units, free_units,
+		"""Returns `holdings`: scheme_code, scheme_name, folio_number, units, free_units,
 		holding_mode, holding_type and `lots` of purchase_date and units."""
 		raise NotImplementedError
 
@@ -45,17 +45,17 @@ class RegistryAdapter(BaseAdapter):
 
 	def invoke_lien(self, context: dict) -> dict:
 		"""Redeem the pledged `items`. Returns `redemption_reference` and `items`:
-		loan_security, units, nav, exit_load and stt."""
+		loan_security, units, nav, exit_load and taxes."""
 		raise NotImplementedError
 
 
 class NavAdapter(BaseAdapter):
-	"""The daily NAV of every scheme, in the format of AMFI's NAVAll.txt."""
+	"""The daily NAV of the site's schemes."""
 
 	provider_type = NAV
 
-	def fetch_nav_file(self, context: dict) -> dict:
-		"""Returns `content`, the text of the file."""
+	def fetch_navs(self, context: dict) -> dict:
+		"""Returns `navs`: rows of scheme_code, nav and nav_date, each scheme at its latest date."""
 		raise NotImplementedError
 
 
@@ -132,26 +132,30 @@ def get_applicant_contact(doc):
 	customer = frappe.db.get_value(
 		"Customer", doc.applicant, ["tax_id", "mobile_no", "customer_name"], as_dict=True
 	) or {}
-	return {"pan": customer.get("tax_id"), "mobile": customer.get("mobile_no"), "name": customer.get("customer_name")}
+	return {
+		"tax_id": customer.get("tax_id"),
+		"mobile": customer.get("mobile_no"),
+		"name": customer.get("customer_name"),
+	}
 
 
 # Holdings
 
 
 @frappe.whitelist(methods=["POST"])
-def send_holdings_otp(loan_security_assignment: str, pan: str, mobile: str):
+def send_holdings_otp(loan_security_assignment: str, tax_id: str, mobile: str):
 	doc = get_doc_for("Loan Security Assignment", loan_security_assignment)
-	output = call(REGISTRY_FIELD, "send_otp", {"pan": pan.strip().upper(), "mobile": mobile}, doc)
+	output = call(REGISTRY_FIELD, "send_otp", {"tax_id": tax_id.strip().upper(), "mobile": mobile}, doc)
 	return output and {"request_id": output.get("request_id")}
 
 
 @frappe.whitelist(methods=["POST"])
-def fetch_holdings(loan_security_assignment: str, pan: str, request_id: str, otp: str):
+def fetch_holdings(loan_security_assignment: str, tax_id: str, request_id: str, otp: str):
 	doc = get_doc_for("Loan Security Assignment", loan_security_assignment)
 	output = call(
 		REGISTRY_FIELD,
 		"fetch_holdings",
-		{"pan": pan.strip().upper(), "request_id": request_id, "otp": otp},
+		{"tax_id": tax_id.strip().upper(), "request_id": request_id, "otp": otp},
 		doc,
 	)
 	if output is None:
@@ -160,17 +164,17 @@ def fetch_holdings(loan_security_assignment: str, pan: str, request_id: str, otp
 
 
 def match_holdings(holdings):
-	codes = [str(holding.get("amfi_scheme_code")) for holding in holdings]
+	codes = [str(holding.get("scheme_code")) for holding in holdings]
 	securities = {
-		row.amfi_scheme_code: row
+		row.scheme_code: row
 		for row in frappe.get_all(
 			"Loan Security",
-			filters={"amfi_scheme_code": ("in", codes), "disabled": 0, "is_mutual_fund": 1},
-			fields=["name", "amfi_scheme_code", "lock_in_days"],
+			filters={"scheme_code": ("in", codes), "disabled": 0, "is_mutual_fund": 1},
+			fields=["name", "scheme_code", "lock_in_days"],
 		)
 	}
 	for holding in holdings:
-		security = securities.get(str(holding.get("amfi_scheme_code")))
+		security = securities.get(str(holding.get("scheme_code")))
 		holding["loan_security"] = security.name if security else None
 		holding["lock_in_days"] = security.lock_in_days if security else 0
 	return holdings
@@ -298,7 +302,7 @@ def get_lien_lines(doc):
 		{
 			"row": row.name,
 			"idx": row.idx,
-			"amfi_scheme_code": frappe.db.get_value("Loan Security", row.loan_security, "amfi_scheme_code"),
+			"scheme_code": frappe.db.get_value("Loan Security", row.loan_security, "scheme_code"),
 			"folio_number": row.folio_number,
 			"units": row.qty,
 		}
@@ -341,7 +345,7 @@ def revoke_lien(loan_security_release: str):
 		"lines": [
 			{
 				"row": row.name,
-				"amfi_scheme_code": row.amfi_scheme_code,
+				"scheme_code": row.scheme_code,
 				"units": row.qty,
 				"lien_references": get_lien_references(doc.loan, row.loan_security),
 			}
@@ -377,14 +381,14 @@ def get_mutual_fund_rows(rows):
 		frappe.get_all(
 			"Loan Security",
 			filters={"name": ("in", [row.loan_security for row in rows]), "is_mutual_fund": 1},
-			fields=["name", "amfi_scheme_code"],
+			fields=["name", "scheme_code"],
 			as_list=1,
 		)
 	)
 	result = []
 	for row in rows:
 		if row.loan_security in codes:
-			row.amfi_scheme_code = codes[row.loan_security]
+			row.scheme_code = codes[row.loan_security]
 			result.append(row)
 	return result
 
@@ -433,7 +437,7 @@ def request_redemption(loan_security_sale: str):
 		"items": [
 			{
 				"loan_security": row.loan_security,
-				"amfi_scheme_code": row.amfi_scheme_code,
+				"scheme_code": row.scheme_code,
 				"units": row.qty,
 				"lien_references": get_lien_references(doc.loan, row.loan_security),
 			}
@@ -452,7 +456,7 @@ def request_redemption(loan_security_sale: str):
 			continue
 		row.sold_qty = flt(item["units"])
 		row.sale_price = flt(item["nav"])
-		deductions += flt(item.get("exit_load")) + flt(item.get("stt"))
+		deductions += flt(item.get("exit_load")) + flt(item.get("taxes"))
 
 	doc.deductions = flt(doc.deductions) + deductions
 	doc.redemption_reference = output.get("redemption_reference")

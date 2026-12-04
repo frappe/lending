@@ -135,7 +135,7 @@ function ask_for_consent(frm, customer) {
 	const dialog = new frappe.ui.Dialog({
 		title: __("Fetch Mutual Fund Holdings"),
 		fields: [
-			{ fieldname: "pan", fieldtype: "Data", label: __("PAN"), reqd: 1, default: customer.tax_id },
+			{ fieldname: "tax_id", fieldtype: "Data", label: __("Tax ID"), reqd: 1, default: customer.tax_id },
 			{ fieldname: "mobile", fieldtype: "Data", label: __("Mobile"), reqd: 1, default: customer.mobile_no },
 			{
 				fieldname: "otp",
@@ -151,7 +151,7 @@ function ask_for_consent(frm, customer) {
 				frappe
 					.call({
 						method: `${MF_REGISTRY}.send_holdings_otp`,
-						args: { loan_security_assignment: frm.doc.name, pan: values.pan, mobile: values.mobile },
+						args: { loan_security_assignment: frm.doc.name, tax_id: values.tax_id, mobile: values.mobile },
 						freeze: true,
 					})
 					.then(({ message }) => {
@@ -159,7 +159,7 @@ function ask_for_consent(frm, customer) {
 						request_id = message.request_id;
 						dialog.set_df_property("otp", "hidden", 0);
 						dialog.set_df_property("otp", "reqd", 1);
-						dialog.set_df_property("pan", "read_only", 1);
+						dialog.set_df_property("tax_id", "read_only", 1);
 						dialog.set_df_property("mobile", "read_only", 1);
 						dialog.set_primary_action(__("Fetch Holdings"), dialog.primary_action);
 					});
@@ -170,7 +170,7 @@ function ask_for_consent(frm, customer) {
 					method: `${MF_REGISTRY}.fetch_holdings`,
 					args: {
 						loan_security_assignment: frm.doc.name,
-						pan: values.pan,
+						tax_id: values.tax_id,
 						request_id,
 						otp: values.otp,
 					},

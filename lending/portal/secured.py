@@ -50,7 +50,7 @@ ROUTE = "/borrower-portal/secured-loan"
 
 # No registration step: the borrower signed up or logged in before reaching the journey.
 STEPS = (
-	("pan", "Verify PAN"),
+	("tax_id", "Verify ID"),
 	("eligibility", "Check eligibility"),
 	("vault", "Choose funds"),
 	("kyc", "KYC"),
@@ -71,7 +71,6 @@ COLLATERALS = (
 )
 
 AUTOMATIC = "Automatic"
-PAN_LENGTH = 10
 LETTER_URL = "/api/method/lending.portal.secured.download_sanction_letter"
 
 
@@ -165,7 +164,8 @@ def get_secured_loan() -> dict:
 			"breadcrumbs": [{"label": _("Loan against securities"), "route": ""}],
 			"customer_name": frappe.db.get_value("Customer", customer, "customer_name"),
 			"mobile": mask(customer_mobile(customer)),
-			"pan": pan_payload(kyc),
+			"tax_id": tax_id_payload(kyc),
+			"labels": verification.portal_labels(),
 			"collaterals": collateral_options(),
 			"holdings": holdings,
 			"totals": holding_totals(holdings),
@@ -177,7 +177,8 @@ def get_secured_loan() -> dict:
 			"esign": esign_payload(application),
 			"loan": loan_payload(application),
 			"approval": frappe.db.get_single_value("Lending Settings", "portal_loan_approval") or AUTOMATIC,
-			"currency": frappe.defaults.get_global_default("currency") or "INR",
+			"currency": frappe.defaults.get_global_default("currency") or "",
+			"number_locale": number_locale(),
 		}
 	)
 	payload["steps"] = step_rows(payload)
@@ -189,7 +190,7 @@ def get_secured_loan() -> dict:
 def step_rows(payload: dict) -> list[dict]:
 	application = payload["application"]
 	done = {
-		"pan": payload["pan"]["verified"],
+		"tax_id": payload["tax_id"]["verified"],
 		"eligibility": bool(payload["holdings"]),
 		"vault": bool(application.get("name")),
 		"kyc": payload["kyc"]["verified"],
@@ -220,17 +221,39 @@ def borrower_email() -> str:
 	return frappe.db.get_value("User", frappe.session.user, "email") or ""
 
 
-def pan_payload(kyc) -> dict:
+def tax_id_payload(kyc) -> dict:
 	return {
-		"verified": bool(kyc.pan_verified_on),
-		"pan": masked_pan(kyc.pan),
-		"name": kyc.name_on_pan or "",
-		"verified_on": long_date(kyc.pan_verified_on),
+		"verified": bool(kyc.tax_id_verified_on),
+		"tax_id": masked_tax_id(kyc.tax_id),
+		"name": kyc.name_on_record or "",
+		"verified_on": long_date(kyc.tax_id_verified_on),
 	}
 
 
-def masked_pan(pan: str | None) -> str:
-	return f"{pan[:2]}{'•' * 5}{pan[-3:]}" if pan else ""
+def masked_tax_id(tax_id: str | None) -> str:
+	if not tax_id:
+		return ""
+
+	shown = min(2, len(tax_id) // 3)
+	return f"{tax_id[:shown]}{'•' * (len(tax_id) - 2 * shown)}{tax_id[len(tax_id) - shown :]}"
+
+
+# Frappe's number formats, as the browser's locales group them, so typed amounts match the server's
+NUMBER_LOCALES = {
+	"#,###.##": "en-US",
+	"#,##,###.##": "en-IN",
+	"#.###,##": "de-DE",
+	"# ###,##": "fr-FR",
+	"# ###.##": "en-ZA",
+	"#'###.##": "de-CH",
+	"#,###.###": "en-US",
+	"#.###": "de-DE",
+	"#,###": "en-US",
+}
+
+
+def number_locale() -> str:
+	return NUMBER_LOCALES.get(frappe.db.get_default("number_format") or "#,###.##", "en-US")
 
 
 def collateral_options() -> list[dict]:
@@ -344,46 +367,58 @@ def holding_totals(holdings: list[dict]) -> dict:
 	return {"value": money(value), "eligible": money(eligible), "eligible_amount": eligible}
 
 
-# Step 1: Verify PAN
+# Step 1: Verify the tax ID
+
+
+def id_label() -> str:
+	return verification.portal_labels()["tax_id"]
 
 
 @frappe.whitelist(methods=["POST"])
 @rate_limit(limit=10, seconds=60 * 60)
-def verify_pan() -> dict:
+def verify_tax_id() -> dict:
 	customer = borrower()
-	pan = clean(frappe.form_dict.get("pan")).upper()
-	if len(pan) != PAN_LENGTH:
-		frappe.throw(_("A PAN has 10 characters, like ABCDE1234F."), frappe.ValidationError)
+	tax_id = clean(frappe.form_dict.get("tax_id")).upper()
+	if not tax_id:
+		frappe.throw(_("Please enter your {0}.").format(id_label()), frappe.ValidationError)
 
 	kyc = kyc_record(customer, create=True)
-	if kyc.pan_verified_on and kyc.pan != pan:
-		frappe.throw(_("Your PAN is already verified. Please contact us to change it."), frappe.ValidationError)
+	if kyc.tax_id_verified_on and kyc.tax_id != tax_id:
+		frappe.throw(
+			_("Your {0} is already verified. Please contact us to change it.").format(id_label()),
+			frappe.ValidationError,
+		)
 
-	# The registry and the bureau read the PAN from the Customer, so the two must agree.
-	name, tax_id = frappe.db.get_value("Customer", customer, ["customer_name", "tax_id"])
-	if tax_id and tax_id.upper() != pan:
-		frappe.throw(_("This PAN does not match our records. Please contact us."), frappe.ValidationError)
+	# The registry and the bureau read the tax ID from the Customer, so the two must agree.
+	name, on_record = frappe.db.get_value("Customer", customer, ["customer_name", "tax_id"])
+	if on_record and on_record.upper() != tax_id:
+		frappe.throw(
+			_("This {0} does not match our records. Please contact us.").format(id_label()),
+			frappe.ValidationError,
+		)
 
 	try:
-		output = verification.call(verification.PAN, "verify_pan", {"pan": pan, "name": name}, kyc)
+		output = verification.call(
+			verification.TAX_ID, "verify_tax_id", {"tax_id": tax_id, "name": name}, kyc
+		)
 	except Refused as e:
 		return refused(e)
 
 	if not output.get("verified"):
-		return {"ok": False, "message": _("This PAN could not be verified.")}
+		return {"ok": False, "message": _("This {0} could not be verified.").format(id_label())}
 
 	kyc.update(
 		{
-			"pan": pan,
-			"name_on_pan": output.get("name_on_pan"),
-			"pan_reference": output.get("reference"),
-			"pan_verified_on": now_datetime(),
+			"tax_id": tax_id,
+			"name_on_record": output.get("name_on_record"),
+			"tax_id_reference": output.get("reference"),
+			"tax_id_verified_on": now_datetime(),
 		}
 	)
 	kyc.save(ignore_permissions=True)
 
-	if not tax_id:
-		frappe.db.set_value("Customer", customer, "tax_id", pan)
+	if not on_record:
+		frappe.db.set_value("Customer", customer, "tax_id", tax_id)
 
 	return {"ok": True}
 
@@ -393,8 +428,8 @@ def verify_pan() -> dict:
 
 def verified_kyc(customer: str):
 	kyc = kyc_record(customer)
-	if not kyc.pan_verified_on:
-		frappe.throw(_("Please verify your PAN first."), frappe.ValidationError)
+	if not kyc.tax_id_verified_on:
+		frappe.throw(_("Please verify your {0} first.").format(id_label()), frappe.ValidationError)
 
 	return kyc
 
@@ -409,7 +444,7 @@ def send_holdings_otp() -> dict:
 
 	try:
 		output = registry.call(
-			registry.REGISTRY_FIELD, "send_otp", {"pan": kyc.pan, "mobile": mobile}, kyc, refuse=True
+			registry.REGISTRY_FIELD, "send_otp", {"tax_id": kyc.tax_id, "mobile": mobile}, kyc, refuse=True
 		)
 	except Refused as e:
 		return refused(e)
@@ -430,7 +465,7 @@ def fetch_holdings() -> dict:
 	read_collateral()
 	kyc = verified_kyc(customer)
 	context = {
-		"pan": kyc.pan,
+		"tax_id": kyc.tax_id,
 		"request_id": clean(frappe.form_dict.get("request_id")),
 		"otp": clean(frappe.form_dict.get("otp")),
 	}
@@ -678,7 +713,7 @@ def start_kyc() -> dict:
 		"name": frappe.db.get_value("Customer", customer, "customer_name"),
 		"mobile": customer_mobile(customer),
 		"email": borrower_email(),
-		"pan": kyc.pan,
+		"tax_id": kyc.tax_id,
 		"return_url": f"{ROUTE}?step=kyc",
 	}
 
@@ -708,16 +743,24 @@ def complete_kyc() -> dict:
 		return refused(e)
 
 	status = output.get("status")
+	labels = verification.portal_labels()
 	if status == "Pending":
-		return {"ok": False, "message": _("Your KYC is not finished yet. Please complete it on DigiLocker.")}
+		return {
+			"ok": False,
+			"message": _("Your KYC is not finished yet. Please complete it with {0}.").format(
+				labels["kyc_provider"]
+			),
+		}
 
-	# Without this, a borrower could verify one person's PAN and finish KYC as another.
-	if status == "Verified" and (output.get("pan") or "").upper() != kyc.pan:
+	# Without this, a borrower could verify one person's tax ID and finish KYC as another.
+	if status == "Verified" and (output.get("tax_id") or "").upper() != kyc.tax_id:
 		kyc.update({"kyc_status": "Rejected", "kyc_request_id": None})
 		kyc.save(ignore_permissions=True)
 		return {
 			"ok": False,
-			"message": _("The PAN in your DigiLocker does not match the PAN you verified. Please contact us."),
+			"message": _("The {0} in your KYC does not match the {0} you verified. Please contact us.").format(
+				labels["tax_id"]
+			),
 		}
 
 	kyc.kyc_status = status
@@ -747,7 +790,7 @@ def get_kyc_consent() -> dict:
 	return {
 		**brand_payload(),
 		"customer_name": frappe.db.get_value("Customer", customer, "customer_name"),
-		"documents": [_("Aadhaar card"), _("PAN card")],
+		"documents": [_("Proof of identity"), _("Proof of address")],
 	}
 
 
@@ -874,14 +917,14 @@ def save_bank_account() -> dict:
 		frappe.throw(_("Please pledge your units first."), frappe.ValidationError)
 
 	account_number = "".join(character for character in clean(frappe.form_dict.get("account_number")) if character.isdigit())
-	ifsc = clean(frappe.form_dict.get("ifsc")).upper()
+	branch_code = clean(frappe.form_dict.get("branch_code")).upper()
 	name = frappe.db.get_value("Customer", customer, "customer_name")
 
 	try:
 		output = verification.call(
 			verification.BANK,
 			"verify",
-			{"account_number": account_number, "ifsc": ifsc, "name": name},
+			{"account_number": account_number, "branch_code": branch_code, "name": name},
 			application,
 		)
 	except Refused as e:
@@ -891,7 +934,7 @@ def save_bank_account() -> dict:
 		return {"ok": False, "message": _("We could not verify this account.")}
 
 	with as_administrator():
-		account = bank_account(customer, name, account_number, ifsc, output.get("bank_name"))
+		account = bank_account(customer, name, account_number, branch_code, output.get("bank_name"))
 	# A letter already sent names the old account, so it must be sent again.
 	application.db_set({"bank_account": account, "sanction_letter": None, "esign_reference": None})
 
@@ -905,7 +948,7 @@ def assert_not_signed(application):
 		)
 
 
-def bank_account(customer: str, holder: str, account_number: str, ifsc: str, bank_name: str) -> str:
+def bank_account(customer: str, holder: str, account_number: str, branch_code: str, bank_name: str) -> str:
 	existing = frappe.db.get_value(
 		"Bank Account",
 		{"party_type": "Customer", "party": customer, "bank_account_no": account_number},
@@ -926,7 +969,7 @@ def bank_account(customer: str, holder: str, account_number: str, ifsc: str, ban
 			"party_type": "Customer",
 			"party": customer,
 			"bank_account_no": account_number,
-			"branch_code": ifsc,
+			"branch_code": branch_code,
 			"is_default": 1,
 		}
 	).insert()
@@ -944,7 +987,7 @@ def bank_payload(application: str | None) -> dict:
 	return {
 		"account": f"{'•' * 6}{(record.bank_account_no or '')[-4:]}",
 		"bank": record.bank,
-		"ifsc": record.branch_code or "",
+		"branch_code": record.branch_code or "",
 	}
 
 

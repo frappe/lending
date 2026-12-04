@@ -7,7 +7,7 @@ export default function setup(context: any) {
 	const showAlerts = ref(false)
 	const alertsTab = ref("attention")
 	const sidebarCollapsed = ref<boolean | null>(null)
-	const pan = ref("")
+	const taxId = ref("")
 	const collateral = ref("Mutual Funds")
 	const holdingsRequest = ref("")
 	const holdingsOtp = ref("")
@@ -20,7 +20,7 @@ export default function setup(context: any) {
 	const pledgeSent = ref(false)
 	const accountNumber = ref("")
 	const confirmAccount = ref("")
-	const ifsc = ref("")
+	const branchCode = ref("")
 	const withdrawAmount = ref("")
 
 	const open = (url?: string) => {
@@ -61,14 +61,17 @@ export default function setup(context: any) {
 	const stepTotal = computed(() => (page.value.steps || []).length)
 	const stepName = computed(() => page.value.steps?.[stepAt.value]?.label || "")
 
-	// As the server's fmt_money writes it ("₹ 1,85,408.60"), since both appear side by side.
+	// Grouped as the server's fmt_money groups it, from the site's number format, since both appear side by side.
 	const money = (amount: number) =>
-		new Intl.NumberFormat("en-IN", { style: "currency", currency: page.value.currency || "INR", minimumFractionDigits: 2 })
+		new Intl.NumberFormat(page.value.number_locale || undefined, {
+			...(page.value.currency ? { style: "currency", currency: page.value.currency } : {}),
+			minimumFractionDigits: 2,
+		})
 			.formatToParts(amount || 0)
 			.map((part) => (part.type === "currency" ? part.value + " " : part.value))
 			.join("")
 
-	const verifyPan = () => run("verify_pan", { pan: pan.value }, advance)
+	const verifyTaxId = () => run("verify_tax_id", { tax_id: taxId.value }, advance)
 
 	const sendHoldingsOtp = () =>
 		run("send_holdings_otp", { collateral: collateral.value }, (result) => { holdingsRequest.value = result.request_id })
@@ -100,7 +103,7 @@ export default function setup(context: any) {
 		units.value = { ...units.value, [holding.holding]: String(holding.pledgeable_units) }
 	}
 	const setUnits = (holding: string, value: any) => { units.value = { ...units.value, [holding]: String(value ?? "") } }
-	// The fields are text, so "1,00,000" must read as a number, as the server's flt reads it.
+	// The fields are text, so "100,000" must read as a number, as the server's flt reads it.
 	const amount = (value: any) => Number(String(value ?? "").replace(/,/g, "")) || 0
 	const unitsOf = (row: any) => amount(units.value[row.holding])
 	const unitsValid = (row: any) => unitsOf(row) > 0 && unitsOf(row) <= row.pledgeable_units
@@ -140,7 +143,7 @@ export default function setup(context: any) {
 	const sendPledgeOtp = () => run("send_pledge_otp", {}, () => { pledgeSent.value = true })
 	const confirmPledge = () => run("confirm_pledge", { otp: pledgeOtp.value }, () => { pledgeSent.value = false; advance() })
 
-	const saveBank = () => run("save_bank_account", { account_number: accountNumber.value, ifsc: ifsc.value }, advance)
+	const saveBank = () => run("save_bank_account", { account_number: accountNumber.value, branch_code: branchCode.value }, advance)
 
 	const startEsign = () => run("start_esign", {}, (result) => { window.location.href = result.redirect_url })
 	const completeEsign = () => run("complete_esign", {}, advance)
@@ -154,5 +157,5 @@ export default function setup(context: any) {
 	watch(() => page.value.loan?.available, (available) => { if (available) withdrawAmount.value = String(Math.floor(available)) }, { immediate: true })
 	const withdraw = () => run("withdraw", { amount: withdrawAmount.value }, advance)
 
-	return { tone, open, logout, showAlerts, alertsTab, sidebarCollapsed, ...search, ...menus, pan, collateral, holdingsRequest, holdingsOtp, notApproved, chosen, units, loanAmount, tenure, pledgeOtp, pledgeSent, accountNumber, confirmAccount, ifsc, withdrawAmount, busy, shown, viewStep, stepAt, stepTotal, stepName, money, amount, verifyPan, sendHoldingsOtp, fetchHoldings, refetch, toggle, setUnits, unitsValid, lends, sent, chosenEligible, limit, useLimit, canApply, startApplication, startKyc, completeKyc, sendPledgeOtp, confirmPledge, saveBank, startEsign, completeEsign, withdraw }
+	return { tone, open, logout, showAlerts, alertsTab, sidebarCollapsed, ...search, ...menus, taxId, collateral, holdingsRequest, holdingsOtp, notApproved, chosen, units, loanAmount, tenure, pledgeOtp, pledgeSent, accountNumber, confirmAccount, branchCode, withdrawAmount, busy, shown, viewStep, stepAt, stepTotal, stepName, money, amount, verifyTaxId, sendHoldingsOtp, fetchHoldings, refetch, toggle, setUnits, unitsValid, lends, sent, chosenEligible, limit, useLimit, canApply, startApplication, startKyc, completeKyc, sendPledgeOtp, confirmPledge, saveBank, startEsign, completeEsign, withdraw }
 }

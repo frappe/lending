@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
-"""Stand-ins for MFCentral and the AMFI download, registered only in developer mode.
+"""Stand-ins for a fund registry and a NAV source, registered only in developer mode.
 
 They answer from the site's own mutual fund securities, so every demo site has holdings that match.
 """
@@ -18,10 +18,10 @@ from lending.loan_management.doctype.loan_security_price.loan_security_price imp
 )
 
 OTP = "123456"
-UNLISTED_SCHEME = {"amfi_scheme_code": "199999", "scheme_name": "Sample Small Cap Fund - Direct Plan - Growth"}
+UNLISTED_SCHEME = {"scheme_code": "199999", "scheme_name": "Sample Small Cap Fund - Direct Plan - Growth"}
 REDEMPTION_DISCOUNT = 0.98
 EXIT_LOAD = 0.01
-STT = 0.00001
+TAXES = 0.00001
 
 
 def digest(*parts):
@@ -40,8 +40,8 @@ def check_otp(context):
 def get_mutual_fund_securities():
 	return frappe.get_all(
 		"Loan Security",
-		filters={"is_mutual_fund": 1, "disabled": 0, "amfi_scheme_code": ("is", "set")},
-		fields=["name", "loan_security_name", "amfi_scheme_code", "lock_in_days"],
+		filters={"is_mutual_fund": 1, "disabled": 0, "scheme_code": ("is", "set")},
+		fields=["name", "loan_security_name", "scheme_code", "lock_in_days"],
 		order_by="name",
 	)
 
@@ -50,13 +50,13 @@ class SampleRegistryAdapter(RegistryAdapter):
 	key = "Sample Mutual Fund Registry"
 
 	def send_otp(self, context):
-		return {"request_id": reference("CAS", context.get("pan"))}
+		return {"request_id": reference("HOLD", context.get("tax_id"))}
 
 	def fetch_holdings(self, context):
 		check_otp(context)
-		pan = context.get("pan") or ""
-		folio = f"{digest(pan) % 10**8:08d}/{digest(pan, 'check') % 100:02d}"
-		holdings = [self.get_holding(security, pan, folio) for security in get_mutual_fund_securities()]
+		tax_id = context.get("tax_id") or ""
+		folio = f"{digest(tax_id) % 10**8:08d}/{digest(tax_id, 'check') % 100:02d}"
+		holdings = [self.get_holding(security, tax_id, folio) for security in get_mutual_fund_securities()]
 		holdings.append(
 			{
 				**UNLISTED_SCHEME,
@@ -70,8 +70,8 @@ class SampleRegistryAdapter(RegistryAdapter):
 		)
 		return {"holdings": holdings}
 
-	def get_holding(self, security, pan, folio):
-		units = flt(500 + digest(pan, security.amfi_scheme_code) % 4500)
+	def get_holding(self, security, tax_id, folio):
+		units = flt(500 + digest(tax_id, security.scheme_code) % 4500)
 		if security.lock_in_days:
 			# One lot is past its lock-in and one is still inside it
 			free_lot = round(units * 0.6)
@@ -83,7 +83,7 @@ class SampleRegistryAdapter(RegistryAdapter):
 			lots = [{"purchase_date": str(add_years(nowdate(), -2)), "units": units}]
 
 		return {
-			"amfi_scheme_code": security.amfi_scheme_code,
+			"scheme_code": security.scheme_code,
 			"scheme_name": security.loan_security_name or security.name,
 			"folio_number": folio,
 			"units": units,
@@ -94,7 +94,7 @@ class SampleRegistryAdapter(RegistryAdapter):
 		}
 
 	def mark_lien(self, context):
-		return {"request_id": reference("LIENREQ", context.get("pan"))}
+		return {"request_id": reference("LIENREQ", context.get("tax_id"))}
 
 	def confirm_lien(self, context):
 		check_otp(context)
@@ -108,7 +108,7 @@ class SampleRegistryAdapter(RegistryAdapter):
 	def revoke_lien(self, context):
 		return {
 			"releases": [
-				{"row": line["row"], "release_reference": reference("REVOKE", line["amfi_scheme_code"])}
+				{"row": line["row"], "release_reference": reference("REVOKE", line["scheme_code"])}
 				for line in context.get("lines") or []
 			]
 		}
@@ -124,7 +124,7 @@ class SampleRegistryAdapter(RegistryAdapter):
 					"units": flt(item["units"]),
 					"nav": nav,
 					"exit_load": flt(value * EXIT_LOAD, 2),
-					"stt": flt(value * STT, 2),
+					"taxes": flt(value * TAXES, 2),
 				}
 			)
 		return {"redemption_reference": reference("RED", context.get("loan")), "items": items}
@@ -133,29 +133,19 @@ class SampleRegistryAdapter(RegistryAdapter):
 class SampleNavAdapter(NavAdapter):
 	key = "Sample Mutual Fund NAV"
 
-	def fetch_nav_file(self, context):
+	def fetch_navs(self, context):
 		nav_date = last_weekday(getdate(context.get("date") or nowdate()))
-		lines = [
-			"Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date",
-			" ",
-			"Open Ended Schemes(Sample)",
-			" ",
-		]
-		for security in frappe.get_all(
-			"Loan Security",
-			filters={"is_mutual_fund": 1, "disabled": 0, "amfi_scheme_code": ("is", "set")},
-			fields=["name", "loan_security_name", "amfi_scheme_code"],
-		):
+		navs = []
+		for security in get_mutual_fund_securities():
 			price = flt(get_loan_security_price(security.name))
 			if not price:
 				continue
 			# Up to 1% up or down a day, the same answer for the same day
-			drift = (digest(security.amfi_scheme_code, nav_date) % 201 - 100) / 10000
-			nav = flt(price * (1 + drift), 4)
-			lines.append(
-				f"{security.amfi_scheme_code};-;-;{security.loan_security_name or security.name};Direct Plan;Growth;{nav};{nav_date.strftime('%d-%b-%Y')}"
+			drift = (digest(security.scheme_code, nav_date) % 201 - 100) / 10000
+			navs.append(
+				{"scheme_code": security.scheme_code, "nav": flt(price * (1 + drift), 4), "nav_date": str(nav_date)}
 			)
-		return {"content": "\r\n".join(lines)}
+		return {"navs": navs}
 
 
 def last_weekday(date):

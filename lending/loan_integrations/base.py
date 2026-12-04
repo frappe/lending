@@ -15,7 +15,7 @@ class IntegrationError(Exception):
 
 
 class Refused(Exception):
-	"""The provider said no: a wrong OTP, a PAN that does not exist. Not a ValidationError, so a
+	"""The provider said no: a wrong OTP, a tax ID that does not exist. Not a ValidationError, so a
 	portal endpoint can answer the borrower without rolling back the logged attempt."""
 
 

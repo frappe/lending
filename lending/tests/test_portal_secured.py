@@ -7,8 +7,8 @@ import frappe
 
 from lending.collateral.mutual_fund.sample import OTP, SampleRegistryAdapter
 from lending.collateral.mutual_fund.test_mutual_fund import (
-	ELSS,
 	FLEXI_CAP,
+	LOCKED_IN,
 	make_holding,
 	setup_test_data,
 )
@@ -18,7 +18,7 @@ from lending.loan_integrations.sample_verification import (
 	SampleBankVerificationAdapter,
 	SampleESignAdapter,
 	SampleKycAdapter,
-	SamplePanAdapter,
+	SampleTaxIdAdapter,
 )
 from lending.portal import secured
 from lending.portal.apply import VERIFICATION_PREFIX
@@ -27,7 +27,7 @@ from lending.tests.utils import LendingTestSuite
 
 for adapter in (
 	SampleRegistryAdapter,
-	SamplePanAdapter,
+	SampleTaxIdAdapter,
 	SampleKycAdapter,
 	SampleBankVerificationAdapter,
 	SampleESignAdapter,
@@ -38,7 +38,7 @@ USER = "_test-secured-borrower@example.com"
 CUSTOMER = "_Test Secured Borrower"
 OTHER_CUSTOMER = "_Test Loan Customer"
 PRODUCT = "Stock Loan"
-PAN = "BXRPR4821K"
+TAX_ID = "BXRPR4821K"
 MOBILE = "+919845012345"
 
 
@@ -68,7 +68,7 @@ def use_sample_providers(approval="Automatic"):
 	frappe.db.set_single_value(
 		"Loan Origination Settings",
 		{
-			"pan_verification_adapter": SamplePanAdapter.key,
+			"tax_id_verification_adapter": SampleTaxIdAdapter.key,
 			"kyc_adapter": SampleKycAdapter.key,
 			"bank_verification_adapter": SampleBankVerificationAdapter.key,
 			"esign_adapter": SampleESignAdapter.key,
@@ -100,8 +100,8 @@ class SecuredJourneyTestSuite(LendingTestSuite):
 		frappe.set_user("Administrator")
 		super().tearDown()
 
-	def verify_pan(self):
-		self.assertTrue(post("verify_pan", pan=PAN)["ok"])
+	def verify_tax_id(self):
+		self.assertTrue(post("verify_tax_id", tax_id=TAX_ID)["ok"])
 
 	def fetch_holdings(self):
 		sent = post("send_holdings_otp", collateral="Mutual Funds")
@@ -126,7 +126,7 @@ class SecuredJourneyTestSuite(LendingTestSuite):
 		self.assertTrue(post("confirm_pledge", otp=OTP)["ok"])
 
 	def add_bank_account(self, account_number="50100234567812"):
-		self.assertTrue(post("save_bank_account", account_number=account_number, ifsc="HDFC0001234")["ok"])
+		self.assertTrue(post("save_bank_account", account_number=account_number, branch_code="SMPL0001")["ok"])
 
 	def start_esign(self):
 		with patch("lending.portal.secured.get_pdf", return_value=a_pdf()):
@@ -140,7 +140,7 @@ class SecuredJourneyTestSuite(LendingTestSuite):
 		return post("complete_esign")
 
 	def walk_to_signing(self):
-		self.verify_pan()
+		self.verify_tax_id()
 		self.fetch_holdings()
 		self.start_application()
 		self.complete_kyc()
@@ -223,7 +223,7 @@ class TestWithdrawal(SecuredJourneyTestSuite):
 class TestUnitsToPledge(SecuredJourneyTestSuite):
 	def setUp(self):
 		super().setUp()
-		self.verify_pan()
+		self.verify_tax_id()
 		self.fetch_holdings()
 
 	def apply_for(self, units, security=FLEXI_CAP):
@@ -249,35 +249,35 @@ class TestUnitsToPledge(SecuredJourneyTestSuite):
 			post("start_application", collateral="Mutual Funds", lines=lines, loan_amount=100, tenure=12)
 
 	def test_units_come_from_the_oldest_unlocked_lots(self):
-		elss = self.holding(ELSS)
-		self.apply_for(elss["pledgeable_units"], security=ELSS)
+		locked = self.holding(LOCKED_IN)
+		self.apply_for(locked["pledgeable_units"], security=LOCKED_IN)
 
 		application = frappe.get_doc("Loan Application", page()["application"]["name"])
-		self.assertEqual(sum(row.qty for row in application.proposed_pledges), elss["pledgeable_units"])
+		self.assertEqual(sum(row.qty for row in application.proposed_pledges), locked["pledgeable_units"])
 		self.assertTrue(all(row.purchase_date for row in application.proposed_pledges))
 
 
 class TestTheStepsAreChecked(SecuredJourneyTestSuite):
-	def test_holdings_need_a_verified_pan(self):
+	def test_holdings_need_a_verified_tax_id(self):
 		with self.assertRaises(frappe.ValidationError):
 			post("send_holdings_otp", collateral="Mutual Funds")
 
 	def test_a_pledge_needs_kyc(self):
-		self.verify_pan()
+		self.verify_tax_id()
 		self.fetch_holdings()
 		self.start_application()
 
 		with self.assertRaises(frappe.ValidationError):
 			post("send_pledge_otp")
 
-	def test_a_kyc_for_another_pan_is_refused(self):
-		self.verify_pan()
+	def test_a_kyc_for_another_tax_id_is_refused(self):
+		self.verify_tax_id()
 		self.fetch_holdings()
 		self.start_application()
 		request = post("start_kyc")["redirect_url"].split("request=")[1]
 		post("give_kyc_consent")
 		key = f"{CONSENT_KEY}:{request}"
-		frappe.cache.set_value(key, {**frappe.cache.get_value(key), "pan": "AAAAA1111A"})
+		frappe.cache.set_value(key, {**frappe.cache.get_value(key), "tax_id": "AAAAA1111A"})
 
 		self.assertFalse(post("complete_kyc")["ok"])
 		self.assertEqual(frappe.db.get_value("Borrower KYC", CUSTOMER, "kyc_status"), "Rejected")
@@ -285,7 +285,7 @@ class TestTheStepsAreChecked(SecuredJourneyTestSuite):
 			post("send_pledge_otp")
 
 	def test_a_wrong_otp_is_answered_not_raised(self):
-		self.verify_pan()
+		self.verify_tax_id()
 		sent = post("send_holdings_otp", collateral="Mutual Funds")
 
 		answer = post("fetch_holdings", collateral="Mutual Funds", request_id=sent["request_id"], otp="000000")
@@ -294,17 +294,17 @@ class TestTheStepsAreChecked(SecuredJourneyTestSuite):
 		self.assertFalse(page()["holdings"])
 
 	def test_a_loan_above_the_eligible_amount_is_refused(self):
-		self.verify_pan()
+		self.verify_tax_id()
 		self.fetch_holdings()
 
 		with self.assertRaises(frappe.ValidationError):
 			self.start_application(amount=10**9)
 
-	def test_a_pan_unlike_the_customers_is_refused(self):
+	def test_a_tax_id_unlike_the_customers_is_refused(self):
 		frappe.db.set_value("Customer", CUSTOMER, "tax_id", "AAAAA1111A")
 
 		with self.assertRaises(frappe.ValidationError):
-			post("verify_pan", pan=PAN)
+			post("verify_tax_id", tax_id=TAX_ID)
 
 	def test_the_signed_terms_cannot_change(self):
 		frappe.set_user("Administrator")
@@ -314,7 +314,7 @@ class TestTheStepsAreChecked(SecuredJourneyTestSuite):
 		self.sign()
 
 		with self.assertRaises(frappe.ValidationError):
-			post("save_bank_account", account_number="50100999999999", ifsc="HDFC0001234")
+			post("save_bank_account", account_number="50100999999999", branch_code="SMPL0001")
 		with self.assertRaises(frappe.ValidationError):
 			post("start_esign")
 
@@ -376,13 +376,13 @@ class TestESign(SecuredJourneyTestSuite):
 
 	def test_the_sample_page_is_closed_with_a_real_provider(self):
 		self.start_esign()
-		frappe.db.set_single_value("Loan Origination Settings", "esign_adapter", "Digio eSign")
+		frappe.db.set_single_value("Loan Origination Settings", "esign_adapter", "_Test Real eSign")
 
 		with self.assertRaises(frappe.PermissionError):
 			post("give_esign_consent", otp=OTP)
 
 	def test_a_collateral_without_a_journey_cannot_be_applied_for(self):
-		self.verify_pan()
+		self.verify_tax_id()
 
 		with self.assertRaises(frappe.ValidationError):
 			post("send_holdings_otp", collateral="Gold")
@@ -393,25 +393,25 @@ class TestESign(SecuredJourneyTestSuite):
 
 class TestHoldings(SecuredJourneyTestSuite):
 	def test_units_in_lock_in_cannot_be_pledged(self):
-		self.verify_pan()
+		self.verify_tax_id()
 		self.fetch_holdings()
 
-		elss = self.holding(ELSS)
+		locked = self.holding(LOCKED_IN)
 
-		self.assertLess(elss["pledgeable_units"], float(elss["units"]))
-		self.assertTrue(elss["note"])
+		self.assertLess(locked["pledgeable_units"], float(locked["units"]))
+		self.assertTrue(locked["note"])
 
 	def test_pledged_unlocked_units_do_not_free_the_locked_ones(self):
-		self.verify_pan()
+		self.verify_tax_id()
 		self.fetch_holdings()
-		self.start_application(security=ELSS, amount=100)
+		self.start_application(security=LOCKED_IN, amount=100)
 		self.complete_kyc()
 		self.pledge()
 
-		self.assertEqual(self.holding(ELSS)["pledgeable_units"], 0)
+		self.assertEqual(self.holding(LOCKED_IN)["pledgeable_units"], 0)
 
 	def test_another_borrowers_holding_cannot_be_pledged(self):
-		self.verify_pan()
+		self.verify_tax_id()
 		self.fetch_holdings()
 		frappe.set_user("Administrator")
 		theirs = make_holding(FLEXI_CAP, applicant=OTHER_CUSTOMER, folio_number="99999999/99")

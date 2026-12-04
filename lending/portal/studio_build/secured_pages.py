@@ -72,14 +72,17 @@ SCRIPT = '''\tconst page = computed<any>(() => context.%(source)s.data || {})
 \tconst stepTotal = computed(() => (page.value.steps || []).length)
 \tconst stepName = computed(() => page.value.steps?.[stepAt.value]?.label || "")
 
-\t// As the server's fmt_money writes it ("₹ 1,85,408.60"), since both appear side by side.
+\t// Grouped as the server's fmt_money groups it, from the site's number format, since both appear side by side.
 \tconst money = (amount: number) =>
-\t\tnew Intl.NumberFormat("en-IN", { style: "currency", currency: page.value.currency || "INR", minimumFractionDigits: 2 })
+\t\tnew Intl.NumberFormat(page.value.number_locale || undefined, {
+\t\t\t...(page.value.currency ? { style: "currency", currency: page.value.currency } : {}),
+\t\t\tminimumFractionDigits: 2,
+\t\t})
 \t\t\t.formatToParts(amount || 0)
 \t\t\t.map((part) => (part.type === "currency" ? part.value + " " : part.value))
 \t\t\t.join("")
 
-\tconst verifyPan = () => run("verify_pan", { pan: pan.value }, advance)
+\tconst verifyTaxId = () => run("verify_tax_id", { tax_id: taxId.value }, advance)
 
 \tconst sendHoldingsOtp = () =>
 \t\trun("send_holdings_otp", { collateral: collateral.value }, (result) => { holdingsRequest.value = result.request_id })
@@ -111,7 +114,7 @@ SCRIPT = '''\tconst page = computed<any>(() => context.%(source)s.data || {})
 \t\tunits.value = { ...units.value, [holding.holding]: String(holding.pledgeable_units) }
 \t}
 \tconst setUnits = (holding: string, value: any) => { units.value = { ...units.value, [holding]: String(value ?? "") } }
-\t// The fields are text, so "1,00,000" must read as a number, as the server's flt reads it.
+\t// The fields are text, so "100,000" must read as a number, as the server's flt reads it.
 \tconst amount = (value: any) => Number(String(value ?? "").replace(/,/g, "")) || 0
 \tconst unitsOf = (row: any) => amount(units.value[row.holding])
 \tconst unitsValid = (row: any) => unitsOf(row) > 0 && unitsOf(row) <= row.pledgeable_units
@@ -151,7 +154,7 @@ SCRIPT = '''\tconst page = computed<any>(() => context.%(source)s.data || {})
 \tconst sendPledgeOtp = () => run("send_pledge_otp", {}, () => { pledgeSent.value = true })
 \tconst confirmPledge = () => run("confirm_pledge", { otp: pledgeOtp.value }, () => { pledgeSent.value = false; advance() })
 
-\tconst saveBank = () => run("save_bank_account", { account_number: accountNumber.value, ifsc: ifsc.value }, advance)
+\tconst saveBank = () => run("save_bank_account", { account_number: accountNumber.value, branch_code: branchCode.value }, advance)
 
 \tconst startEsign = () => run("start_esign", {}, (result) => { window.location.href = result.redirect_url })
 \tconst completeEsign = () => run("complete_esign", {}, advance)
@@ -168,7 +171,7 @@ SCRIPT = '''\tconst page = computed<any>(() => context.%(source)s.data || {})
 }
 
 STATE = [
-	("pan", '""'),
+	("taxId", '""'),
 	("collateral", '"Mutual Funds"'),
 	("holdingsRequest", '""'),
 	("holdingsOtp", '""'),
@@ -181,7 +184,7 @@ STATE = [
 	("pledgeSent", "false"),
 	("accountNumber", '""'),
 	("confirmAccount", '""'),
-	("ifsc", '""'),
+	("branchCode", '""'),
 	("withdrawAmount", '""'),
 ]
 
@@ -194,7 +197,7 @@ RETURNS = [
 	"stepName",
 	"money",
 	"amount",
-	"verifyPan",
+	"verifyTaxId",
 	"sendHoldingsOtp",
 	"fetchHoldings",
 	"refetch",
@@ -231,7 +234,7 @@ def build_journey():
 			SOURCE,
 			[
 				stepper(),
-				pan_panel(),
+				tax_id_panel(),
 				eligibility_panel(),
 				vault_panel(),
 				kyc_panel(),
@@ -495,24 +498,31 @@ def form_grid(fields, columns=2, **kwargs):
 	)
 
 
-def pan_panel():
-	verified = "%s.data?.pan?.verified" % SOURCE
+def label(name, default=""):
+	# A word the country's adapter chooses, such as what the tax ID is called there
+	return '{{ %s.data?.labels?.%s || "%s" }}' % (SOURCE, name, default)
+
+
+def tax_id_panel():
+	verified = "%s.data?.tax_id?.verified" % SOURCE
 	form = column(
 		[
-			form_grid([field("PAN", "pan", placeholder="ABCDE1234F")]),
-			actions(action("Verify PAN", "verifyPan()", enabled="pan.length === 10")),
+			form_grid([field(label("tax_id", "Tax ID"), "taxId", placeholder=label("tax_id_placeholder"))]),
+			actions(action("Verify", "verifyTaxId()", enabled="taxId.length > 0")),
 		],
 		gap="14px",
 		visible="{{ !%s }}" % verified,
 	)
 
 	return panel(
-		"pan",
-		"Verify your PAN",
-		"Enter the PAN in your own name. We check it against the Income Tax records.",
+		"tax_id",
+		"Verify your %s" % label("tax_id", "Tax ID"),
+		"Enter the %s in your own name. We check it against %s."
+		% (label("tax_id", "Tax ID"), label("tax_id_source", "the tax records")),
 		[
 			done_line(
-				"PAN {{ %s.data.pan.pan }} is verified, in the name of {{ %s.data.pan.name }}." % (SOURCE, SOURCE),
+				"%s {{ %s.data.tax_id.tax_id }} is verified, in the name of {{ %s.data.tax_id.name }}."
+				% (label("tax_id", "Tax ID"), SOURCE, SOURCE),
 				"{{ %s }}" % verified,
 			),
 			form,
@@ -544,7 +554,7 @@ def eligibility_panel():
 	return panel(
 		"eligibility",
 		"Check your eligibility",
-		"Choose what to borrow against. We fetch your mutual funds from CAMS and KFintech with an OTP, so you need not upload a statement.",
+		"Choose what to borrow against. We fetch your mutual funds from their registrars with an OTP, so you need not upload a statement.",
 		[
 			form_grid([picker, otp]),
 			actions(
@@ -776,7 +786,8 @@ def kyc_panel():
 	return panel(
 		"kyc",
 		"Complete your KYC",
-		"Share your Aadhaar and PAN from DigiLocker. It takes about a minute, and you need not upload any documents.",
+		"Share %s through %s. It takes about a minute, and you need not upload any documents."
+		% (label("kyc_documents", "your identity documents"), label("kyc_provider", "our KYC partner")),
 		[
 			done_line("KYC is complete, as {{ %s.data.kyc.name }}." % SOURCE, "{{ %s }}" % verified),
 			row(
@@ -784,8 +795,11 @@ def kyc_panel():
 					icon_tile("shield", tile=40, glyph=20),
 					column(
 						[
-							text("DigiLocker", size="text-base", styles={"fontWeight": "600"}),
-							muted("You will sign in to DigiLocker and allow us to read the two documents."),
+							text(label("kyc_provider", "our KYC partner"), size="text-base", styles={"fontWeight": "600"}),
+							muted(
+								"You will sign in with %s and allow us to read %s."
+								% (label("kyc_provider", "our KYC partner"), label("kyc_documents", "your identity documents"))
+							),
 						],
 						gap="2px",
 					),
@@ -795,7 +809,7 @@ def kyc_panel():
 			),
 			actions(
 				button("I have finished", script="completeKyc()", props={"size": "md"}, visible="{{ %s }}" % pending),
-				action("Verify with DigiLocker", "startKyc()", visible="{{ !%s }}" % verified),
+				action("Start KYC", "startKyc()", visible="{{ !%s }}" % verified),
 			),
 		],
 	)
@@ -929,7 +943,12 @@ def bank_panel():
 			form_grid(
 				[
 					holder,
-					field("IFSC", "ifsc", kind="text", placeholder="HDFC0001234"),
+					field(
+						label("branch_code", "Branch Code"),
+						"branchCode",
+						kind="text",
+						placeholder=label("branch_code_placeholder"),
+					),
 					field("Account number", "accountNumber", kind="password", placeholder="Savings or current account"),
 					# Masked like the first, or it shows the number the first one hides.
 					field(
@@ -944,7 +963,7 @@ def bank_panel():
 			row(
 				[
 					icon("info", size=16, styles={"color": "var(--ink-gray-5)"}),
-					muted("We send ₹1 to this account to confirm it is yours. Your loan amount is paid into it."),
+					muted("We send a small amount to this account to confirm it is yours. Your loan amount is paid into it."),
 				],
 				gap="8px",
 				styles={"padding": "10px 12px", "borderRadius": "var(--radius-4)", "backgroundColor": "var(--surface-gray-1)"},
@@ -953,7 +972,7 @@ def bank_panel():
 				action(
 					"Verify bank account",
 					"saveBank()",
-					enabled="accountNumber.length >= 9 && accountNumber === confirmAccount && ifsc.length === 11",
+					enabled="accountNumber.length > 0 && accountNumber === confirmAccount && branchCode.length > 0",
 				)
 			),
 		],
@@ -966,7 +985,10 @@ def bank_panel():
 			column(
 				[
 					text(read("bank.bank"), size="text-base", styles={"fontWeight": "600", "color": "var(--ink-gray-9)"}),
-					muted("{{ 'Account ' + %s.data.bank.account + ' · IFSC ' + %s.data.bank.ifsc }}" % (SOURCE, SOURCE)),
+					muted(
+						"{{ 'Account ' + %s.data.bank.account + ' · ' + (%s.data.labels?.branch_code || 'Branch Code') + ' ' + %s.data.bank.branch_code }}"
+						% (SOURCE, SOURCE, SOURCE)
+					),
 				],
 				gap="2px",
 				styles={"flex": "1 1 auto"},
@@ -997,7 +1019,7 @@ def esign_panel():
 	return panel(
 		"esign",
 		"E-sign your sanction letter",
-		"It sets out the loan's terms and the units pledged. You sign it with Aadhaar on our eSign partner's page, using an OTP sent to your Aadhaar-linked mobile.",
+		"It sets out the loan's terms and the units pledged. You sign it on our eSign partner's page.",
 		[
 			done_line("You signed the sanction letter on {{ %s.data.esign.signed_on }}." % SOURCE, "{{ %s }}" % signed),
 			row(
@@ -1017,7 +1039,7 @@ def esign_panel():
 			),
 			actions(
 				button("I have signed", script="completeEsign()", props={"size": "md"}, visible="{{ %s }}" % pending),
-				action("Sign with Aadhaar", "startEsign()", visible="{{ !%s }}" % signed),
+				action("Sign the letter", "startEsign()", visible="{{ !%s }}" % signed),
 			),
 		],
 	)
@@ -1176,7 +1198,7 @@ def build_consent():
 			alert(
 				"Demo only",
 				theme="amber",
-				description="This page stands in for DigiLocker, so no real documents are read.",
+				description="This page stands in for the KYC provider's, so no real documents are read.",
 			),
 			heading("Share your documents", size="text-2xl"),
 			muted("{{ %s.data.customer_name }}, the lender is asking to read these documents from your account:" % CONSENT_SOURCE),
@@ -1231,8 +1253,8 @@ def build_esign_consent():
 				theme="amber",
 				description="This page stands in for the eSign provider's, so nothing is signed. The OTP is 123456.",
 			),
-			heading("Sign with Aadhaar", size="text-2xl"),
-			muted("{{ %s.data.customer_name }}, enter the OTP sent to your Aadhaar-linked mobile to sign your sanction letter." % SIGN_SOURCE),
+			heading("Sign your letter", size="text-2xl"),
+			muted("{{ %s.data.customer_name }}, enter the OTP sent to your mobile to sign your sanction letter." % SIGN_SOURCE),
 			row(
 				[
 					icon_tile("file-text", tile=40, glyph=20),
@@ -1242,7 +1264,7 @@ def build_esign_consent():
 				],
 				gap="12px",
 			),
-			field("Aadhaar OTP", "otp", kind="password", placeholder="6 digits"),
+			field("OTP", "otp", kind="password", placeholder="6 digits"),
 			row(
 				[
 					spacer(),
@@ -1257,7 +1279,7 @@ def build_esign_consent():
 	)
 
 	return upsert_page(
-		"Sign with Aadhaar",
+		"Sign your letter",
 		SIGN_ROUTE,
 		public_page(read_sign, [], [body], width="560px"),
 		[api_resource(SIGN_SOURCE, "lending.portal.secured.get_esign_consent")],
@@ -1314,7 +1336,7 @@ def build_register():
 	details = column(
 		[
 			alert("Mobile number verified.", theme="green"),
-			field("Full name, as on your PAN", "fullName", placeholder="Ananya Rao"),
+			field("Full name, as on your ID", "fullName", placeholder="Ananya Rao"),
 			field("Email", "email", kind="email", placeholder="you@example.com"),
 		],
 		gap="12px",

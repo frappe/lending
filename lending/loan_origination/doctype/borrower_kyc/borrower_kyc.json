@@ -8,12 +8,12 @@
  "field_order": [
   "customer",
   "customer_name",
-  "pan_section",
-  "pan",
-  "name_on_pan",
-  "column_break_pan",
-  "pan_verified_on",
-  "pan_reference",
+  "tax_id_section",
+  "tax_id",
+  "name_on_record",
+  "column_break_tax_id",
+  "tax_id_verified_on",
+  "tax_id_reference",
   "kyc_section",
   "kyc_status",
   "kyc_verified_on",
@@ -43,39 +43,38 @@
    "read_only": 1
   },
   {
-   "fieldname": "pan_section",
+   "fieldname": "tax_id_section",
    "fieldtype": "Section Break",
-   "label": "PAN"
+   "label": "Tax ID"
   },
   {
-   "fieldname": "pan",
+   "fieldname": "tax_id",
    "fieldtype": "Data",
    "in_standard_filter": 1,
-   "label": "PAN",
-   "length": 10,
+   "label": "Tax ID",
    "read_only": 1
   },
   {
-   "description": "As the Income Tax records give it",
-   "fieldname": "name_on_pan",
+   "description": "As the tax records give it",
+   "fieldname": "name_on_record",
    "fieldtype": "Data",
-   "label": "Name on PAN",
+   "label": "Name on Record",
    "read_only": 1
   },
   {
-   "fieldname": "column_break_pan",
+   "fieldname": "column_break_tax_id",
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "pan_verified_on",
+   "fieldname": "tax_id_verified_on",
    "fieldtype": "Datetime",
-   "label": "PAN Verified On",
+   "label": "Tax ID Verified On",
    "read_only": 1
   },
   {
-   "fieldname": "pan_reference",
+   "fieldname": "tax_id_reference",
    "fieldtype": "Data",
-   "label": "PAN Verification Reference",
+   "label": "Tax ID Verification Reference",
    "read_only": 1
   },
   {
@@ -99,7 +98,7 @@
    "read_only": 1
   },
   {
-   "description": "The KYC provider's reference for the documents it fetched, such as the DigiLocker request",
+   "description": "The KYC provider's reference for the documents it fetched",
    "fieldname": "kyc_reference",
    "fieldtype": "Data",
    "label": "KYC Reference",
@@ -137,7 +136,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-25 12:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Origination",
  "name": "Borrower KYC",

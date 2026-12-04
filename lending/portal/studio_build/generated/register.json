@@ -426,7 +426,7 @@
              "componentName": "FormControl",
              "componentProps": {
               "type": "text",
-              "label": "Full name, as on your PAN",
+              "label": "Full name, as on your ID",
               "size": "md",
               "variant": "subtle",
               "placeholder": "Ananya Rao",

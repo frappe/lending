@@ -33,7 +33,7 @@ class LoanOriginationSettings(Document):
 		otp_for_email: DF.Check
 		otp_for_sms: DF.Check
 		otp_verification_mandatory: DF.Check
-		pan_verification_adapter: DF.Literal[None]
+		tax_id_verification_adapter: DF.Literal[None]
 		unique_customer: DF.Check
 	# end: auto-generated types
 

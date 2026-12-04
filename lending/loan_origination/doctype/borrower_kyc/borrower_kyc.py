@@ -22,15 +22,15 @@ class BorrowerKYC(Document):
 		kyc_status: DF.Literal["", "Pending", "Verified", "Rejected"]
 		kyc_verified_on: DF.Datetime | None
 		name_as_per_kyc: DF.Data | None
-		name_on_pan: DF.Data | None
-		pan: DF.Data | None
-		pan_reference: DF.Data | None
-		pan_verified_on: DF.Datetime | None
+		name_on_record: DF.Data | None
+		tax_id: DF.Data | None
+		tax_id_reference: DF.Data | None
+		tax_id_verified_on: DF.Datetime | None
 	# end: auto-generated types
 
 	@property
-	def pan_verified(self) -> bool:
-		return bool(self.pan_verified_on)
+	def tax_id_verified(self) -> bool:
+		return bool(self.tax_id_verified_on)
 
 	@property
 	def kyc_verified(self) -> bool:

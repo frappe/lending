@@ -18,7 +18,7 @@
   "bureau_consent_version",
   "bureau_consent_text",
   "verification_section",
-  "pan_verification_adapter",
+  "tax_id_verification_adapter",
   "kyc_adapter",
   "column_break_verification",
   "bank_verification_adapter",
@@ -107,13 +107,13 @@
    "label": "Borrower Verification"
   },
   {
-   "description": "Checks the PAN against the Income Tax records.",
-   "fieldname": "pan_verification_adapter",
+   "description": "Checks the borrower's tax ID against the tax records.",
+   "fieldname": "tax_id_verification_adapter",
    "fieldtype": "Select",
-   "label": "PAN Verification Adapter"
+   "label": "Tax ID Verification Adapter"
   },
   {
-   "description": "Fetches Aadhaar and PAN from DigiLocker with the borrower's consent.",
+   "description": "Fetches the borrower's identity documents with their consent.",
    "fieldname": "kyc_adapter",
    "fieldtype": "Select",
    "label": "KYC Adapter"
@@ -129,7 +129,7 @@
    "label": "Bank Account Verification Adapter"
   },
   {
-   "description": "Has the borrower sign the sanction letter with an Aadhaar OTP.",
+   "description": "Has the borrower sign the sanction letter on the provider's page.",
    "fieldname": "esign_adapter",
    "fieldtype": "Select",
    "label": "eSign Adapter"
@@ -139,7 +139,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-10-25 12:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Origination",
  "name": "Loan Origination Settings",

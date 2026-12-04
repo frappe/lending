@@ -232,7 +232,7 @@
            "componentProps": {
             "title": "Demo only",
             "theme": "amber",
-            "description": "This page stands in for DigiLocker, so no real documents are read."
+            "description": "This page stands in for the KYC provider's, so no real documents are read."
            },
            "componentSlots": {},
            "componentEvents": {},

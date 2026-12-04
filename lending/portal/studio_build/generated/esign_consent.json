@@ -245,7 +245,7 @@
           {
            "componentName": "TextBlock",
            "componentProps": {
-            "text": "Sign with Aadhaar",
+            "text": "Sign your letter",
             "tag": "h2",
             "fontSize": "text-2xl"
            },
@@ -263,7 +263,7 @@
           {
            "componentName": "TextBlock",
            "componentProps": {
-            "text": "{{ esignConsent.data.customer_name }}, enter the OTP sent to your Aadhaar-linked mobile to sign your sanction letter.",
+            "text": "{{ esignConsent.data.customer_name }}, enter the OTP sent to your mobile to sign your sanction letter.",
             "tag": "p",
             "fontSize": "text-p-sm"
            },
@@ -374,7 +374,7 @@
            "componentName": "FormControl",
            "componentProps": {
             "type": "password",
-            "label": "Aadhaar OTP",
+            "label": "OTP",
             "size": "md",
             "variant": "subtle",
             "placeholder": "6 digits",
