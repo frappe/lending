@@ -236,7 +236,7 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "Prices every mutual fund type each day from the NAV file. Leave empty to upload the NAV file by hand.",
+   "description": "Prices every mutual fund type each day from this NAV source. Leave empty to enter the prices by hand.",
    "fieldname": "mutual_fund_nav_adapter",
    "fieldtype": "Select",
    "label": "Mutual Fund NAV Adapter"
@@ -246,7 +246,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-03 16:00:00.000000",
+ "modified": "2026-12-04 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Lending Settings",
