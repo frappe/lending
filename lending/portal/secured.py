@@ -1103,7 +1103,7 @@ def open_loan(application: str) -> bool:
 		if not isinstance(e, frappe.ValidationError):
 			frappe.log_error(f"Portal loan for {application} did not open")
 		frappe.get_doc("Loan Application", application).add_comment(
-			"Comment", _("The portal could not open the loan, so it waits for staff: {0}").format(e)
+			"Comment", _("The portal could not open the loan, so it waits for staff: {0}").format(str(e))
 		)
 		return False
 
