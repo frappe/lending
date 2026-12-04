@@ -11,8 +11,7 @@
   "applicant_name",
   "column_break_applicant",
   "loan_security",
-  "amfi_scheme_code",
-  "rta",
+  "scheme_code",
   "lock_in_days",
   "folio_section",
   "folio_number",
@@ -75,17 +74,10 @@
    "reqd": 1
   },
   {
-   "fetch_from": "loan_security.amfi_scheme_code",
-   "fieldname": "amfi_scheme_code",
+   "fetch_from": "loan_security.scheme_code",
+   "fieldname": "scheme_code",
    "fieldtype": "Data",
-   "label": "AMFI Scheme Code",
-   "read_only": 1
-  },
-  {
-   "fetch_from": "loan_security.rta",
-   "fieldname": "rta",
-   "fieldtype": "Data",
-   "label": "RTA",
+   "label": "Scheme Code",
    "read_only": 1
   },
   {
@@ -109,7 +101,7 @@
    "reqd": 1
   },
   {
-   "description": "Demat units are pledged through CDSL or NSDL, others through the RTA or MFCentral",
+   "description": "Demat units are pledged through their depository, others through the fund's registrar",
    "fieldname": "holding_mode",
    "fieldtype": "Select",
    "label": "Holding Mode",
@@ -192,7 +184,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-25 12:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Collateral",
  "name": "Mutual Fund Holding",
