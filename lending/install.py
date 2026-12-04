@@ -343,6 +343,9 @@ def after_install():
 	add_server_scripts()
 	add_adverse_action_reasons()
 	ensure_print_formats()
+	add_vehicle_finance_defaults()
+	add_dsa_defaults()
+	add_sourcing_channels()
 
 
 def before_uninstall():
@@ -423,6 +426,103 @@ def add_adverse_action_reasons():
 		doc.reason_code = reason_code
 		doc.description = description
 		doc.insert(ignore_permissions=True)
+
+
+PDD_DOCUMENT_TYPES = ("RC", "Tax Invoice", "Insurance Policy", "Hypothecation Endorsement", "Permit")
+
+
+def add_vehicle_finance_defaults():
+	for document_type in PDD_DOCUMENT_TYPES:
+		if not frappe.db.exists("Loan Document Type", document_type):
+			frappe.get_doc({"doctype": "Loan Document Type", "loan_document_type": document_type}).insert(
+				ignore_permissions=True
+			)
+
+	if not frappe.db.exists("Loan Security Type", "Vehicle"):
+		frappe.get_doc(
+			{
+				"doctype": "Loan Security Type",
+				"loan_security_type": "Vehicle",
+				"valuation_method": "Fixed Valuation",
+				"is_vehicle": 1,
+			}
+		).insert(ignore_permissions=True)
+
+	# ERPNext makes the root group in its setup wizard, so on a new site this waits for the first Company
+	root = frappe.db.get_value("Supplier Group", {"is_group": 1, "parent_supplier_group": ("is", "not set")})
+	for group in ("Vehicle Dealer", "Repo Agency", "Vehicle Yard"):
+		if root and not frappe.db.exists("Supplier Group", group):
+			frappe.get_doc(
+				{"doctype": "Supplier Group", "supplier_group_name": group, "parent_supplier_group": root}
+			).insert(ignore_permissions=True)
+
+	# The item on the Sales Invoice that bills an OEM for subvention; the setup wizard makes the root
+	# item group and the "Nos" unit
+	item_group = frappe.db.get_value("Item Group", {"is_group": 1, "parent_item_group": ("is", "not set")})
+	if item_group and frappe.db.exists("UOM", "Nos") and not frappe.db.exists("Item", "Vehicle Subvention"):
+		frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": "Vehicle Subvention",
+				"item_name": "Vehicle Subvention",
+				"item_group": item_group,
+				"stock_uom": "Nos",
+				"is_stock_item": 0,
+				"is_sales_item": 1,
+				"is_purchase_item": 0,
+			}
+		).insert(ignore_permissions=True)
+
+
+def add_sourcing_channels():
+	# A connector is paid like a DSA, so it uses the DSA channel. A dealer is already recorded on
+	# the Loan Vehicle, so the Dealer channel names no partner. The borrower portal files its leads
+	# under Portal, and decisioning reads that channel to keep an unverified PAN to its own lead.
+	channels = (
+		("Direct", 0),
+		("DSA", 1),
+		("Dealer", 0),
+		("Portal", 0),
+	)
+	for channel_name, sourced_by_partner in channels:
+		if not frappe.db.exists("Sourcing Channel", channel_name):
+			frappe.get_doc(
+				{
+					"doctype": "Sourcing Channel",
+					"channel_name": channel_name,
+					"sourced_by_partner": sourced_by_partner,
+				}
+			).insert(ignore_permissions=True)
+
+
+def add_dsa_defaults():
+	# The supplier group a DSA belongs to, and the item its commission is billed on; both wait for the
+	# root groups and the "Nos" unit that ERPNext's setup wizard makes
+	root = frappe.db.get_value("Supplier Group", {"is_group": 1, "parent_supplier_group": ("is", "not set")})
+	if root and not frappe.db.exists("Supplier Group", "DSA"):
+		frappe.get_doc(
+			{"doctype": "Supplier Group", "supplier_group_name": "DSA", "parent_supplier_group": root}
+		).insert(ignore_permissions=True)
+
+	item_group = frappe.db.get_value("Item Group", {"is_group": 1, "parent_item_group": ("is", "not set")})
+	if item_group and frappe.db.exists("UOM", "Nos") and not frappe.db.exists("Item", "DSA Commission"):
+		frappe.get_doc(
+			{
+				"doctype": "Item",
+				"item_code": "DSA Commission",
+				"item_name": "DSA Commission",
+				"item_group": item_group,
+				"stock_uom": "Nos",
+				"is_stock_item": 0,
+				"is_sales_item": 0,
+				"is_purchase_item": 1,
+			}
+		).insert(ignore_permissions=True)
+
+
+def add_channel_defaults_for_company(doc, method=None):
+	add_vehicle_finance_defaults()
+	add_dsa_defaults()
 
 
 def delete_custom_fields(custom_fields):

@@ -14,7 +14,7 @@ from lending.loan_integrations.test_bureau import (
 	use_adapter,
 )
 from lending.loan_origination.decisioning import build_variable_context
-from lending.loan_origination.doctype.loan_lead.loan_lead import PORTAL_LEAD_SOURCE
+from lending.loan_origination.doctype.loan_lead.loan_lead import PORTAL_SOURCING_CHANNEL
 from lending.loan_origination.test_decisioning import make_application, make_lead
 from lending.tests.utils import LendingTestSuite
 
@@ -94,7 +94,7 @@ class TestTheLeadShowsWhatWasPulled(LendingTestSuite):
 		self.assertEqual(self.lead.bureau_report, result["output"]["credit_bureau_report"])
 
 	def test_a_portal_lead_shows_the_report_pulled_for_it(self):
-		lead = make_consenting_lead(lead_source=PORTAL_LEAD_SOURCE)
+		lead = make_consenting_lead(sourcing_channel=PORTAL_SOURCING_CHANNEL)
 
 		with patch.object(StubBureauAdapter, "pull", return_value=RESPONSE):
 			result = bureau.pull_credit_bureau_report(lead)

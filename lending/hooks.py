@@ -183,6 +183,7 @@ before_uninstall = "lending.install.before_uninstall"
 doc_events = {
 	"Company": {
 		"validate": "lending.overrides.company.validate_loan_tables",
+		"after_insert": "lending.install.add_channel_defaults_for_company",
 	},
 	"Sales Invoice": {
 		"on_submit": [
@@ -267,12 +268,13 @@ scheduler_events = {
 	"daily_long": [
 		"lending.loan_management.doctype.process_loan_interest_accrual.process_loan_interest_accrual.schedule_accrual",
 		"lending.loan_management.doctype.process_loan_demand.process_loan_demand.process_daily_loan_demands",
-		"lending.loan_management.doctype.process_loan_security_shortfall.process_loan_security_shortfall.create_process_loan_security_shortfall",
+		"lending.loan_management.doctype.process_loan_security_shortfall.process_loan_security_shortfall.run_shortfall_check_job",
 		"lending.loan_management.doctype.process_loan_classification.process_loan_classification.create_process_loan_classification",
 		"lending.loan_management.doctype.process_collection_dunning.process_collection_dunning.create_process_collection_dunning",
 		"lending.loan_management.doctype.loan.loan.auto_close_loc_loans",
 		"lending.loan_management.doctype.process_loan_accounting.process_loan_accounting.process_loan_accounting",
 		"lending.loan_management.doctype.process_loan_statement_of_accounts.process_loan_statement_of_accounts.send_auto_email",
+		"lending.vehicle_finance.doctype.post_disbursal_document.post_disbursal_document.mark_overdue_documents",
 	],
 	"monthly_long": [
 		"lending.loan_management.doctype.process_loan_restructure_limit.process_loan_restructure_limit.calculate_monthly_restructure_limit",
