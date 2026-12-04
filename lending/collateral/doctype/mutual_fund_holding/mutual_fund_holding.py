@@ -25,7 +25,6 @@ class MutualFundHolding(Document):
 		from frappe.types import DF
 
 		all_holders_signed: DF.Check
-		amfi_scheme_code: DF.Data | None
 		applicant: DF.DynamicLink
 		applicant_name: DF.Data | None
 		applicant_type: DF.Literal["Employee", "Member", "Customer"]
@@ -34,7 +33,7 @@ class MutualFundHolding(Document):
 		holding_type: DF.Literal["", "Single", "Joint", "Anyone or Survivor", "Minor"]
 		loan_security: DF.Link
 		lock_in_days: DF.Int
-		rta: DF.Data | None
+		scheme_code: DF.Data | None
 		statement: DF.Attach | None
 		title: DF.Data | None
 		units_held: DF.Float

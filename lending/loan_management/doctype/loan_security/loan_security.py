@@ -21,7 +21,6 @@ class LoanSecurity(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
-		amfi_scheme_code: DF.Data | None
 		available_security_value: DF.Currency
 		disabled: DF.Check
 		haircut: DF.Percent
@@ -32,7 +31,7 @@ class LoanSecurity(Document):
 		loan_to_value_ratio: DF.Percent
 		lock_in_days: DF.Int
 		original_security_value: DF.Currency
-		rta: DF.Literal["", "CAMS", "KFintech"]
+		scheme_code: DF.Data | None
 		sell_ltv: DF.Percent
 		utilized_security_value: DF.Currency
 	# end: auto-generated types

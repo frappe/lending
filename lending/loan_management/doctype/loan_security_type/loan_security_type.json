@@ -78,7 +78,7 @@
   },
   {
    "default": "0",
-   "description": "Pledges of this type record the folio, holding and lock-in, and its price updates can fill prices from AMFI",
+   "description": "Pledges of this type record the folio, holding and lock-in",
    "fieldname": "is_mutual_fund",
    "fieldtype": "Check",
    "label": "Is Mutual Fund"
@@ -108,7 +108,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-04 17:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Security Type",

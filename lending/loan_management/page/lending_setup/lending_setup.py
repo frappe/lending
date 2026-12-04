@@ -7,13 +7,13 @@ from frappe import _
 COLLATERAL_KINDS = (
 	{
 		"label": "Mutual Funds",
-		"description": "Units in a borrower's folio, priced daily from AMFI",
+		"description": "Units in a borrower's folio, priced daily at their NAV",
 		"icon": "chart-line",
 		"onboarding": "Mutual Fund Onboarding",
 		"workspace": "Mutual Funds",
 	},
 	{"label": "Gold", "description": "Gold jewellery, valued by purity and weight", "icon": "gem"},
-	{"label": "Shares", "description": "Listed shares held in a demat account", "icon": "chart-candlestick"},
+	{"label": "Shares", "description": "Listed shares held with a depository", "icon": "chart-candlestick"},
 	{"label": "Vehicles", "description": "A car or a two-wheeler, with its registration", "icon": "car"},
 )
 

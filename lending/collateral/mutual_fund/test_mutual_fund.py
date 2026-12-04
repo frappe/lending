@@ -2,9 +2,8 @@
 # See license.txt
 
 import frappe
-from frappe.utils import add_days, getdate, nowdate
+from frappe.utils import add_days, nowdate
 
-from lending.collateral.mutual_fund.nav_file import parse_nav_file, read_nav_file
 from lending.loan_management.doctype.loan_application.loan_application import (
 	create_loan_security_assignment,
 )
@@ -22,28 +21,9 @@ from lending.tests.test_utils import (
 from lending.tests.utils import LendingTestSuite
 
 MF_TYPE = "_Test Equity MF"
-FLEXI_CAP = "_Test Parag Parikh Flexi Cap Direct Growth"
-ELSS = "_Test Aditya Birla ELSS Direct Growth"
+FLEXI_CAP = "_Test Flexi Cap Direct Growth"
+LOCKED_IN = "_Test Locked-in Equity Direct Growth"
 CLOSED = "_Test Closed Scheme"
-NAV_DATE = "2026-10-16"
-
-# Lines from AMFI's NAVAll.txt of 18 October 2026, with its CRLF line ends
-NAV_FILE = "\r\n".join(
-	[
-		"Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date",
-		" ",
-		"Open Ended Schemes(Equity Scheme - Flexi Cap Fund)",
-		" ",
-		"PPFAS Mutual Fund",
-		" ",
-		"122639;INF879O01027;-;Parag Parikh Flexi Cap Fund;Direct Plan;Growth;90.8844;16-Oct-2026",
-		"153964;-;INF879O01308;Parag Parikh Flexi Cap Fund;Direct Plan;Monthly IDCW Payout;90.8844;16-Oct-2026",
-		"119544;INF209K01UN8;-;Aditya Birla Sun Life ELSS Tax Saver Fund;Direct Plan;GROWTH;66.15;16-Oct-2026",
-		"133264;INF204KA1YU4;-;Nippon India Gilt Fund;Regular Plan;Bonus Option;13.0522;02-Jul-2018",
-		"151835;-;INF0QA701029;Bajaj Finserv Liquid Fund;Direct Plan;Daily - IDCW;1034.6939;18-Oct-2026",
-		"100001;-;-;Wound Up Fund;Direct Plan;Growth;N.A.;16-Oct-2026",
-	]
-)
 
 
 class TestMutualFundPledge(LendingTestSuite):
@@ -67,14 +47,14 @@ class TestMutualFundPledge(LendingTestSuite):
 
 	def test_units_in_lock_in_are_refused(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "locked in"):
-			make_pledge([fund_line(ELSS, purchase_date=add_days(nowdate(), -1094))])
+			make_pledge([fund_line(LOCKED_IN, purchase_date=add_days(nowdate(), -1094))])
 
-		lsa = make_pledge([fund_line(ELSS, purchase_date=add_days(nowdate(), -1095))])
+		lsa = make_pledge([fund_line(LOCKED_IN, purchase_date=add_days(nowdate(), -1095))])
 		self.assertEqual(lsa.status, "Pledged")
 
 	def test_lock_in_needs_the_purchase_date(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "Purchase Date"):
-			make_pledge([fund_line(ELSS)])
+			make_pledge([fund_line(LOCKED_IN)])
 
 	def test_direct_pledge_needs_the_holding(self):
 		line = fund_line(FLEXI_CAP)
@@ -83,7 +63,7 @@ class TestMutualFundPledge(LendingTestSuite):
 			make_pledge([line])
 
 	def test_pledged_details_cannot_be_cleared(self):
-		lsa = make_pledge([fund_line(ELSS, purchase_date=add_days(nowdate(), -1095))])
+		lsa = make_pledge([fund_line(LOCKED_IN, purchase_date=add_days(nowdate(), -1095))])
 		self.assertEqual(lsa.status, "Pledged")
 
 		for fieldname in ("mutual_fund_holding", "purchase_date"):
@@ -97,30 +77,30 @@ class TestMutualFundPledge(LendingTestSuite):
 
 		lsa = make_pledge(
 			[
-				fund_line(ELSS, qty=300, purchase_date="2021-01-15"),
-				fund_line(ELSS, qty=200, purchase_date="2022-06-15"),
+				fund_line(LOCKED_IN, qty=300, purchase_date="2021-01-15"),
+				fund_line(LOCKED_IN, qty=200, purchase_date="2022-06-15"),
 			]
 		)
 		self.assertEqual(lsa.status, "Pledged")
 
 		# Releasing the pledge frees both purchases, not only the first line
 		release = unpledge_security(loan_security_assignment=lsa.name)
-		self.assertEqual([(row.loan_security, row.qty) for row in release.securities], [(ELSS, 500)])
+		self.assertEqual([(row.loan_security, row.qty) for row in release.securities], [(LOCKED_IN, 500)])
 
 	def test_exposure_cap_counts_every_line_of_a_scheme(self):
 		from lending.loan_management.doctype.loan_security_release.loan_security_release import (
 			get_current_pledges,
 		)
 
-		already_pledged = get_current_pledges(securities=[ELSS]).get(ELSS, 0)
+		already_pledged = get_current_pledges(securities=[LOCKED_IN]).get(LOCKED_IN, 0)
 		# Room for 400 more units at 66 each: each line fits alone, the two together do not.
 		frappe.db.set_value("Loan Security Type", MF_TYPE, "max_exposure_per_security", (already_pledged + 400) * 66)
 
 		with self.assertRaisesRegex(frappe.ValidationError, "allows at most"):
 			make_pledge(
 				[
-					fund_line(ELSS, qty=300, purchase_date="2021-01-15"),
-					fund_line(ELSS, qty=200, purchase_date="2022-06-15"),
+					fund_line(LOCKED_IN, qty=300, purchase_date="2021-01-15"),
+					fund_line(LOCKED_IN, qty=200, purchase_date="2022-06-15"),
 				]
 			)
 
@@ -145,13 +125,13 @@ class TestMutualFundPledge(LendingTestSuite):
 		frappe.db.set_value("Loan", loan.name, "is_secured_loan", 1)
 		frappe.db.set_value(
 			"Loan Security",
-			ELSS,
+			LOCKED_IN,
 			{"original_security_value": 10000, "available_security_value": 10000, "utilized_security_value": 0},
 		)
 		lsa = make_pledge(
 			[
-				fund_line(ELSS, qty=100, purchase_date="2021-01-15"),
-				fund_line(ELSS, qty=50, purchase_date="2022-06-15"),
+				fund_line(LOCKED_IN, qty=100, purchase_date="2021-01-15"),
+				fund_line(LOCKED_IN, qty=50, purchase_date="2022-06-15"),
 			]
 		)
 		frappe.db.set_value("Loan Security Assignment", lsa.name, "loan", loan.name)
@@ -161,7 +141,7 @@ class TestMutualFundPledge(LendingTestSuite):
 
 		self.assertEqual(
 			frappe.db.get_value(
-				"Loan Security", ELSS, ["utilized_security_value", "available_security_value"], as_dict=1
+				"Loan Security", LOCKED_IN, ["utilized_security_value", "available_security_value"], as_dict=1
 			),
 			{"utilized_security_value": 10000, "available_security_value": 0},
 		)
@@ -170,8 +150,8 @@ class TestMutualFundPledge(LendingTestSuite):
 		with self.assertRaisesRegex(frappe.ValidationError, "added multiple times"):
 			make_pledge(
 				[
-					fund_line(ELSS, qty=300, purchase_date="2021-01-15"),
-					fund_line(ELSS, qty=200, purchase_date="2021-01-15"),
+					fund_line(LOCKED_IN, qty=300, purchase_date="2021-01-15"),
+					fund_line(LOCKED_IN, qty=200, purchase_date="2021-01-15"),
 				]
 			)
 
@@ -250,8 +230,8 @@ class TestMutualFundHolding(LendingTestSuite):
 	def test_lots_of_one_folio_share_the_holding(self):
 		lsa = make_pledge(
 			[
-				fund_line(ELSS, qty=300, purchase_date="2021-01-15"),
-				fund_line(ELSS, qty=200, purchase_date="2022-06-15"),
+				fund_line(LOCKED_IN, qty=300, purchase_date="2021-01-15"),
+				fund_line(LOCKED_IN, qty=200, purchase_date="2022-06-15"),
 			]
 		)
 		self.assertEqual(lsa.securities[0].mutual_fund_holding, lsa.securities[1].mutual_fund_holding)
@@ -268,7 +248,7 @@ class TestMutualFundHolding(LendingTestSuite):
 			duplicate.insert()
 
 		# The same folio holds other schemes of the fund house
-		self.assertTrue(make_holding(ELSS))
+		self.assertTrue(make_holding(LOCKED_IN))
 
 	def test_holding_needs_a_fund_scheme(self):
 		with self.assertRaisesRegex(frappe.ValidationError, "not a mutual fund scheme"):
@@ -276,7 +256,7 @@ class TestMutualFundHolding(LendingTestSuite):
 
 	def test_holding_of_another_scheme_is_refused(self):
 		line = fund_line(FLEXI_CAP)
-		line["mutual_fund_holding"] = make_holding(ELSS)
+		line["mutual_fund_holding"] = make_holding(LOCKED_IN)
 		with self.assertRaisesRegex(frappe.ValidationError, "holds"):
 			make_pledge([line])
 
@@ -294,8 +274,8 @@ class TestMutualFundHolding(LendingTestSuite):
 		with self.assertRaisesRegex(frappe.ValidationError, "can take at most"):
 			make_pledge(
 				[
-					fund_line(ELSS, qty=300, purchase_date="2021-01-15", units_held=400),
-					fund_line(ELSS, qty=200, purchase_date="2022-06-15"),
+					fund_line(LOCKED_IN, qty=300, purchase_date="2021-01-15", units_held=400),
+					fund_line(LOCKED_IN, qty=200, purchase_date="2022-06-15"),
 				]
 			)
 
@@ -318,7 +298,7 @@ class TestMutualFundHolding(LendingTestSuite):
 		holding = frappe.get_doc("Mutual Fund Holding", lsa.securities[0].mutual_fund_holding)
 		for fieldname, value in (
 			("applicant", "_Test Loan Customer 1"),
-			("loan_security", ELSS),
+			("loan_security", LOCKED_IN),
 			("folio_number", "99999999/99"),
 		):
 			holding.reload()
@@ -448,85 +428,6 @@ class TestMutualFundFolios(LendingTestSuite):
 		self.assertEqual(pledged_units(self.second), 50)
 
 
-class TestNavFile(LendingTestSuite):
-	def setUp(self):
-		setup_test_data()
-
-	def test_parse_keeps_only_navs_of_the_price_date(self):
-		navs = parse_nav_file(NAV_FILE, getdate(NAV_DATE))
-		self.assertEqual(navs, {"122639": 90.8844, "153964": 90.8844, "119544": 66.15})
-
-	def test_parse_reads_bytes(self):
-		navs = parse_nav_file(NAV_FILE.encode(), getdate(NAV_DATE))
-		self.assertEqual(navs["122639"], 90.8844)
-
-	def test_read_fills_pledged_and_listed_securities(self):
-		make_pledge([fund_line(ELSS, purchase_date=add_days(nowdate(), -1095))])
-		update = make_draft_update(MF_TYPE)
-		# Added by hand and not saved: the file has no NAV for it, so it is dropped
-		update.append("items", {"loan_security": CLOSED})
-
-		result = read_nav_file(update.as_dict(), make_nav_file(update.name))
-		update.reload()
-
-		self.assertEqual(result["filled"], 2)
-		self.assertEqual(
-			{row.loan_security: row.price for row in update.items}, {FLEXI_CAP: 90.8844, ELSS: 66.15}
-		)
-
-	def test_read_fills_securities_nobody_pledged(self):
-		update = make_draft_update(MF_TYPE)
-
-		read_nav_file(update.as_dict(), make_nav_file(update.name))
-		update.reload()
-
-		self.assertEqual(
-			{row.loan_security: row.price for row in update.items}, {FLEXI_CAP: 90.8844, ELSS: 66.15}
-		)
-
-	def test_read_skips_disabled_securities(self):
-		make_pledge([fund_line(ELSS, purchase_date=add_days(nowdate(), -1095))])
-		frappe.db.set_value("Loan Security", ELSS, "disabled", 1)
-		update = make_draft_update(MF_TYPE)
-
-		read_nav_file(update.as_dict(), make_nav_file(update.name))
-		update.reload()
-
-		self.assertEqual([row.loan_security for row in update.items], [FLEXI_CAP])
-
-	def test_read_saves_and_attaches_to_a_new_update(self):
-		update = frappe.new_doc("Loan Security Price Update")
-		update.loan_security_type = MF_TYPE
-		update.price_date = NAV_DATE
-		update.append("items", {"loan_security": FLEXI_CAP})
-		file_name = make_nav_file()
-
-		result = read_nav_file(update.as_dict(), file_name)
-
-		self.assertEqual(len(frappe.get_doc("Loan Security Price Update", result["name"]).items), 2)
-		self.assertEqual(frappe.db.get_value("File", file_name, "attached_to_name"), result["name"])
-
-	def test_read_refuses_a_file_with_no_nav_on_the_price_date(self):
-		update = make_draft_update(MF_TYPE)
-		update.price_date = "2026-10-17"
-		update.save()
-		with self.assertRaisesRegex(frappe.ValidationError, "no NAV dated"):
-			read_nav_file(update.as_dict(), make_nav_file(update.name))
-
-	def test_read_needs_the_price_date(self):
-		update = frappe.new_doc("Loan Security Price Update")
-		update.loan_security_type = MF_TYPE
-		# New updates default to today, so the user has cleared the field
-		update.price_date = None
-		with self.assertRaisesRegex(frappe.ValidationError, "Set the Price Date"):
-			read_nav_file(update.as_dict(), make_nav_file())
-
-	def test_read_is_refused_for_a_type_that_is_not_a_mutual_fund(self):
-		update = make_draft_update("Stock")
-		with self.assertRaisesRegex(frappe.ValidationError, "not a mutual fund"):
-			read_nav_file(update.as_dict(), make_nav_file(update.name))
-
-
 class TestMutualFundType(LendingTestSuite):
 	def setUp(self):
 		make_mutual_fund_securities()
@@ -559,7 +460,7 @@ def setup_test_data():
 	create_loan_security_type()
 	create_loan_security()
 	make_mutual_fund_securities()
-	for security, price in (("Test Security 1", 500), (FLEXI_CAP, 90), (ELSS, 66)):
+	for security, price in (("Test Security 1", 500), (FLEXI_CAP, 90), (LOCKED_IN, 66)):
 		create_loan_security_price(
 			security, price, "Nos", nowdate(), add_days(nowdate(), 1), update_if_existing=True
 		)
@@ -577,16 +478,16 @@ def make_mutual_fund_securities():
 			}
 		).insert(ignore_permissions=True)
 
-	for code, amfi_scheme_code, lock_in_days in (
+	for code, scheme_code, lock_in_days in (
 		(FLEXI_CAP, "122639", 0),
-		(ELSS, "119544", 1095),
+		(LOCKED_IN, "119544", 1095),
 		(CLOSED, "999999", 0),
 	):
-		# The site may already hold these real schemes; the test rolls this back
+		# The site may already hold a scheme with this code; the test rolls this back
 		frappe.db.set_value(
 			"Loan Security",
-			{"amfi_scheme_code": amfi_scheme_code, "name": ("!=", code)},
-			"amfi_scheme_code",
+			{"scheme_code": scheme_code, "name": ("!=", code)},
+			"scheme_code",
 			None,
 		)
 		if not frappe.db.exists("Loan Security", code):
@@ -596,8 +497,7 @@ def make_mutual_fund_securities():
 					"loan_security_type": MF_TYPE,
 					"loan_security_code": code,
 					"loan_security_name": code,
-					"amfi_scheme_code": amfi_scheme_code,
-					"rta": "CAMS",
+					"scheme_code": scheme_code,
 					"lock_in_days": lock_in_days,
 				}
 			).insert(ignore_permissions=True)
@@ -708,21 +608,3 @@ def make_release(loan, securities):
 		release.append("securities", row)
 	return release.save()
 
-
-def make_draft_update(loan_security_type):
-	update = frappe.new_doc("Loan Security Price Update")
-	update.loan_security_type = loan_security_type
-	update.price_date = NAV_DATE
-	update.append("items", {"loan_security": FLEXI_CAP if loan_security_type == MF_TYPE else "Test Security 1", "price": 1})
-	update.save()
-	return update
-
-
-def make_nav_file(price_update=None):
-	file = frappe.get_doc(
-		{"doctype": "File", "file_name": "NAVAll.txt", "content": NAV_FILE, "is_private": 1}
-	)
-	if price_update:
-		file.attached_to_doctype = "Loan Security Price Update"
-		file.attached_to_name = price_update
-	return file.insert(ignore_permissions=True).name
