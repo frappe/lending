@@ -1,4 +1,5 @@
 import frappe
+from frappe.query_builder.terms import SubQuery
 
 
 def execute():
@@ -22,31 +23,26 @@ def execute():
 
 
 def link_schedules():
-	"""Accruals made for a Loan Demand look up the last accrual of the demand's disbursement"""
+	"""Accruals made for a Loan Demand look up the last accrual of the demand's disbursement.
+	One update for all rows, as a big site can have millions of version 15 accruals."""
 	LIA = frappe.qb.DocType("Loan Interest Accrual")
 	RS = frappe.qb.DocType("Repayment Schedule")
 	LRS = frappe.qb.DocType("Loan Repayment Schedule")
 
-	rows = (
-		frappe.qb.from_(LIA)
+	schedule = frappe.qb.from_(RS).select(RS.parent).where(RS.name == LIA.repayment_schedule_name)
+	disbursement = (
+		frappe.qb.from_(LRS)
 		.inner_join(RS)
-		.on(RS.name == LIA.repayment_schedule_name)
-		.inner_join(LRS)
-		.on(LRS.name == RS.parent)
-		.select(LIA.name, LRS.name.as_("schedule"), LRS.loan_disbursement)
-		.where(LIA.loan_repayment_schedule.isnull() | (LIA.loan_repayment_schedule == ""))
-		.run(as_dict=True)
+		.on(RS.parent == LRS.name)
+		.select(LRS.loan_disbursement)
+		.where(RS.name == LIA.repayment_schedule_name)
 	)
 
-	by_schedule = {}
-	for row in rows:
-		by_schedule.setdefault((row.schedule, row.loan_disbursement), []).append(row.name)
-
-	for (schedule, disbursement), names in by_schedule.items():
-		(
-			frappe.qb.update(LIA)
-			.set(LIA.loan_repayment_schedule, schedule)
-			.set(LIA.loan_disbursement, disbursement)
-			.where(LIA.name.isin(names))
-			.run()
-		)
+	(
+		frappe.qb.update(LIA)
+		.set(LIA.loan_repayment_schedule, SubQuery(schedule))
+		.set(LIA.loan_disbursement, SubQuery(disbursement))
+		.where(LIA.repayment_schedule_name.isnotnull() & (LIA.repayment_schedule_name != ""))
+		.where(LIA.loan_repayment_schedule.isnull() | (LIA.loan_repayment_schedule == ""))
+		.run()
+	)
