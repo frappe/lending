@@ -1516,6 +1516,7 @@ class TestPortalSwitches(LendingTestSuite):
 				"loan_pages",
 				"application_pages",
 				"new_application_page",
+				"secured_pages",
 				"statement_pages",
 				"profile_page",
 				"apply_page",

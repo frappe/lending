@@ -24,7 +24,19 @@
   "portal_secondary_color",
   "portal_footer_section",
   "portal_copyright",
-  "portal_footer_links"
+  "portal_footer_links",
+  "portal_secured_loans_section",
+  "portal_secured_loans",
+  "portal_loan_approval",
+  "collateral_section",
+  "enable_margin_call",
+  "margin_cure_days",
+  "column_break_collateral",
+  "sale_charge",
+  "mutual_fund_section",
+  "mutual_fund_registry_adapter",
+  "column_break_mutual_fund",
+  "mutual_fund_nav_adapter"
  ],
  "fields": [
   {
@@ -153,13 +165,88 @@
    "fieldtype": "Table",
    "label": "Portal Footer Links",
    "options": "Top Bar Item"
+  },
+  {
+   "depends_on": "enable_borrower_portal",
+   "description": "A logged-in borrower can apply online against the collateral listed here, from pledging it to an open loan. No credit bureau report is pulled: the collateral secures the loan.",
+   "fieldname": "portal_secured_loans_section",
+   "fieldtype": "Section Break",
+   "label": "Secured Loans on the Portal"
+  },
+  {
+   "description": "One row per collateral. A collateral with no row is shown to borrowers as coming soon",
+   "fieldname": "portal_secured_loans",
+   "fieldtype": "Table",
+   "label": "Loan Product per Collateral",
+   "options": "Portal Secured Loan"
+  },
+  {
+   "default": "Automatic",
+   "description": "Automatic: the loan opens as soon as the borrower signs the sanction letter. Staff Review: the application waits for staff to approve it and create the loan.",
+   "fieldname": "portal_loan_approval",
+   "fieldtype": "Select",
+   "label": "Approve Portal Loans",
+   "options": "Automatic\nStaff Review"
+  },
+  {
+   "fieldname": "collateral_section",
+   "fieldtype": "Section Break",
+   "label": "Collateral"
+  },
+  {
+   "default": "0",
+   "description": "Every day, send a margin call notice for each new Loan Security Shortfall, escalate it when its cure period ends and draft a Loan Security Sale",
+   "fieldname": "enable_margin_call",
+   "fieldtype": "Check",
+   "label": "Enable Margin Call"
+  },
+  {
+   "default": "7",
+   "depends_on": "enable_margin_call",
+   "description": "Working days the borrower has to cure a margin call, counted from the notice",
+   "fieldname": "margin_cure_days",
+   "fieldtype": "Int",
+   "label": "Margin Cure Days",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "column_break_collateral",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The charge item for the fee a Loan Security Sale charges the borrower",
+   "fieldname": "sale_charge",
+   "fieldtype": "Link",
+   "label": "Sale Charge",
+   "options": "Item"
+  },
+  {
+   "fieldname": "mutual_fund_section",
+   "fieldtype": "Section Break",
+   "label": "Mutual Funds"
+  },
+  {
+   "description": "Fetches holdings and marks, revokes and invokes liens. Leave empty to do these steps by hand.",
+   "fieldname": "mutual_fund_registry_adapter",
+   "fieldtype": "Select",
+   "label": "Mutual Fund Registry Adapter"
+  },
+  {
+   "fieldname": "column_break_mutual_fund",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Prices every mutual fund type each day from this NAV source. Leave empty to enter the prices by hand.",
+   "fieldname": "mutual_fund_nav_adapter",
+   "fieldtype": "Select",
+   "label": "Mutual Fund NAV Adapter"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-10-07 12:00:00.000000",
+ "modified": "2026-12-04 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Lending Settings",

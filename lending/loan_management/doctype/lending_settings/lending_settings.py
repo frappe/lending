@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint
 
@@ -9,6 +10,8 @@ from lending.portal.brand import brand_style, swatch
 from lending.portal.presets import CUSTOM, PRESETS, resolve
 
 APPLY_ROUTE = "/apply"
+# Pages a visitor uses to become a borrower, published only with the public form.
+PUBLIC_APPLY_ROUTES = (APPLY_ROUTE, "/register")
 
 
 class LendingSettings(Document):
@@ -21,17 +24,27 @@ class LendingSettings(Document):
 		from frappe.types import DF
 		from frappe.website.doctype.top_bar_item.top_bar_item import TopBarItem
 
+		from lending.loan_management.doctype.portal_secured_loan.portal_secured_loan import (
+			PortalSecuredLoan,
+		)
+
 		auto_create_customer: DF.Check
 		enable_borrower_portal: DF.Check
+		enable_margin_call: DF.Check
 		enable_public_apply: DF.Check
+		margin_cure_days: DF.Int
+		mutual_fund_nav_adapter: DF.Literal[None]
+		mutual_fund_registry_adapter: DF.Literal[None]
 		portal_appearance: DF.Literal["System", "Light", "Dark"]
 		portal_brand_name: DF.Data | None
 		portal_copyright: DF.Data | None
 		portal_footer_links: DF.Table[TopBarItem]
+		portal_loan_approval: DF.Literal["Automatic", "Staff Review"]
 		portal_logo: DF.AttachImage | None
 		portal_logo_dark: DF.AttachImage | None
 		portal_primary_color: DF.Color | None
 		portal_secondary_color: DF.Color | None
+		portal_secured_loans: DF.Table[PortalSecuredLoan]
 		portal_support_email: DF.Data | None
 		portal_theme: DF.Literal[
 			"",
@@ -45,10 +58,30 @@ class LendingSettings(Document):
 			"Graphite",
 			"Custom",
 		]
+		sale_charge: DF.Link | None
 	# end: auto-generated types
+
+	def validate(self):
+		# Sites from before this field read it as 0, which would escalate a margin call on the day after its notice
+		if self.enable_margin_call and cint(self.margin_cure_days) < 1:
+			frappe.throw(
+				_("Set Margin Cure Days to at least 1 before you enable margin calls"),
+				title=_("Margin Cure Days Missing"),
+			)
+
+		self.validate_portal_secured_loans()
 
 	def on_update(self):
 		sync_portal_pages()
+
+	def validate_portal_secured_loans(self):
+		seen = set()
+		for row in self.portal_secured_loans:
+			if row.collateral in seen:
+				frappe.throw(
+					_("Row {0}: {1} already has a loan product").format(row.idx, frappe.bold(_(row.collateral)))
+				)
+			seen.add(row.collateral)
 
 
 @frappe.whitelist()
@@ -84,7 +117,7 @@ def sync_portal_pages():
 
 	changed = False
 	for page in pages:
-		wanted = apply_on if page.route == APPLY_ROUTE else portal_on
+		wanted = apply_on if page.route in PUBLIC_APPLY_ROUTES else portal_on
 		if cint(page.published) == cint(wanted):
 			continue
 
