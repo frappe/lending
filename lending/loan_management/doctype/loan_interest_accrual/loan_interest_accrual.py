@@ -20,6 +20,8 @@ from frappe.utils import (
 	nowdate,
 )
 
+from erpnext.accounts.general_ledger import make_reverse_gl_entries
+
 from lending.loan_management.controllers.loan_controller import LoanController
 from lending.loan_management.doctype.loan_demand.loan_demand import create_loan_demand
 from lending.loan_management.utils import (
@@ -187,6 +189,11 @@ class LoanInterestAccrual(LoanController):
 		# cancelled after consolidation. Posting reversal GL here (on cancel) would defeat consolidation
 		# by creating per-doc GL, so we skip it and let the job net it out.
 		if gl_consolidation_enabled(self.company, self.posting_date):
+			return
+
+		# Imported accruals post no GL but version 15 accruals did, so reverse only what is booked
+		if cancel and self.is_imported:
+			make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name, adv_adj=adv_adj)
 			return
 
 		gle_map = self.build_gl_map()
