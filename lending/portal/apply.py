@@ -643,7 +643,7 @@ def create_account() -> dict:
 	return {
 		"verified": True,
 		"headline": _("Your account is ready"),
-		"message": _("You are signed in as {0}.").format(user.name),
+		"message": _("You are signed in as {0}.").format(email),
 		"offer": [],
 		"reference_note": "",
 		"redirect": "/borrower-portal/overview",

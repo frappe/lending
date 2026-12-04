@@ -10,7 +10,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.model.mapper import get_mapped_doc
 from frappe.query_builder import Criterion
-from frappe.utils import cint, flt, fmt_money
+from frappe.utils import cint, flt, fmt_money, get_user_by_email
 
 from lending.gold_loan.ltv import apply_slab_haircut, set_gold_ltv_cap, validate_credit_assessment
 from lending.loan_management.doctype.loan.loan import (
@@ -108,7 +108,7 @@ class LoanApplication(Document):
 				if existing:
 					self.applicant = existing
 					if customer_owning_email(self.applicant_email_address) == existing:
-						link_portal_user(existing, self.applicant_email_address)
+						link_portal_user(existing, get_user_by_email(self.applicant_email_address))
 					return
 
 				if not (self.applicant_name or "").strip():
@@ -158,7 +158,7 @@ class LoanApplication(Document):
 
 				self.applicant = customer.name
 
-				link_portal_user(customer.name, self.applicant_email_address)
+				link_portal_user(customer.name, get_user_by_email(self.applicant_email_address))
 
 	def validate_status_change(self):
 		# status is editable after submit, but not once a loan exists
