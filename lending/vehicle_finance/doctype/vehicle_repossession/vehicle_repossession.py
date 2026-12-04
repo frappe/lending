@@ -99,7 +99,7 @@ class VehicleRepossession(Document):
 	def set_costs(self):
 		for fieldname in ("yard_in_date", "yard_out_date"):
 			if self.get(fieldname) and getdate(self.get(fieldname)) > getdate(nowdate()):
-				frappe.throw(_("{0} cannot be in the future").format(self.meta.get_label(fieldname)))
+				frappe.throw(_("{0} cannot be in the future").format(_(self.meta.get_label(fieldname))))
 		if self.yard_in_date and getdate(self.yard_in_date) < getdate(self.repossession_date):
 			frappe.throw(_("Yard In Date cannot be before the Repossession Date"))
 		if self.yard_out_date:

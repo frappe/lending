@@ -6,4 +6,4 @@ from frappe.model.document import Document
 
 class VehicleModel(Document):
 	def autoname(self):
-		self.name = " ".join(filter(None, [self.make, self.model_name, self.variant]))
+		self.name = " ".join(part for part in (self.make, self.model_name, self.variant) if part)

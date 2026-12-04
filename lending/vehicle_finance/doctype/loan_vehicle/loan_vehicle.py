@@ -49,9 +49,8 @@ class LoanVehicle(Document):
 			self.applicant_name = frappe.db.get_value("Employee", self.applicant, "employee_name")
 
 	def set_title(self):
-		self.title = " ".join(
-			filter(None, [self.vehicle_model, self.registration_number or self.chassis_number])
-		)
+		parts = [self.vehicle_model, self.registration_number or self.chassis_number]
+		self.title = " ".join(part for part in parts if part)
 
 	def validate_loan_security_type(self):
 		is_vehicle = frappe.db.get_value("Loan Security Type", self.loan_security_type, "is_vehicle")
@@ -67,7 +66,7 @@ class LoanVehicle(Document):
 			return
 
 		missing = [
-			self.meta.get_label(fieldname)
+			_(self.meta.get_label(fieldname))
 			for fieldname in ("chassis_number", "engine_number", "registration_number", "rc_copy")
 			if not self.get(fieldname)
 		]
@@ -91,7 +90,7 @@ class LoanVehicle(Document):
 			if duplicate:
 				frappe.throw(
 					_("{0} {1} is already used on vehicle {2} ({3})").format(
-						self.meta.get_label(fieldname),
+						_(self.meta.get_label(fieldname)),
 						frappe.bold(value),
 						frappe.bold(duplicate.name),
 						duplicate.status,
