@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Lending VERSION\n"
 "Report-Msgid-Bugs-To: contact@frappe.io\n"
-"POT-Creation-Date: 2026-11-22 17:16+0000\n"
-"PO-Revision-Date: 2026-11-22 17:16+0000\n"
+"POT-Creation-Date: 2026-12-06 18:03+0000\n"
+"PO-Revision-Date: 2026-12-06 18:03+0000\n"
 "Last-Translator: contact@frappe.io\n"
 "Language-Team: contact@frappe.io\n"
 "MIME-Version: 1.0\n"
@@ -28,6 +28,23 @@ msgstr ""
 
 #: lending/loan_management/report/loan_security_exposure/loan_security_exposure.py:74
 msgid "% Of Total Portfolio"
+msgstr ""
+
+#: lending/portal/core.py:263 lending/portal/switcher.py:34
+msgid "1 account"
+msgstr ""
+
+#: lending/portal/preview.py:509 lending/portal/statement.py:285
+msgid "1 account covered"
+msgstr ""
+
+#: lending/portal/statement.py:164
+#, python-brace-format
+msgid "1 entry from {1} to {2}"
+msgstr ""
+
+#: lending/portal/core.py:334 lending/portal/preview.py:308
+msgid "1 thing waiting on you"
 msgstr ""
 
 #. Content of the 'Help Text' (HTML) field in DocType 'Process Loan Statement
@@ -68,24 +85,38 @@ msgstr ""
 msgid "=="
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:450
+#: lending/portal/apply.py:333
+#, python-brace-format
+msgid "A PAN is {0} characters."
+msgstr ""
+
+#: lending/loan_origination/decisioning.py:452
 #, python-brace-format
 msgid "A between rule needs two comma separated values. {0} has {1}."
 msgstr ""
 
 #. Description of the 'Bureau Consent Given' (Check) field in DocType 'Loan
 #. Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:307
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:316
 msgid "A bureau pull is refused without this."
 msgstr ""
 
-#: lending/loan_integrations/bureau.py:180
+#: lending/loan_integrations/bureau.py:181
 #, python-brace-format
 msgid "A bureau report link must be https, not {0}."
 msgstr ""
 
 #: lending/loan_management/doctype/loan_installment_skip_request/loan_installment_skip_request.py:443
 msgid "A demand is already generated for an installment to skip. Create a new request."
+msgstr ""
+
+#: lending/portal/loans.py:133
+#, python-brace-format
+msgid "A disbursement of {0} is being prepared."
+msgstr ""
+
+#: lending/portal/apply.py:122
+msgid "A few questions, one at a time. Most people are through in two minutes."
 msgstr ""
 
 #. Description of the 'Variable' (Autocomplete) field in DocType 'Decision
@@ -106,6 +137,11 @@ msgstr ""
 msgid "A lead cannot be converted to a Loan Application until every enabled medium is verified."
 msgstr ""
 
+#: lending/portal/apply.py:113
+#, python-brace-format
+msgid "A loan that fits,{0}without the paperwork"
+msgstr ""
+
 #: lending/loan_integrations/api.py:30
 #, python-brace-format
 msgid "A {0} call for {1} is still open as {2}. Settle that request before asking again."
@@ -116,23 +152,33 @@ msgstr ""
 msgid "ALM Audit Report"
 msgstr ""
 
+#: lending/portal/apply.py:147
+msgid "About you"
+msgstr ""
+
 #. Label of the account_info (Section Break) field in DocType 'Loan'
 #: lending/loan_management/doctype/loan/loan.json:246
 msgid "Account Info"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_product/loan_product.py:119
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:25
+#: lending/portal/core.py:270 lending/portal/core.py:306
+#: lending/portal/preview.py:293
+msgid "Account overview"
+msgstr ""
+
+#: lending/loan_management/doctype/loan_product/loan_product.py:121
 #, python-brace-format
 msgid "Account {0} does not belong to company {1}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:196
+#: lending/loan_management/doctype/loan/loan.py:197
 #, python-brace-format
 msgid "Account {0} does not belongs to company {1}"
 msgstr ""
 
 #. Label of the accounting_tab (Tab Break) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:547
+#: lending/loan_management/doctype/loan_product/loan_product.json:564
 msgid "Accounting"
 msgstr ""
 
@@ -205,6 +251,33 @@ msgstr ""
 msgid "Accrual Type"
 msgstr ""
 
+#: lending/portal/preview.py:456 lending/portal/statement.py:139
+msgid "Across 1 account"
+msgstr ""
+
+#: lending/portal/core.py:701
+msgid "Across 1 live account"
+msgstr ""
+
+#: lending/portal/preview.py:456 lending/portal/statement.py:139
+#, python-brace-format
+msgid "Across {0} accounts"
+msgstr ""
+
+#: lending/portal/core.py:703
+#, python-brace-format
+msgid "Across {0} live accounts"
+msgstr ""
+
+#: lending/portal/profile.py:55
+#, python-brace-format
+msgid "Across {0} profiles"
+msgstr ""
+
+#: lending/portal/core.py:777 lending/portal/preview.py:219
+msgid "Action required"
+msgstr ""
+
 #. Label of the activities_tab (Tab Break) field in DocType 'Collection Case'
 #. Label of the activities (Table) field in DocType 'Collection Case'
 #: lending/loan_management/doctype/collection_case/collection_case.json:190
@@ -240,13 +313,13 @@ msgstr ""
 
 #. Option for the 'BPI Recovery Method' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:554
+#: lending/loan_management/doctype/loan_product/loan_product.json:571
 msgid "Add to First EMI"
 msgstr ""
 
 #. Option for the 'BPI Recovery Method' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:554
+#: lending/loan_management/doctype/loan_product/loan_product.json:571
 msgid "Add to Last EMI"
 msgstr ""
 
@@ -261,7 +334,7 @@ msgstr ""
 msgid "Add to first repayment"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2251
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2328
 msgid "Addition Interest Waiver Account is mandatory"
 msgstr ""
 
@@ -276,13 +349,13 @@ msgstr ""
 
 #. Label of the additional_interest_accounts_section (Section Break) field in
 #. DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:371
+#: lending/loan_management/doctype/loan_product/loan_product.json:388
 msgid "Additional Interest Accounts "
 msgstr ""
 
 #. Label of the additional_interest_accrued (Link) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:382
+#: lending/loan_management/doctype/loan_product/loan_product.json:399
 msgid "Additional Interest Accrued"
 msgstr ""
 
@@ -294,27 +367,27 @@ msgstr ""
 
 #. Label of the additional_interest_income (Link) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:376
+#: lending/loan_management/doctype/loan_product/loan_product.json:393
 msgid "Additional Interest Income"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2267
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2344
 msgid "Additional Interest Income Account is mandatory"
 msgstr ""
 
 #. Label of the additional_interest_receivable (Link) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:392
+#: lending/loan_management/doctype/loan_product/loan_product.json:409
 msgid "Additional Interest Receivable"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2261
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2338
 msgid "Additional Interest Receivable Account is mandatory"
 msgstr ""
 
 #. Label of the additional_interest_suspense (Link) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:398
+#: lending/loan_management/doctype/loan_product/loan_product.json:415
 msgid "Additional Interest Suspense"
 msgstr ""
 
@@ -326,11 +399,11 @@ msgstr ""
 
 #. Label of the additional_interest_waiver (Link) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:404
+#: lending/loan_management/doctype/loan_product/loan_product.json:421
 msgid "Additional Interest Waiver"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2270
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2347
 msgid "Additional Interest Waiver Account is mandatory"
 msgstr ""
 
@@ -347,7 +420,7 @@ msgstr ""
 
 #. Label of the address_links_section (Section Break) field in DocType 'Loan
 #. Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:157
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:166
 msgid "Address Links"
 msgstr ""
 
@@ -364,7 +437,7 @@ msgid "Adds unique constraints to the email and phone number fields of the Custo
 msgstr ""
 
 #. Option for the 'BPI Treatment' (Select) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:561
+#: lending/loan_management/doctype/loan_product/loan_product.json:578
 msgid "Adjust within the EMI amount"
 msgstr ""
 
@@ -437,7 +510,7 @@ msgstr ""
 msgid "After the Skip"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2341
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2418
 msgid "Against Account is mandatory"
 msgstr ""
 
@@ -460,7 +533,7 @@ msgid "Against Loan:"
 msgstr ""
 
 #. Label of the age (Int) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:227
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:236
 msgid "Age"
 msgstr ""
 
@@ -472,6 +545,10 @@ msgstr ""
 #. Loan Statement of Accounts'
 #: lending/loan_management/doctype/process_loan_statement_of_accounts/process_loan_statement_of_accounts.json:119
 msgid "All Loans"
+msgstr ""
+
+#: lending/portal/core.py:758
+msgid "All accounts regular"
 msgstr ""
 
 #. Description of the 'Repost Date' (Date) field in DocType 'Loan Repayment
@@ -502,7 +579,7 @@ msgstr ""
 
 #. Description of the 'Sanctioned Amount Tolerance (%)' (Percent) field in
 #. DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:472
+#: lending/loan_management/doctype/loan_product/loan_product.json:489
 msgid "Allowed percentage by which a new loan can exceed the applicant's sanctioned loan amount limit."
 msgstr ""
 
@@ -514,7 +591,7 @@ msgstr ""
 
 #. Option for the 'BPI Recovery Method' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:554
+#: lending/loan_management/doctype/loan_product/loan_product.json:571
 msgid "Amortized Over Tenure"
 msgstr ""
 
@@ -540,7 +617,7 @@ msgstr ""
 msgid "Amount Paid"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:434
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:436
 msgid "Amount Paid must equal the sum of Principal, Interest, Penalty, Charges, Unbooked Interest, and Unbooked Penalty."
 msgstr ""
 
@@ -562,21 +639,26 @@ msgstr ""
 msgid "Amount on which interest is calculated"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:929
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:981
 #, python-brace-format
 msgid "Amount paid ({0}) cannot be greater than available security deposit ({1})"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1042
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1094
 msgid "Amount paid cannot be greater than payable amount"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1050
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1102
 msgid "Amount paid cannot be less than payable amount for loan closure"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1033
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1085
 msgid "Amount paid cannot be zero"
+msgstr ""
+
+#: lending/portal/applications.py:164 lending/portal/applications.py:351
+#: lending/portal/apply.py:830
+msgid "Amount sought"
 msgstr ""
 
 #. Label of the section_break_7 (Section Break) field in DocType 'Loan Interest
@@ -586,17 +668,29 @@ msgstr ""
 msgid "Amounts"
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:305
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:307
 msgid "An OTP can only be sent while the lead is a draft."
+msgstr ""
+
+#: lending/portal/profile.py:291
+msgid "An address needs at least a first line and a city."
 msgstr ""
 
 #: lending/loan_management/doctype/loan_restructure/loan_restructure.py:120
 msgid "Another Loan Restructure is already initiated for this Loan"
 msgstr ""
 
+#: lending/portal/apply.py:128
+msgid "Answer a few questions"
+msgstr ""
+
 #. Option for the 'Outcome' (Select) field in DocType 'Collection Activity'
 #: lending/loan_management/doctype/collection_activity/collection_activity.json:51
 msgid "Answered"
+msgstr ""
+
+#: lending/portal/theme.py:65
+msgid "Appearance must be light, dark or system."
 msgstr ""
 
 #. Label of the applicant (Dynamic Link) field in DocType 'Collection Case'
@@ -652,7 +746,7 @@ msgstr ""
 #: lending/loan_management/report/loan_statement_of_account/loan_statement_of_account.js:28
 #: lending/loan_management/report/past_cashflow_report/past_cashflow_report.js:37
 #: lending/loan_management/workspace/lending/lending.json:434
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:39
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:40
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:56
 msgid "Applicant"
 msgstr ""
@@ -717,7 +811,7 @@ msgstr ""
 #: lending/loan_management/report/loan_outstanding_report/loan_outstanding_report.py:48
 #: lending/loan_management/report/past_cashflow_report/past_cashflow_report.py:16
 #: lending/loan_origination/doctype/loan_co_applicants/loan_co_applicants.json:18
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:73
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:74
 msgid "Applicant Name"
 msgstr ""
 
@@ -783,9 +877,9 @@ msgstr ""
 #: lending/loan_management/report/loan_security_status/loan_security_status.js:17
 #: lending/loan_management/report/loan_statement_of_account/loan_statement_of_account.js:16
 #: lending/loan_management/report/past_cashflow_report/past_cashflow_report.js:23
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:31
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:32
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:47
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:219
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:228
 msgid "Applicant Type"
 msgstr ""
 
@@ -813,6 +907,13 @@ msgstr ""
 msgid "Applicants not selected."
 msgstr ""
 
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:27
+#: lending/portal/applications.py:73 lending/portal/applications.py:119
+#: lending/portal/applications.py:203 lending/portal/apply.py:726
+#: lending/portal/preview.py:402 lending/portal/search.py:81
+msgid "Application"
+msgstr ""
+
 #: lending/loan_origination/doctype/loan_decision/loan_decision.py:105
 msgid "Application Closed"
 msgstr ""
@@ -822,20 +923,40 @@ msgstr ""
 msgid "Application Date"
 msgstr ""
 
-#. Option for the 'Outcome' (Select) field in DocType 'Decision Rule'
-#. Option for the 'Decision' (Select) field in DocType 'Loan Decision'
-#: lending/loan_management/doctype/loan_installment_skip_request/loan_installment_skip_request.js:45
-#: lending/loan_origination/doctype/decision_rule/decision_rule.json:65
-#: lending/loan_origination/doctype/loan_decision/loan_decision.json:118
-msgid "Approve"
+#: lending/portal/applications.py:286 lending/portal/core.py:1018
+#: lending/portal/preview.py:272
+msgid "Application started"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:362
+#: lending/portal/core.py:1030
+msgid "Application submitted"
+msgstr ""
+
+#: lending/portal/applications.py:84 lending/portal/apply.py:827
+#: lending/portal/preview.py:408
+#, python-brace-format
+msgid "Application {0}"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: lending/loan_origination/dashboard_chart/applications/applications.json:3
+msgid "Applications"
+msgstr ""
+
+#: lending/portal/applications.py:119 lending/portal/loans.py:174
+msgid "Apply for a loan"
+msgstr ""
+
+#: lending/portal/applications.py:125
+msgid "Apply for a loan and you can follow it here."
+msgstr ""
+
+#: lending/loan_origination/decisioning.py:364
 #, python-brace-format
 msgid "Approve downgraded to Refer. {0} could not be checked."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:353
+#: lending/loan_origination/decisioning.py:355
 #, python-brace-format
 msgid "Approve downgraded to Refer. {0} was not scored."
 msgstr ""
@@ -849,6 +970,7 @@ msgstr ""
 #: lending/loan_management/doctype/loan_installment_skip_request/loan_installment_skip_request.json:90
 #: lending/loan_management/doctype/loan_restructure/loan_restructure.json:289
 #: lending/loan_management/doctype/loan_security_release/loan_security_release.json:61
+#: lending/portal/applications.py:307
 msgid "Approved"
 msgstr ""
 
@@ -883,6 +1005,26 @@ msgstr ""
 msgid "As on Date"
 msgstr ""
 
+#: lending/portal/loans.py:261 lending/portal/preview.py:359
+#, python-brace-format
+msgid "As on {0}"
+msgstr ""
+
+#: lending/portal/statement.py:239
+#, python-brace-format
+msgid "As on {0}, {1}"
+msgstr ""
+
+#: lending/portal/applications.py:89 lending/portal/applications.py:161
+#: lending/portal/preview.py:413
+#, python-brace-format
+msgid "As you sent it on {0}"
+msgstr ""
+
+#: lending/portal/applications.py:301
+msgid "Assessed"
+msgstr ""
+
 #. Label of the assigned_agent (Link) field in DocType 'Collection Case'
 #: lending/loan_management/doctype/collection_case/collection_case.json:142
 msgid "Assigned Agent"
@@ -894,6 +1036,11 @@ msgstr ""
 
 #: lending/loan_management/doctype/loan_security_assignment/loan_security_assignment.py:140
 msgid "Atlest one security needs to be assigned"
+msgstr ""
+
+#: lending/portal/search.py:96
+#, python-brace-format
+msgid "Attached to {0}"
 msgstr ""
 
 #. Label of the attribute (Autocomplete) field in DocType 'Scorecard Attribute'
@@ -909,18 +1056,18 @@ msgstr ""
 
 #. Label of the authentication_details_section (Section Break) field in DocType
 #. 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:186
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:195
 msgid "Authentication Details"
 msgstr ""
 
 #. Label of the write_off_amount (Currency) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:196
+#: lending/loan_management/doctype/loan_product/loan_product.json:213
 msgid "Auto Write Off Amount "
 msgstr ""
 
 #. Label of the auto_create_customer (Check) field in DocType 'Lending
 #. Settings'
-#: lending/loan_management/doctype/lending_settings/lending_settings.json:25
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:40
 msgid "Auto create customer"
 msgstr ""
 
@@ -967,6 +1114,10 @@ msgstr ""
 msgid "Available Security Value"
 msgstr ""
 
+#: lending/portal/applications.py:205 lending/portal/applications.py:307
+msgid "Awaited"
+msgstr ""
+
 #. Option for the 'Demand Type' (Select) field in DocType 'Loan Demand'
 #: lending/loan_management/doctype/loan_demand/loan_demand.json:69
 msgid "BPI"
@@ -984,16 +1135,16 @@ msgid "BPI Difference Date"
 msgstr ""
 
 #. Label of the bpi_recovery_method (Select) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:553
+#: lending/loan_management/doctype/loan_product/loan_product.json:570
 msgid "BPI Recovery Method"
 msgstr ""
 
 #. Label of the bpi_treatment (Select) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:560
+#: lending/loan_management/doctype/loan_product/loan_product.json:577
 msgid "BPI Treatment"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:226
+#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:228
 msgid "BPI difference entry"
 msgstr ""
 
@@ -1051,12 +1202,12 @@ msgstr ""
 msgid "Bank Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3478
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3555
 #, python-brace-format
 msgid "Bank Transaction {0} is already fully reconciled"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3506
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3583
 #, python-brace-format
 msgid "Bank Transaction {0} is from {1} {2}, not from the applicant of Loan {3}"
 msgstr ""
@@ -1077,7 +1228,7 @@ msgid "Base Score"
 msgstr ""
 
 #. Label of the section_break_hmca (Section Break) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:57
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:58
 msgid "Basic Details"
 msgstr ""
 
@@ -1123,7 +1274,7 @@ msgstr ""
 
 #. Label of the borrower_portal_section (Section Break) field in DocType
 #. 'Lending Settings'
-#: lending/loan_management/doctype/lending_settings/lending_settings.json:34
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:49
 msgid "Borrower Portal"
 msgstr ""
 
@@ -1178,7 +1329,7 @@ msgstr ""
 
 #. Label of the broken_period_interest_recovery_account (Link) field in DocType
 #. 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:360
+#: lending/loan_management/doctype/loan_product/loan_product.json:377
 msgid "Broken Period Interest Recovery Account"
 msgstr ""
 
@@ -1205,12 +1356,12 @@ msgid "Bulk Repayment Log"
 msgstr ""
 
 #. Label of the bureau (Select) field in DocType 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:58
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:68
 msgid "Bureau"
 msgstr ""
 
 #. Label of the bureau_consent (Check) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:310
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:319
 msgid "Bureau Consent Given"
 msgstr ""
 
@@ -1226,17 +1377,17 @@ msgstr ""
 msgid "Bureau Consent Wording Version"
 msgstr ""
 
-#: lending/loan_integrations/bureau.py:272
+#: lending/loan_integrations/bureau.py:274
 msgid "Bureau Pull Failed"
 msgstr ""
 
 #. Label of the bureau_report (Link) field in DocType 'Loan Lead'
 #: lending/loan_origination/doctype/loan_decision/loan_decision.js:72
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:345
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:354
 msgid "Bureau Report"
 msgstr ""
 
-#: lending/loan_integrations/bureau.py:281
+#: lending/loan_integrations/bureau.py:283
 msgid "Bureau Report Not Stored"
 msgstr ""
 
@@ -1244,12 +1395,14 @@ msgstr ""
 #. Label of the bureau_score (Int) field in DocType 'Loan Lead'
 #: lending/loan_origination/doctype/loan_decision/loan_decision.js:73
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:90
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:337
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:346
 msgid "Bureau Score"
 msgstr ""
 
+#. Option for the 'Offered To' (Select) field in DocType 'Loan Product'
 #. Option for the 'Applicant Type' (Select) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:220
+#: lending/loan_management/doctype/loan_product/loan_product.json:130
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:229
 msgid "Business"
 msgstr ""
 
@@ -1260,12 +1413,12 @@ msgid "CC To"
 msgstr ""
 
 #. Option for the 'Bureau' (Select) field in DocType 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:59
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:69
 msgid "CIBIL"
 msgstr ""
 
 #. Option for the 'Bureau' (Select) field in DocType 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:59
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:69
 msgid "CRIF"
 msgstr ""
 
@@ -1309,17 +1462,27 @@ msgstr ""
 msgid "Cannot cancel Loan Repayment Schedule {0} while Loan Restructure {1} is submitted. Cancel the Loan Restructure first."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:158
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:733
+#, python-brace-format
+msgid "Cannot cancel a payment dated on or before {0}, the date of Normal Restructure {1}. Cancel the Loan Restructure first."
+msgstr ""
+
+#: lending/loan_management/doctype/loan_application/loan_application.py:167
 #, python-brace-format
 msgid "Cannot change status as Loan {0} is already created from this application"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:1009
+#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:284
+#, python-brace-format
+msgid "Cannot change the status of a Loan Restructure that is already {0}. Cancel it instead."
+msgstr ""
+
+#: lending/loan_management/doctype/loan/loan.py:1036
 #, python-brace-format
 msgid "Cannot close loan as there is an outstanding of {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:1061
+#: lending/loan_management/doctype/loan/loan.py:1088
 msgid "Cannot close this loan until full repayment"
 msgstr ""
 
@@ -1327,17 +1490,17 @@ msgstr ""
 msgid "Cannot create loan until application is approved"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2632
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2709
 #, python-brace-format
 msgid "Cannot make Advance or Pre Payments during moratorium period. (Moratorium End Date: {}, Posting Date: {})"
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:248
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:250
 #, python-brace-format
 msgid "Cannot send an OTP to more than {0} leads at a time."
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:519
+#: lending/loan_management/doctype/loan/loan.py:520
 msgid "Cannot un mark as NPA before watch period end date"
 msgstr ""
 
@@ -1366,12 +1529,12 @@ msgstr ""
 msgid "Capitalize Amount"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:603
+#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:618
 #, python-brace-format
 msgid "Capitalize amount for charge {0} cannot be negative"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:606
+#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:621
 #, python-brace-format
 msgid "Capitalize amount for charge {0} cannot exceed overdue amount {1}"
 msgstr ""
@@ -1403,6 +1566,10 @@ msgstr ""
 #. Label of the change_date (Date) field in DocType 'Loan Limit Change Log'
 #: lending/loan_management/doctype/loan_limit_change_log/loan_limit_change_log.json:31
 msgid "Change Date"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:20
+msgid "Charcoal header with blue buttons"
 msgstr ""
 
 #. Label of the charge (Link) field in DocType 'Loan Charge Reference'
@@ -1445,7 +1612,7 @@ msgstr ""
 msgid "Charge Payment"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3517
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3594
 msgid "Charge Payment needs the charges to pay against. Use Edit in Full Page to select them before submitting."
 msgstr ""
 
@@ -1463,14 +1630,18 @@ msgstr ""
 msgid "Charge applied successfully for amount {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:572
+#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:587
 #, python-brace-format
 msgid "Charge {0} does not exist in unpaid demands"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:585
+#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:600
 #, python-brace-format
 msgid "Charge {0} with overdue amount {1} is missing from the charges table. Please refresh the page to get latest charges."
+msgstr ""
+
+#: lending/portal/statement.py:214 lending/portal/statement.py:224
+msgid "Charged"
 msgstr ""
 
 #. Option for the 'Demand Type' (Select) field in DocType 'Loan Demand'
@@ -1485,7 +1656,7 @@ msgstr ""
 #: lending/loan_management/doctype/loan_demand/loan_demand.json:69
 #: lending/loan_management/doctype/loan_demand_offset_detail/loan_demand_offset_detail.json:23
 #: lending/loan_management/doctype/loan_disbursement/loan_disbursement.json:250
-#: lending/loan_management/doctype/loan_product/loan_product.json:287
+#: lending/loan_management/doctype/loan_product/loan_product.json:304
 #: lending/loan_management/doctype/repayment_schedule/repayment_schedule.json:81
 #: lending/workspace_sidebar/lending.json:71
 msgid "Charges"
@@ -1528,6 +1699,22 @@ msgstr ""
 #: lending/loan_management/report/loan_statement_of_account/loan_statement_of_account.py:297
 #, python-brace-format
 msgid "Charges: {0}"
+msgstr ""
+
+#: lending/portal/login.py:52
+msgid "Check your email"
+msgstr ""
+
+#: lending/portal/applications.py:188 lending/portal/apply.py:862
+msgid "Checked against our rules"
+msgstr ""
+
+#: lending/portal/applications.py:193
+msgid "Checks"
+msgstr ""
+
+#: lending/portal/switcher.py:24
+msgid "Choose an account"
 msgstr ""
 
 #. Label of the classification_code (Link) field in DocType 'Collection Case'
@@ -1580,7 +1767,7 @@ msgstr ""
 
 #. Description of the 'Existing Obligations Known' (Check) field in DocType
 #. 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:118
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:128
 msgid "Clear this when the bureau did not report obligations. Total EMI is then read as unknown rather than zero, and affordability rules refer the application."
 msgstr ""
 
@@ -1609,6 +1796,10 @@ msgstr ""
 msgid "Closing Balance"
 msgstr ""
 
+#: lending/portal/statement.py:226
+msgid "Closing balance"
+msgstr ""
+
 #. Label of the closure_date (Date) field in DocType 'Loan'
 #: lending/loan_management/doctype/loan/loan.json:380
 msgid "Closure Date"
@@ -1626,7 +1817,7 @@ msgstr ""
 #. Label of the co_lending_tab (Tab Break) field in DocType 'Loan Repayment
 #. Schedule'
 #: lending/loan_management/doctype/loan_demand/loan_demand.json:266
-#: lending/loan_management/doctype/loan_product/loan_product.json:542
+#: lending/loan_management/doctype/loan_product/loan_product.json:559
 #: lending/loan_management/doctype/loan_repayment/loan_repayment.json:537
 #: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:380
 msgid "Co Lending"
@@ -1659,6 +1850,10 @@ msgstr ""
 msgid "Code length, validity and attempt limits are set in TP OTP Settings."
 msgstr ""
 
+#: lending/portal/preview.py:354
+msgid "Collected upfront"
+msgstr ""
+
 #. Name of a DocType
 #: lending/loan_management/doctype/collection_activity/collection_activity.json:71
 msgid "Collection Activity"
@@ -1683,31 +1878,31 @@ msgstr ""
 
 #. Label of the collection_offset_sequence_section (Section Break) field in
 #. DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:527
+#: lending/loan_management/doctype/loan_product/loan_product.json:544
 msgid "Collection Offset Sequence"
 msgstr ""
 
 #. Label of the collection_offset_sequence_for_settlement_collection (Link)
 #. field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:511
+#: lending/loan_management/doctype/loan_product/loan_product.json:528
 msgid "Collection Offset Sequence for Settlement Collection"
 msgstr ""
 
 #. Label of the collection_offset_sequence_for_standard_asset (Link) field in
 #. DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:493
+#: lending/loan_management/doctype/loan_product/loan_product.json:510
 msgid "Collection Offset Sequence for Standard Asset"
 msgstr ""
 
 #. Label of the collection_offset_sequence_for_sub_standard_asset (Link) field
 #. in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:499
+#: lending/loan_management/doctype/loan_product/loan_product.json:516
 msgid "Collection Offset Sequence for Sub Standard Asset"
 msgstr ""
 
 #. Label of the collection_offset_sequence_for_written_off_asset (Link) field
 #. in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:505
+#: lending/loan_management/doctype/loan_product/loan_product.json:522
 msgid "Collection Offset Sequence for Written Off Asset"
 msgstr ""
 
@@ -1728,73 +1923,6 @@ msgstr ""
 msgid "Collections"
 msgstr ""
 
-#. Label of the company (Link) field in DocType 'Collection Case'
-#. Label of the company (Link) field in DocType 'Dunning Rule'
-#. Label of the company (Link) field in DocType 'Loan'
-#. Label of the company (Link) field in DocType 'Loan Application'
-#. Label of the company (Link) field in DocType 'Loan Balance Adjustment'
-#. Label of the company (Link) field in DocType 'Loan Demand'
-#. Label of the company (Link) field in DocType 'Loan Disbursement'
-#. Label of the company (Link) field in DocType 'Loan Installment Skip Request'
-#. Label of the company (Link) field in DocType 'Loan Interest Accrual'
-#. Label of the company (Link) field in DocType 'Loan Product'
-#. Label of the company (Link) field in DocType 'Loan Refund'
-#. Label of the company (Link) field in DocType 'Loan Repayment'
-#. Label of the company (Link) field in DocType 'Loan Repayment Schedule'
-#. Label of the company (Link) field in DocType 'Loan Restructure'
-#. Label of the company (Link) field in DocType 'Loan Restructure Limit Log'
-#. Label of the company (Link) field in DocType 'Loan Security Assignment'
-#. Label of the company (Link) field in DocType 'Loan Security Release'
-#. Label of the company (Link) field in DocType 'Loan Transfer'
-#. Label of the company (Link) field in DocType 'Loan Write Off'
-#. Label of the company (Link) field in DocType 'Process Collection Dunning'
-#. Label of the company (Link) field in DocType 'Process Loan Accounting'
-#. Label of the company (Link) field in DocType 'Process Loan Interest Accrual'
-#. Label of the company (Link) field in DocType 'Process Loan Statement of
-#. Accounts'
-#. Label of the company (Link) field in DocType 'Sanctioned Loan Amount'
-#. Label of a shortcut in the Lending Workspace
-#. Label of a Workspace Sidebar Item
-#: lending/loan_management/dashboard_chart_source/top_10_pledged_loan_securities/top_10_pledged_loan_securities.js:8
-#: lending/loan_management/doctype/collection_case/collection_case.json:71
-#: lending/loan_management/doctype/dunning_rule/dunning_rule.json:35
-#: lending/loan_management/doctype/loan/loan.json:165
-#: lending/loan_management/doctype/loan_application/loan_application.json:112
-#: lending/loan_management/doctype/loan_balance_adjustment/loan_balance_adjustment.json:66
-#: lending/loan_management/doctype/loan_demand/loan_demand.json:158
-#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.json:100
-#: lending/loan_management/doctype/loan_installment_skip_request/loan_installment_skip_request.json:70
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.json:112
-#: lending/loan_management/doctype/loan_product/loan_product.json:187
-#: lending/loan_management/doctype/loan_refund/loan_refund.json:63
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.json:191
-#: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:186
-#: lending/loan_management/doctype/loan_restructure/loan_restructure.json:121
-#: lending/loan_management/doctype/loan_restructure_limit_log/loan_restructure_limit_log.json:73
-#: lending/loan_management/doctype/loan_security_assignment/loan_security_assignment.json:112
-#: lending/loan_management/doctype/loan_security_release/loan_security_release.json:94
-#: lending/loan_management/doctype/loan_transfer/loan_transfer.json:60
-#: lending/loan_management/doctype/loan_write_off/loan_write_off.json:56
-#: lending/loan_management/doctype/process_collection_dunning/process_collection_dunning.json:42
-#: lending/loan_management/doctype/process_loan_accounting/process_loan_accounting.json:27
-#: lending/loan_management/doctype/process_loan_interest_accrual/process_loan_interest_accrual.json:58
-#: lending/loan_management/doctype/process_loan_statement_of_accounts/process_loan_statement_of_accounts.json:67
-#: lending/loan_management/doctype/sanctioned_loan_amount/sanctioned_loan_amount.json:40
-#: lending/loan_management/report/alm_audit_report/alm_audit_report.js:8
-#: lending/loan_management/report/applicant_wise_loan_security_exposure/applicant_wise_loan_security_exposure.js:9
-#: lending/loan_management/report/disbursement_analysis_report/disbursement_analysis_report.js:8
-#: lending/loan_management/report/future_cashflow_report/future_cashflow_report.js:8
-#: lending/loan_management/report/loan_outstanding_report/loan_outstanding_report.js:8
-#: lending/loan_management/report/loan_repayment_and_closure/loan_repayment_and_closure.js:9
-#: lending/loan_management/report/loan_security_exposure/loan_security_exposure.js:9
-#: lending/loan_management/report/loan_security_status/loan_security_status.js:9
-#: lending/loan_management/report/loan_statement_of_account/loan_statement_of_account.js:8
-#: lending/loan_management/report/past_cashflow_report/past_cashflow_report.js:8
-#: lending/loan_management/workspace/lending/lending.json:678
-#: lending/workspace_sidebar/lending.json:49
-msgid "Company"
-msgstr ""
-
 #. Label of the company_collection_percentage (Percent) field in DocType 'Loan
 #. Partner Shareable'
 #: lending/loan_management/doctype/loan_partner_shareable/loan_partner_shareable.json:55
@@ -1806,17 +1934,21 @@ msgstr ""
 msgid "Completed Tenure"
 msgstr ""
 
+#: lending/portal/applications.py:239
+msgid "Congratulations!"
+msgstr ""
+
 #. Label of the bureau_consent_on (Datetime) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:316
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:325
 msgid "Consent Given On"
 msgstr ""
 
-#: lending/loan_integrations/bureau.py:243
+#: lending/loan_integrations/bureau.py:244
 msgid "Consent Required"
 msgstr ""
 
 #. Label of the bureau_consent_version (Data) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:328
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:337
 msgid "Consent Wording Version"
 msgstr ""
 
@@ -1842,18 +1974,33 @@ msgstr ""
 msgid "Consolidation Details"
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:417
+#: lending/portal/preview.py:567 lending/portal/profile.py:60
+msgid "Contact details and address can be corrected. Name and tax id come from your verified records — write to us to change those."
+msgstr ""
+
+#: lending/portal/applications.py:73 lending/portal/applications.py:148
+#: lending/portal/core.py:493 lending/portal/preview.py:402
+#: lending/portal/preview.py:553 lending/portal/profile.py:50
+msgid "Contact us"
+msgstr ""
+
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:419
 msgid "Cooling Period"
 msgstr ""
 
 #. Label of the cooling_period_days (Int) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:172
+#: lending/loan_management/doctype/loan_product/loan_product.json:189
 msgid "Cooling Period in Days"
 msgstr ""
 
 #. Description of the 'Bureau Score' (Int) field in DocType 'Loan Decision'
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:87
 msgid "Copied from the report so a later pull cannot rewrite this decision."
+msgstr ""
+
+#: lending/portal/core.py:473
+#, python-brace-format
+msgid "Copyright © {0} {1}. All rights reserved."
 msgstr ""
 
 #. Option for the 'Type of FLDG Applicable' (Select) field in DocType 'Loan
@@ -1881,17 +2028,21 @@ msgstr ""
 msgid "Cost Center"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3534
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3611
 #, python-brace-format
 msgid "Cost Center {0} does not belong to company {1}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:206
+#: lending/loan_management/doctype/loan/loan.py:207
 msgid "Cost center is mandatory for loans having rate of interest greater than 0"
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:263
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:265
 msgid "Could not send the OTP."
+msgstr ""
+
+#: lending/portal/apply.py:872
+msgid "Create an account and finish the form to go ahead."
 msgstr ""
 
 #. Label of the credit (Currency) field in DocType 'Process Loan Accounting
@@ -1912,7 +2063,7 @@ msgstr ""
 msgid "Credit Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2399
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2476
 msgid "Credit Account is mandatory"
 msgstr ""
 
@@ -1937,7 +2088,7 @@ msgstr ""
 #. Lead'
 #. Label of the bureau_section (Section Break) field in DocType 'Loan
 #. Origination Settings'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:304
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:313
 #: lending/loan_origination/doctype/loan_origination_settings/loan_origination_settings.json:76
 msgid "Credit Bureau"
 msgstr ""
@@ -1950,9 +2101,13 @@ msgstr ""
 
 #. Name of a DocType
 #. Label of the bureau_report (Link) field in DocType 'Loan Decision'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:138
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:148
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:83
 msgid "Credit Bureau Report"
+msgstr ""
+
+#: lending/portal/apply.py:75
+msgid "Credit line"
 msgstr ""
 
 #. Label of the current_disbursed_amount (Currency) field in DocType 'Loan
@@ -2001,6 +2156,7 @@ msgstr ""
 #. Option for the 'Applicant Type' (Select) field in DocType 'Credit Bureau
 #. Report'
 #. Option for the 'Applicant Type' (Select) field in DocType 'Loan Decision'
+#. Label of the customer (Link) field in DocType 'Loan Lead'
 #. Label of a Workspace Sidebar Item
 #: lending/loan_management/doctype/collection_case/collection_case.json:50
 #: lending/loan_management/doctype/loan/loan.json:111
@@ -2018,23 +2174,28 @@ msgstr ""
 #: lending/loan_management/doctype/process_loan_statement_of_accounts/process_loan_statement_of_accounts.json:112
 #: lending/loan_management/doctype/process_loan_statement_of_accounts_applicant/process_loan_statement_of_accounts_applicant.json:21
 #: lending/loan_management/doctype/sanctioned_loan_amount/sanctioned_loan_amount.json:21
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:32
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:33
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:48
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:105
 #: lending/workspace_sidebar/lending.json:215
 msgid "Customer"
 msgstr ""
 
+#: lending/portal/applications.py:368
+msgid "Customer ID"
+msgstr ""
+
 #. Label of the customer_refund_account (Link) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:481
+#: lending/loan_management/doctype/loan_product/loan_product.json:498
 msgid "Customer Refund Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2289
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2366
 msgid "Customer Refund Account is mandatory"
 msgstr ""
 
 #. Label of the cyclic_day_of_the_month (Int) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:307
+#: lending/loan_management/doctype/loan_product/loan_product.json:324
 msgid "Cyclic Day Of the Month"
 msgstr ""
 
@@ -2044,7 +2205,7 @@ msgid "DPD Log"
 msgstr ""
 
 #. Label of the date_of_birth (Date) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:114
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:123
 msgid "Date Of Birth"
 msgstr ""
 
@@ -2056,7 +2217,7 @@ msgstr ""
 
 #. Description of the 'Cyclic Day Of the Month' (Int) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:304
+#: lending/loan_management/doctype/loan_product/loan_product.json:321
 msgid "Day of every month on which the repayment date is considered"
 msgstr ""
 
@@ -2088,7 +2249,7 @@ msgstr ""
 
 #. Label of the days_past_due_threshold_for_npa (Int) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:244
+#: lending/loan_management/doctype/loan_product/loan_product.json:261
 msgid "Days Past Due Threshold for NPA"
 msgstr ""
 
@@ -2141,6 +2302,8 @@ msgstr ""
 #: lending/loan_management/doctype/loan_installment_skip_request/loan_installment_skip_request.json:146
 #: lending/loan_origination/doctype/loan_decision/loan_decision.js:140
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:117
+#: lending/portal/applications.py:205 lending/portal/applications.py:306
+#: lending/portal/applications.py:309 lending/portal/apply.py:876
 msgid "Decision"
 msgstr ""
 
@@ -2166,6 +2329,31 @@ msgstr ""
 #: lending/loan_origination/doctype/decision_rule/decision_rule.json:65
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:118
 msgid "Decline"
+msgstr ""
+
+#: lending/portal/preview.py:353
+msgid "Deducted from disbursement"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:15
+msgid "Deep and bright greens"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:19
+msgid "Deep and bright violets"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:18
+msgid "Deep and soft purples"
+msgstr ""
+
+#. Label of the portal_appearance (Select) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:121
+msgid "Default Portal Appearance"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:21
+msgid "Define your own palette"
 msgstr ""
 
 #. Label of the delete_gl_entries (Check) field in DocType 'Loan Repayment
@@ -2278,7 +2466,7 @@ msgstr ""
 
 #. Description of the 'How to Handle Advance Payments' (Select) field in
 #. DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:234
+#: lending/loan_management/doctype/loan_product/loan_product.json:251
 msgid "Determines how an advance payment is handled while restructuring the loan schedule. \"Reduce Tenure\" keeps the EMI fixed and reduces the number of periods, while \"Reduce EMI\" keeps the number of periods fixed and reduces the EMI."
 msgstr ""
 
@@ -2305,7 +2493,7 @@ msgstr ""
 msgid "Disbursed Amount"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:529
+#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:531
 #, python-brace-format
 msgid "Disbursed Amount cannot be more than {0} as per loan limit or assigned security value"
 msgstr ""
@@ -2315,7 +2503,7 @@ msgstr ""
 msgid "Disbursed Amount: {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:524
+#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:526
 msgid "Disbursed amount cannot be zero"
 msgstr ""
 
@@ -2331,6 +2519,7 @@ msgstr ""
 #: lending/loan_management/doctype/loan_partner/loan_partner.json:158
 #: lending/loan_management/doctype/process_loan_interest_accrual/process_loan_interest_accrual.json:52
 #: lending/loan_management/report/loan_statement_of_account/loan_statement_of_account.py:246
+#: lending/portal/preview.py:434
 msgid "Disbursement"
 msgstr ""
 
@@ -2340,7 +2529,7 @@ msgstr ""
 #. Label of the disbursement_account (Link) field in DocType 'Loan Product'
 #: lending/loan_management/doctype/loan/loan.json:387
 #: lending/loan_management/doctype/loan_disbursement/loan_disbursement.json:201
-#: lending/loan_management/doctype/loan_product/loan_product.json:203
+#: lending/loan_management/doctype/loan_product/loan_product.json:220
 msgid "Disbursement Account"
 msgstr ""
 
@@ -2380,11 +2569,11 @@ msgstr ""
 msgid "Disbursement References"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:798
+#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:800
 msgid "Disbursement against loan:"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:541
+#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:543
 msgid "Disbursement amount cannot be greater than available limit amount"
 msgstr ""
 
@@ -2393,7 +2582,7 @@ msgstr ""
 msgid "Disbursement and Repayment"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:536
+#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:538
 msgid "Disbursement date is out of approved limit dates"
 msgstr ""
 
@@ -2408,6 +2597,38 @@ msgstr ""
 
 #: lending/loan_management/doctype/loan_security_assignment/loan_security_assignment.js:30
 msgid "Do you really want to release this loan security assignment?"
+msgstr ""
+
+#: lending/portal/preview.py:354
+msgid "Documentation Charges"
+msgstr ""
+
+#: lending/portal/loans.py:64 lending/portal/preview.py:331
+msgid "Download statement"
+msgstr ""
+
+#: lending/portal/preview.py:517 lending/portal/statement.py:296
+#, python-brace-format
+msgid "Download {0} certificate"
+msgstr ""
+
+#: lending/portal/core.py:733 lending/portal/preview.py:298
+#, python-brace-format
+msgid "Due in {0} days"
+msgstr ""
+
+#: lending/portal/core.py:731
+msgid "Due today"
+msgstr ""
+
+#: lending/portal/core.py:697
+#, python-brace-format
+msgid "Due {0}"
+msgstr ""
+
+#: lending/portal/notifications.py:115
+#, python-brace-format
+msgid "Due {0} · {1}"
 msgstr ""
 
 #. Name of a DocType
@@ -2442,7 +2663,7 @@ msgid "EMI (Principal + Interest)"
 msgstr ""
 
 #. Label of the emi_rounding_method (Select) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:568
+#: lending/loan_management/doctype/loan_product/loan_product.json:585
 msgid "EMI Rounding Method"
 msgstr ""
 
@@ -2459,7 +2680,7 @@ msgstr ""
 msgid "Effective Date"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:384
+#: lending/loan_management/doctype/loan_application/loan_application.py:411
 msgid "Either Loan Application, Loan or Applicant details are required to create Loan Security Assignment"
 msgstr ""
 
@@ -2470,8 +2691,12 @@ msgid "Email Content"
 msgstr ""
 
 #. Label of the email_verification_status (Select) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:205
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:214
 msgid "Email Verification Status"
+msgstr ""
+
+#: lending/portal/login.py:92
+msgid "Email login is not switched on. Please try again later."
 msgstr ""
 
 #: lending/loan_management/doctype/process_loan_statement_of_accounts/process_loan_statement_of_accounts.js:14
@@ -2526,7 +2751,7 @@ msgstr ""
 #: lending/loan_management/doctype/process_loan_statement_of_accounts/process_loan_statement_of_accounts.json:112
 #: lending/loan_management/doctype/process_loan_statement_of_accounts_applicant/process_loan_statement_of_accounts_applicant.json:21
 #: lending/loan_management/doctype/sanctioned_loan_amount/sanctioned_loan_amount.json:21
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:32
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:33
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:48
 msgid "Employee"
 msgstr ""
@@ -2538,7 +2763,7 @@ msgid "Employee Loans"
 msgstr ""
 
 #. Label of the employment_type (Select) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:92
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:93
 msgid "Employment Type"
 msgstr ""
 
@@ -2548,10 +2773,21 @@ msgstr ""
 msgid "Enable Auto Email"
 msgstr ""
 
+#. Label of the enable_borrower_portal (Check) field in DocType 'Lending
+#. Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:56
+msgid "Enable Borrower Portal"
+msgstr ""
+
 #. Label of the enable_partner_accounting (Check) field in DocType 'Loan
 #. Partner'
 #: lending/loan_management/doctype/loan_partner/loan_partner.json:266
 msgid "Enable Partner Accounting"
+msgstr ""
+
+#. Label of the enable_public_apply (Check) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:64
+msgid "Enable Public Application Form"
 msgstr ""
 
 #: lending/loan_integrations/base.py:58
@@ -2562,9 +2798,30 @@ msgstr ""
 #. Option for the 'Repayment Date On' (Select) field in DocType 'Loan Product'
 #. Option for the 'Repayment Date On' (Select) field in DocType 'Loan Repayment
 #. Schedule'
-#: lending/loan_management/doctype/loan_product/loan_product.json:230
+#: lending/loan_management/doctype/loan_product/loan_product.json:247
 #: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:209
 msgid "End of the current month"
+msgstr ""
+
+#: lending/portal/applications.py:185
+msgid "Enquiry"
+msgstr ""
+
+#: lending/portal/applications.py:182 lending/portal/apply.py:847
+msgid "Enquiry sent"
+msgstr ""
+
+#: lending/portal/applications.py:154
+#, python-brace-format
+msgid "Enquiry {0}"
+msgstr ""
+
+#: lending/portal/apply.py:146
+msgid "Enter the OTP we sent you."
+msgstr ""
+
+#: lending/portal/apply.py:165
+msgid "Enter the reference number we gave you and the mobile number you applied with."
 msgstr ""
 
 #. Label of the entries_to_cancel (Table) field in DocType 'Loan Repayment
@@ -2579,8 +2836,12 @@ msgstr ""
 msgid "Entries To Repost"
 msgstr ""
 
+#: lending/portal/statement.py:212
+msgid "Entry"
+msgstr ""
+
 #. Option for the 'Bureau' (Select) field in DocType 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:59
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:69
 msgid "Equifax"
 msgstr ""
 
@@ -2608,7 +2869,7 @@ msgstr ""
 
 #. Label of the excess_amount_acceptance_limit (Float) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:468
+#: lending/loan_management/doctype/loan_product/loan_product.json:485
 msgid "Excess Amount Acceptance Limit"
 msgstr ""
 
@@ -2623,23 +2884,23 @@ msgstr ""
 
 #. Description of the 'Excess Amount Acceptance Limit' (Float) field in DocType
 #. 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:465
+#: lending/loan_management/doctype/loan_product/loan_product.json:482
 msgid "Excess amount repayment limit during loan closure"
 msgstr ""
 
 #. Label of the obligations_known (Check) field in DocType 'Credit Bureau
 #. Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:121
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:131
 msgid "Existing Obligations Known"
 msgstr ""
 
 #. Option for the 'Bureau' (Select) field in DocType 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:59
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:69
 msgid "Experian"
 msgstr ""
 
 #. Label of the external_id (Data) field in DocType 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:113
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:123
 msgid "External ID"
 msgstr ""
 
@@ -2703,19 +2964,54 @@ msgstr ""
 msgid "Field Visit"
 msgstr ""
 
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:219
+msgid "Filled with a made-up borrower"
+msgstr ""
+
 #. Label of the filter_duration (Int) field in DocType 'Process Loan Statement
 #. of Accounts'
 #: lending/loan_management/doctype/process_loan_statement_of_accounts/process_loan_statement_of_accounts.json:219
 msgid "Filter Duration (Months)"
 msgstr ""
 
+#: lending/portal/preview.py:505 lending/portal/statement.py:280
+msgid "Final"
+msgstr ""
+
+#: lending/portal/preview.py:502 lending/portal/statement.py:274
+#, python-brace-format
+msgid "Final · amounts paid between {0} and {1}"
+msgstr ""
+
+#: lending/portal/preview.py:504 lending/portal/statement.py:279
+#, python-brace-format
+msgid "Financial year {0}"
+msgstr ""
+
+#: lending/portal/preview.py:494 lending/portal/statement.py:263
+#, python-brace-format
+msgid "Financial year {0} · {1}"
+msgstr ""
+
+#: lending/portal/apply.py:169
+msgid "Find your application"
+msgstr ""
+
 #. Label of the findings_section (Section Break) field in DocType 'Credit
 #. Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:73
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:83
 msgid "Findings"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:101
+#: lending/portal/applications.py:293
+msgid "Finish and submit your application"
+msgstr ""
+
+#: lending/portal/applications.py:225
+msgid "Finish the details and submit it, and we will start the review."
+msgstr ""
+
+#: lending/loan_management/doctype/loan_application/loan_application.py:109
 msgid "First Name is required to create a new Customer."
 msgstr ""
 
@@ -2732,15 +3028,15 @@ msgstr ""
 
 #. Option for the 'Repayment Schedule Type' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:213
+#: lending/loan_management/doctype/loan_product/loan_product.json:230
 msgid "Flat Interest Rate"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:257
+#: lending/loan_management/doctype/loan/loan.py:258
 msgid "Flat Interest Rate loans can only have monthly and yearly repayment frequency"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:253
+#: lending/loan_management/doctype/loan/loan.py:254
 msgid "Flat Interest Rate loans cannot have 'Repay Fixed Amount per Period' repayment method"
 msgstr ""
 
@@ -2757,6 +3053,11 @@ msgstr ""
 #. Label of the foreclosure_type (Select) field in DocType 'Loan Adjustment'
 #: lending/loan_management/doctype/loan_adjustment/loan_adjustment.json:62
 msgid "Foreclosure Type"
+msgstr ""
+
+#. Option for the 'Portal Theme' (Select) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:114
+msgid "Forest"
 msgstr ""
 
 #. Label of the freeze_account (Check) field in DocType 'Loan'
@@ -2786,8 +3087,16 @@ msgid "From Date cannot be after To Date"
 msgstr ""
 
 #. Description of the 'Bureau Score' (Int) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:334
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:343
 msgid "From the most recent bureau report on file for this PAN."
+msgstr ""
+
+#: lending/portal/applications.py:168
+msgid "From your enquiry"
+msgstr ""
+
+#: lending/portal/applications.py:93 lending/portal/preview.py:417
+msgid "From your profile"
 msgstr ""
 
 #. Option for the 'Repayment Type' (Select) field in DocType 'Loan Repayment'
@@ -2800,9 +3109,13 @@ msgstr ""
 msgid "Full Settlement Job"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:991
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1043
 #, python-brace-format
 msgid "Full Settlement cannot be backdated. The value date {0} cannot be earlier than the last repayment value date {1} ({2})."
+msgstr ""
+
+#: lending/portal/core.py:693 lending/portal/core.py:721
+msgid "Fully drawn"
 msgstr ""
 
 #. Name of a report
@@ -2814,8 +3127,16 @@ msgstr ""
 msgid "Future Cashflow Report"
 msgstr ""
 
+#: lending/portal/apply.py:124
+msgid "Get from application to an offer in a few simple steps."
+msgstr ""
+
+#: lending/portal/apply.py:481
+msgid "Good news, you are pre-qualified"
+msgstr ""
+
 #. Label of the grace_period_in_days (Int) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:165
+#: lending/loan_management/doctype/loan_product/loan_product.json:182
 msgid "Grace Period in Days"
 msgstr ""
 
@@ -2833,6 +3154,17 @@ msgstr ""
 #: lending/loan_origination/doctype/scorecard/scorecard.json:60
 #: lending/loan_origination/doctype/scorecard/scorecard.py:44
 msgid "Grade Bands"
+msgstr ""
+
+#. Option for the 'Portal Theme' (Select) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:114
+msgid "Graphite"
+msgstr ""
+
+#. Description of the 'Portal Support Email' (Data) field in DocType 'Lending
+#. Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:73
+msgid "Grievance address for the Contact us link."
 msgstr ""
 
 #. Option for the 'View' (Select) field in DocType 'Process Loan Statement of
@@ -2882,27 +3214,31 @@ msgstr ""
 msgid "Help Text"
 msgstr ""
 
+#: lending/portal/apply.py:123
+msgid "How it works"
+msgstr ""
+
 #. Description of the 'EMI Rounding Method' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:565
+#: lending/loan_management/doctype/loan_product/loan_product.json:582
 msgid "How the calculated EMI is rounded. Round to Nearest rounds off normally. Round Up always rounds up, which can close the loan before the entered tenure. No Rounding keeps the exact value."
 msgstr ""
 
 #. Label of the advance_payment_handling (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:237
+#: lending/loan_management/doctype/loan_product/loan_product.json:254
 msgid "How to Handle Advance Payments"
 msgstr ""
 
 #. Description of the 'No Interest Accrual Till Month End' (Check) field in
 #. DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:218
+#: lending/loan_management/doctype/loan_product/loan_product.json:235
 msgid "If enabled, no interest will be accrued from each disbursement date till the end of the calendar month. Interest accrual will begin from the 1st of the following month."
 msgstr ""
 
 #. Description of the 'Installment Skip Needs Approval' (Check) field in
 #. DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:574
+#: lending/loan_management/doctype/loan_product/loan_product.json:591
 msgid "If unticked, a request to skip an installment is approved as soon as it is saved."
 msgstr ""
 
@@ -2929,7 +3265,7 @@ msgid "In Process Limit"
 msgstr ""
 
 #. Label of the income (Currency) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:214
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:223
 msgid "Income"
 msgstr ""
 
@@ -2938,33 +3274,52 @@ msgstr ""
 msgid "Income Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1027
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1079
 msgid "Incorrect repayment type, please write off the loan first"
 msgstr ""
 
 #. Label of the indicative_amount (Currency) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:274
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:283
 msgid "Indicative Amount"
 msgstr ""
 
 #. Label of the indicative_roi (Percent) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:282
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:291
 msgid "Indicative Rate of Interest"
 msgstr ""
 
 #. Label of the indicative_tenure (Int) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:290
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:299
 msgid "Indicative Tenure"
+msgstr ""
+
+#: lending/portal/apply.py:470
+msgid "Indicative amount"
 msgstr ""
 
 #. Description of the 'Pre-Qualification Status' (Select) field in DocType
 #. 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:240
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:249
 msgid "Indicative only. Decided on declared income before anything was verified, so it does not hold the lead back from becoming an application."
 msgstr ""
 
+#: lending/portal/apply.py:473
+msgid "Indicative rate"
+msgstr ""
+
+#: lending/portal/apply.py:477
+msgid "Indicative tenure"
+msgstr ""
+
+#. Option for the 'Portal Theme' (Select) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:114
+msgid "Indigo"
+msgstr ""
+
+#. Option for the 'Offered To' (Select) field in DocType 'Loan Product'
 #. Option for the 'Applicant Type' (Select) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:220
+#: lending/loan_management/doctype/loan_product/loan_product.json:130
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:229
 msgid "Individual"
 msgstr ""
 
@@ -2976,8 +3331,19 @@ msgstr ""
 #. Lead'
 #: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:128
 #: lending/loan_management/doctype/loan_restructure/loan_restructure.json:289
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:194
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:203
+#: lending/portal/core.py:357 lending/portal/preview.py:314
 msgid "Initiated"
+msgstr ""
+
+#: lending/portal/core.py:860 lending/portal/preview.py:217
+#, python-brace-format
+msgid "Initiated on {0}"
+msgstr ""
+
+#: lending/portal/applications.py:287
+#, python-brace-format
+msgid "Initiated {0}"
 msgstr ""
 
 #. Label of the payment_date (Date) field in DocType 'Loan Skipped Installment'
@@ -3001,7 +3367,7 @@ msgstr ""
 
 #. Label of the installment_skip_needs_approval (Check) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:577
+#: lending/loan_management/doctype/loan_product/loan_product.json:594
 msgid "Installment Skip Needs Approval"
 msgstr ""
 
@@ -3060,20 +3426,25 @@ msgstr ""
 msgid "Installments to Skip"
 msgstr ""
 
+#: lending/portal/applications.py:353
+msgid "Instalments"
+msgstr ""
+
 #. Option for the 'Demand Type' (Select) field in DocType 'Loan Demand Offset
 #. Detail'
 #: lending/loan_management/doctype/loan_demand_offset_detail/loan_demand_offset_detail.json:23
+#: lending/portal/preview.py:439
 msgid "Interest"
 msgstr ""
 
 #. Label of the interest_accounts_section (Section Break) field in DocType
 #. 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:343
+#: lending/loan_management/doctype/loan_product/loan_product.json:360
 msgid "Interest Accounts"
 msgstr ""
 
 #. Label of the interest_accrued_account (Link) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:348
+#: lending/loan_management/doctype/loan_product/loan_product.json:365
 msgid "Interest Accrued Account"
 msgstr ""
 
@@ -3101,7 +3472,7 @@ msgstr ""
 msgid "Interest Amount"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:80
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:82
 msgid "Interest Amount is mandatory"
 msgstr ""
 
@@ -3124,11 +3495,11 @@ msgstr ""
 #. Label of the interest_income_account (Link) field in DocType 'Loan'
 #. Label of the interest_income_account (Link) field in DocType 'Loan Product'
 #: lending/loan_management/doctype/loan/loan.json:272
-#: lending/loan_management/doctype/loan_product/loan_product.json:140
+#: lending/loan_management/doctype/loan_product/loan_product.json:157
 msgid "Interest Income Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2207
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2284
 msgid "Interest Income Account is mandatory"
 msgstr ""
 
@@ -3153,11 +3524,11 @@ msgstr ""
 
 #. Label of the interest_receivable_account (Link) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:274
+#: lending/loan_management/doctype/loan_product/loan_product.json:291
 msgid "Interest Receivable Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2202
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2279
 msgid "Interest Receivable Account is mandatory"
 msgstr ""
 
@@ -3181,11 +3552,11 @@ msgid "Interest Waiver"
 msgstr ""
 
 #. Label of the interest_waiver_account (Link) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:250
+#: lending/loan_management/doctype/loan_product/loan_product.json:267
 msgid "Interest Waiver Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2284
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2361
 msgid "Interest Waiver Account is mandatory"
 msgstr ""
 
@@ -3195,14 +3566,29 @@ msgstr ""
 msgid "Interest Waiver Amount"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:464
+#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:479
 msgid "Interest Waiver Amount cannot be greater than overdue interest"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:284
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:321
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:291
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:328
 #, python-brace-format
 msgid "Interest accrued from {0} to {1} against loan: {2}"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:29
+#: lending/portal/downloads.py:71 lending/portal/preview.py:493
+#: lending/portal/statement.py:262
+msgid "Interest certificate"
+msgstr ""
+
+#: lending/portal/applications.py:354
+msgid "Interest rate"
+msgstr ""
+
+#: lending/portal/core.py:653 lending/portal/preview.py:173
+#, python-brace-format
+msgid "Interest {0}"
 msgstr ""
 
 #: lending/loan_management/report/loan_statement_of_account/loan_statement_of_account.py:293
@@ -3222,7 +3608,7 @@ msgstr ""
 msgid "Internal: JSON list of [doctype, name] pairs for cancelled source docs whose reversal this voucher captured. Used on cancel to reopen exactly those docs, not every cancelled doc in the period."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:885
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:909
 msgid "Invalid Loan Disbursement linked for payment"
 msgstr ""
 
@@ -3331,7 +3717,7 @@ msgstr ""
 #: lending/loan_management/doctype/loan_demand/loan_demand.json:210
 #: lending/loan_management/doctype/loan_disbursement/loan_disbursement.json:221
 #: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.json:120
-#: lending/loan_management/doctype/loan_product/loan_product.json:153
+#: lending/loan_management/doctype/loan_product/loan_product.json:170
 #: lending/loan_management/doctype/loan_repayment/loan_repayment.json:207
 msgid "Is Term Loan"
 msgstr ""
@@ -3347,6 +3733,16 @@ msgstr ""
 msgid "Is Written Off"
 msgstr ""
 
+#: lending/portal/applications.py:169 lending/portal/applications.py:410
+#: lending/portal/preview.py:419
+msgid "Just you"
+msgstr ""
+
+#: lending/portal/apply.py:505
+#, python-brace-format
+msgid "Keep reference {0} to track your application."
+msgstr ""
+
 #. Description of the 'After the Skip' (Select) field in DocType 'Loan
 #. Installment Skip Request'
 #: lending/loan_management/doctype/loan_installment_skip_request/loan_installment_skip_request.json:128
@@ -3358,19 +3754,23 @@ msgstr ""
 msgid "Kept"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:389
+#: lending/loan_origination/decisioning.py:391
 #, python-brace-format
 msgid "Kept the higher recommended rate of interest. {0} would have priced the risk lower."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:397
+#: lending/loan_origination/decisioning.py:399
 #, python-brace-format
 msgid "Kept the tighter amount cap. {0} would have been looser."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:405
+#: lending/loan_origination/decisioning.py:407
 #, python-brace-format
 msgid "Kept the tighter tenure cap. {0} would have been looser."
+msgstr ""
+
+#: lending/portal/loans.py:72 lending/portal/preview.py:351
+msgid "Key information about your loan."
 msgstr ""
 
 #. Option for the 'Strategy Type' (Select) field in DocType 'Decision Strategy'
@@ -3378,15 +3778,15 @@ msgstr ""
 msgid "Knockout"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:132
+#: lending/loan_origination/decisioning.py:134
 msgid "Knockout Declined"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:140
+#: lending/loan_origination/decisioning.py:142
 msgid "Knockout Incomplete"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:129
+#: lending/loan_origination/decisioning.py:131
 #, python-brace-format
 msgid "Knockout rules declined this applicant. {0}"
 msgstr ""
@@ -3399,6 +3799,10 @@ msgstr ""
 #. Label of a Card Break in the Lending Workspace
 #: lending/loan_management/workspace/lending/lending.json:631
 msgid "LOS"
+msgstr ""
+
+#: lending/portal/core.py:268 lending/portal/preview.py:291
+msgid "Last 60 days"
 msgstr ""
 
 #. Label of the last_accrual_date (Date) field in DocType 'Loan Interest
@@ -3417,7 +3821,7 @@ msgid "Launch Hardship Restructure"
 msgstr ""
 
 #. Label of the lead_source (Data) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:98
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:99
 msgid "Lead Source"
 msgstr ""
 
@@ -3463,13 +3867,23 @@ msgid "Lending"
 msgstr ""
 
 #. Name of a DocType
-#: lending/loan_management/doctype/lending_settings/lending_settings.json:49
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:165
 msgid "Lending Settings"
 msgstr ""
 
 #. Name of a DocType
 #: lending/loan_management/doctype/lending_telemetry_milestone/lending_telemetry_milestone.json:31
 msgid "Lending Telemetry Milestone"
+msgstr ""
+
+#: lending/portal/apply.py:121
+msgid "Let's get started"
+msgstr ""
+
+#. Description of the 'Enable Public Application Form' (Check) field in DocType
+#. 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:61
+msgid "Lets visitors apply at /apply. Off, only staff can raise a lead."
 msgstr ""
 
 #. Label of the limit_amount (Currency) field in DocType 'Loan Restructure
@@ -3501,7 +3915,7 @@ msgstr ""
 
 #. Option for the 'Repayment Schedule Type' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:213
+#: lending/loan_management/doctype/loan_product/loan_product.json:230
 msgid "Line of Credit"
 msgstr ""
 
@@ -3592,6 +4006,7 @@ msgstr ""
 #: lending/loan_management/report/past_cashflow_report/past_cashflow_report.py:15
 #: lending/loan_management/workspace/lending/lending.json:314
 #: lending/loan_origination/doctype/loan_lead/applicant_exposure.py:67
+#: lending/portal/applications.py:319
 #: lending/public/js/bank_reconciliation_tool.js:15
 #: lending/workspace_sidebar/lending.json:94
 msgid "Loan"
@@ -3618,34 +4033,34 @@ msgstr ""
 #. Label of the loan_account (Link) field in DocType 'Loan Repayment'
 #: lending/loan_management/doctype/loan/loan.json:264
 #: lending/loan_management/doctype/loan_disbursement/loan_disbursement.json:212
-#: lending/loan_management/doctype/loan_product/loan_product.json:130
+#: lending/loan_management/doctype/loan_product/loan_product.json:147
 #: lending/loan_management/doctype/loan_repayment/loan_repayment.json:326
 #: lending/loan_management/report/disbursement_analysis_report/disbursement_analysis_report.py:19
 msgid "Loan Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_product/loan_product.py:126
+#: lending/loan_management/doctype/loan_product/loan_product.py:128
 msgid "Loan Account and Payment Account cannot be same"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2198
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2228
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2256
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2275
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2305
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2333
 msgid "Loan Account is mandatory"
 msgstr ""
 
 #. Label of the account_details_section (Section Break) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:119
+#: lending/loan_management/doctype/loan_product/loan_product.json:136
 msgid "Loan Accounts"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:1240
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:1247
 #, python-brace-format
 msgid "Loan Accrual Frequency not set for company {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:442
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:449
 msgid "Loan Accrual Frequency not set in the Company DocType."
 msgstr ""
 
@@ -3690,7 +4105,7 @@ msgstr ""
 #: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:103
 #: lending/loan_management/doctype/loan_security_shortfall/loan_security_shortfall.json:37
 #: lending/loan_management/report/loan_outstanding_report/loan_outstanding_report.py:50
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:129
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:138
 msgid "Loan Amount"
 msgstr ""
 
@@ -3706,17 +4121,17 @@ msgstr ""
 msgid "Loan Amount Percentage"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:198
+#: lending/loan_management/doctype/loan_application/loan_application.py:207
 #, python-brace-format
 msgid "Loan Amount cannot exceed Maximum Loan Amount of {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:203
+#: lending/loan_management/doctype/loan_application/loan_application.py:212
 #, python-brace-format
 msgid "Loan Amount exceeds maximum loan amount of {0} as per proposed securities"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:191
+#: lending/loan_management/doctype/loan_application/loan_application.py:200
 msgid "Loan Amount is mandatory"
 msgstr ""
 
@@ -3743,6 +4158,21 @@ msgstr ""
 msgid "Loan Application Document"
 msgstr ""
 
+#. Name of a Dashboard Chart
+#: lending/loan_origination/dashboard_chart/loan_application_statuses/loan_application_statuses.json:3
+msgid "Loan Application Statuses"
+msgstr ""
+
+#: lending/loan_management/doctype/loan/loan.py:657
+#, python-brace-format
+msgid "Loan Application {0} is {1}, not Approved"
+msgstr ""
+
+#: lending/loan_management/doctype/loan/loan.py:651
+#, python-brace-format
+msgid "Loan Application {0} must be submitted before a Loan can be made from it"
+msgstr ""
+
 #. Name of a DocType
 #. Label of a Link in the Lending Workspace
 #: lending/loan_management/doctype/loan_balance_adjustment/loan_balance_adjustment.json:167
@@ -3766,7 +4196,7 @@ msgstr ""
 #. Label of a Link in the Lending Workspace
 #: lending/loan_management/doctype/loan/loan.json:591
 #: lending/loan_management/doctype/loan_category/loan_category.json:42
-#: lending/loan_management/doctype/loan_product/loan_product.json:455
+#: lending/loan_management/doctype/loan_product/loan_product.json:472
 #: lending/loan_management/workspace/lending/lending.json:323
 msgid "Loan Category"
 msgstr ""
@@ -3791,7 +4221,7 @@ msgstr ""
 #. Label of the loan_charges (Table) field in DocType 'Loan Product'
 #: lending/loan_management/doctype/loan/loan.json:529
 #: lending/loan_management/doctype/loan_charges/loan_charges.json:100
-#: lending/loan_management/doctype/loan_product/loan_product.json:293
+#: lending/loan_management/doctype/loan_product/loan_product.json:310
 msgid "Loan Charges"
 msgstr ""
 
@@ -3955,9 +4385,14 @@ msgstr ""
 msgid "Loan Disbursement ID"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3525
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3602
 #, python-brace-format
 msgid "Loan Disbursement {0} is not a submitted disbursement of Loan {1}"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: lending/loan_management/dashboard_chart/loan_disbursements/loan_disbursements.json:3
+msgid "Loan Disbursements"
 msgstr ""
 
 #. Label of a Link in the Lending Workspace
@@ -4008,11 +4443,13 @@ msgstr ""
 msgid "Loan Installment Skip Request"
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Name of a DocType
 #. Option for the 'Source' (Select) field in DocType 'Process Loan Accounting
 #. Detail'
 #. Label of a Link in the Lending Workspace
 #. Label of a Workspace Sidebar Item
+#: lending/loan_management/dashboard_chart/loan_interest_accrual/loan_interest_accrual.json:3
 #: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.json:321
 #: lending/loan_management/doctype/process_loan_accounting_detail/process_loan_accounting_detail.json:24
 #: lending/loan_management/workspace/lending/lending.json:515
@@ -4026,9 +4463,11 @@ msgid "Loan LOS User"
 msgstr ""
 
 #. Label of the loan_lead (Link) field in DocType 'Loan Application'
+#. Label of the loan_lead (Link) field in DocType 'Credit Bureau Report'
 #. Name of a DocType
 #: lending/loan_management/doctype/loan_application/loan_application.json:93
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:358
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:53
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:367
 msgid "Loan Lead"
 msgstr ""
 
@@ -4057,7 +4496,7 @@ msgstr ""
 #: lending/loan_management/doctype/loan_installment_skip_request/loan_installment_skip_request.json:204
 #: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.json:350
 #: lending/loan_management/doctype/loan_partner/loan_partner.json:298
-#: lending/loan_management/doctype/loan_product/loan_product.json:611
+#: lending/loan_management/doctype/loan_product/loan_product.json:628
 #: lending/loan_management/doctype/loan_refund/loan_refund.json:188
 #: lending/loan_management/doctype/loan_repayment/loan_repayment.json:622
 #: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:426
@@ -4081,7 +4520,7 @@ msgstr ""
 #: lending/loan_management/doctype/process_loan_statement_of_accounts/process_loan_statement_of_accounts.json:283
 #: lending/loan_management/doctype/sanctioned_loan_amount/sanctioned_loan_amount.json:80
 #: lending/loan_origination/doctype/adverse_action_reason/adverse_action_reason.json:59
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:167
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:177
 #: lending/loan_origination/doctype/decision_strategy/decision_strategy.json:102
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:228
 #: lending/loan_origination/doctype/scorecard/scorecard.json:100
@@ -4104,7 +4543,7 @@ msgstr ""
 #. Label of the loan_origination_section (Section Break) field in DocType
 #. 'Lending Settings'
 #. Label of a Workspace Sidebar Item
-#: lending/loan_management/doctype/lending_settings/lending_settings.json:18
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:33
 #: lending/workspace_sidebar/lending.json:205
 msgid "Loan Origination"
 msgstr ""
@@ -4205,7 +4644,7 @@ msgstr ""
 
 #. Label of the loan_partners (Table MultiSelect) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:313
+#: lending/loan_management/doctype/loan_product/loan_product.json:330
 msgid "Loan Partners"
 msgstr ""
 
@@ -4258,7 +4697,7 @@ msgstr ""
 #: lending/loan_management/doctype/loan_disbursement/loan_disbursement.json:242
 #: lending/loan_management/doctype/loan_installment_skip_request/loan_installment_skip_request.json:78
 #: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.json:158
-#: lending/loan_management/doctype/loan_product/loan_product.json:585
+#: lending/loan_management/doctype/loan_product/loan_product.json:602
 #: lending/loan_management/doctype/loan_refund/loan_refund.json:142
 #: lending/loan_management/doctype/loan_repayment/loan_repayment.json:140
 #: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:79
@@ -4283,7 +4722,7 @@ msgstr ""
 #: lending/loan_management/report/past_cashflow_report/past_cashflow_report.py:18
 #: lending/loan_management/workspace/lending/lending.json:334
 #: lending/loan_origination/doctype/decision_strategy/decision_strategy.json:41
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:121
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:130
 #: lending/loan_origination/doctype/scorecard/scorecard.json:32
 #: lending/workspace_sidebar/lending.json:60
 msgid "Loan Product"
@@ -4409,7 +4848,7 @@ msgstr ""
 msgid "Loan Repayment and Closure"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3475
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3552
 msgid "Loan Repayment can only be created against a deposit"
 msgstr ""
 
@@ -4424,7 +4863,7 @@ msgstr ""
 #: lending/loan_management/doctype/loan_disbursement/loan_disbursement.json:450
 #: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.json:361
 #: lending/loan_management/doctype/loan_partner/loan_partner.json:308
-#: lending/loan_management/doctype/loan_product/loan_product.json:621
+#: lending/loan_management/doctype/loan_product/loan_product.json:638
 #: lending/loan_management/doctype/loan_refund/loan_refund.json:199
 #: lending/loan_management/doctype/loan_repayment/loan_repayment.json:633
 #: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:437
@@ -4536,7 +4975,7 @@ msgstr ""
 msgid "Loan Security Assignment"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:408
+#: lending/loan_management/doctype/loan_application/loan_application.py:435
 #, python-brace-format
 msgid "Loan Security Assignment Created : {0}"
 msgstr ""
@@ -4759,7 +5198,7 @@ msgstr ""
 #. Name of a role
 #: lending/loan_management/doctype/loan_application/loan_application.json:493
 #: lending/loan_origination/doctype/adverse_action_reason/adverse_action_reason.json:69
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:180
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:190
 #: lending/loan_origination/doctype/decision_strategy/decision_strategy.json:112
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:240
 #: lending/loan_origination/doctype/scorecard/scorecard.json:110
@@ -4778,17 +5217,31 @@ msgstr ""
 
 #. Description of the 'Auto Write Off Amount ' (Currency) field in DocType
 #. 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:193
+#: lending/loan_management/doctype/loan_product/loan_product.json:210
 msgid "Loan Write Off will be automatically created on loan closure request if pending amount is below this limit"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:641
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:26
+#: lending/portal/applications.py:316 lending/portal/loans.py:174
+#: lending/portal/search.py:72
+msgid "Loan account"
+msgstr ""
+
+#: lending/loan_management/doctype/loan/loan.py:668
 #, python-brace-format
 msgid "Loan amount cannot be greater than {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:645
+#: lending/loan_management/doctype/loan/loan.py:672
 msgid "Loan amount is mandatory"
+msgstr ""
+
+#: lending/portal/core.py:952 lending/portal/preview.py:191
+msgid "Loan amount received"
+msgstr ""
+
+#: lending/portal/core.py:399
+msgid "Loan application"
 msgstr ""
 
 #. Description of the 'Is NPA' (Check) field in DocType 'Loan'
@@ -4796,27 +5249,31 @@ msgstr ""
 msgid "Loan is a Non Performing Asset"
 msgstr ""
 
+#: lending/portal/core.py:780 lending/portal/core.py:1043
+msgid "Loan sanctioned"
+msgstr ""
+
 #: lending/loan_management/doctype/loan_write_off/loan_write_off.py:290
 #, python-brace-format
 msgid "Loan {0} closed"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3498
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3575
 #, python-brace-format
 msgid "Loan {0} does not belong to the company of Bank Account {1}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3491
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3568
 #, python-brace-format
 msgid "Loan {0} does not exist"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3494
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3571
 #, python-brace-format
 msgid "Loan {0} must be submitted"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1015
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1067
 #, python-brace-format
 msgid "Loan {0}: Cannot post {1} after Full Settlement. Only Interest, Penalty, or Charges Waiver can be posted after a Full Settlement."
 msgstr ""
@@ -4832,8 +5289,17 @@ msgstr ""
 
 #. Description of the 'Days Past Due Threshold for NPA' (Int) field in DocType
 #. 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:241
+#: lending/loan_management/doctype/loan_product/loan_product.json:258
 msgid "Loans will be marked as NPA when the days past due count exceed this threshold"
+msgstr ""
+
+#: lending/portal/apply.py:834
+msgid "Log in to see more once your account is open."
+msgstr ""
+
+#: lending/portal/login.py:50
+#, python-brace-format
+msgid "Log in to {0}"
 msgstr ""
 
 #. Option for the 'Foreclosure Type' (Select) field in DocType 'Loan
@@ -4855,7 +5321,7 @@ msgid "Manual Remarks"
 msgstr ""
 
 #. Description of the 'Bureau' (Select) field in DocType 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:53
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:63
 msgid "Manual is a score keyed in by an underwriter, not pulled from a bureau."
 msgstr ""
 
@@ -4905,11 +5371,11 @@ msgstr ""
 #. Label of the maximum_loan_amount (Currency) field in DocType 'Loan Product'
 #: lending/loan_management/doctype/loan/loan.json:364
 #: lending/loan_management/doctype/loan_application/loan_application.json:267
-#: lending/loan_management/doctype/loan_product/loan_product.json:94
+#: lending/loan_management/doctype/loan_product/loan_product.json:96
 msgid "Maximum Loan Amount"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:648
+#: lending/loan_management/doctype/loan/loan.py:675
 msgid "Maximum Loan Amount is mandatory for secured Loans without a Loan Application"
 msgstr ""
 
@@ -4924,7 +5390,7 @@ msgstr ""
 msgid "Maximum loan allowed against the remaining securities is {0}"
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:286
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:288
 #, python-brace-format
 msgid "Medium must be one of: {0}."
 msgstr ""
@@ -4966,7 +5432,7 @@ msgstr ""
 msgid "Migration Date"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:285
+#: lending/loan_management/doctype/loan/loan.py:286
 msgid "Migration Date is mandatory for imported loans"
 msgstr ""
 
@@ -5003,7 +5469,7 @@ msgstr ""
 
 #. Label of the min_days_bw_disbursement_first_repayment (Int) field in DocType
 #. 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:336
+#: lending/loan_management/doctype/loan_product/loan_product.json:353
 msgid "Minimum days between Disbursement date and first Repayment date"
 msgstr ""
 
@@ -5014,8 +5480,12 @@ msgstr ""
 
 #. Label of the mobile_verification_status (Select) field in DocType 'Loan
 #. Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:192
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:201
 msgid "Mobile Verification Status"
+msgstr ""
+
+#: lending/portal/apply.py:192
+msgid "Mobile verification is not switched on. Please try again later."
 msgstr ""
 
 #. Label of the mode_of_payment (Link) field in DocType 'Loan Disbursement'
@@ -5025,7 +5495,7 @@ msgstr ""
 msgid "Mode Of Payment"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3531
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3608
 #, python-brace-format
 msgid "Mode of Payment {0} does not exist"
 msgstr ""
@@ -5049,12 +5519,12 @@ msgstr ""
 msgid "Monthly Repayment Amount"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:172
-#: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.py:1072
+#: lending/loan_management/doctype/loan_application/loan_application.py:181
+#: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.py:1076
 msgid "Monthly Repayment Amount cannot be greater than Loan Amount"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:248
+#: lending/loan_management/doctype/loan/loan.py:249
 msgid "Monthly Repayment Amount is mandatory for term loans"
 msgstr ""
 
@@ -5068,19 +5538,19 @@ msgstr ""
 
 #. Option for the 'Repayment Schedule Type' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:213
+#: lending/loan_management/doctype/loan_product/loan_product.json:230
 msgid "Monthly as per cycle date"
 msgstr ""
 
 #. Option for the 'Repayment Schedule Type' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:213
+#: lending/loan_management/doctype/loan_product/loan_product.json:230
 msgid "Monthly as per repayment start date"
 msgstr ""
 
 #. Description of the 'Total EMI' (Currency) field in DocType 'Credit Bureau
 #. Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:82
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:92
 msgid "Monthly obligations already reported against this applicant."
 msgstr ""
 
@@ -5114,6 +5584,12 @@ msgstr ""
 msgid "Moratorium Type"
 msgstr ""
 
+#. Description of the 'Portal Logo' (Attach Image) field in DocType 'Lending
+#. Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:84
+msgid "Must be a public file."
+msgstr ""
+
 #. Label of the npa (Check) field in DocType 'Loan NPA Log'
 #: lending/loan_management/doctype/loan_npa_log/loan_npa_log.json:27
 msgid "NPA"
@@ -5129,12 +5605,23 @@ msgstr ""
 msgid "NPA Logs"
 msgstr ""
 
+#. Option for the 'Portal Theme' (Select) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:114
+msgid "Navy & Teal"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:14
+msgid "Navy header with teal buttons"
+msgstr ""
+
 #. Label of the new_loan_amount (Currency) field in DocType 'Loan Restructure'
 #: lending/loan_management/doctype/loan_restructure/loan_restructure.json:219
 msgid "New Loan Amount"
 msgstr ""
 
+#. Name of a Dashboard Chart
 #. Label of a chart in the Lending Workspace
+#: lending/loan_management/dashboard_chart/new_loans/new_loans.json:3
 #: lending/loan_management/workspace/lending/lending.json:6
 msgid "New Loans"
 msgstr ""
@@ -5168,13 +5655,30 @@ msgstr ""
 msgid "New Repayment Start Date"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:572
+#: lending/portal/apply.py:722 lending/portal/apply.py:727
+msgid "New application"
+msgstr ""
+
+#: lending/loan_management/doctype/loan/loan.py:573
 msgid "New maximum limit amount cannot be lesser than the utilized limit amount"
 msgstr ""
 
 #. Label of the next_action_date (Date) field in DocType 'Collection Case'
 #: lending/loan_management/doctype/collection_case/collection_case.json:149
 msgid "Next Action Date"
+msgstr ""
+
+#: lending/portal/core.py:568 lending/portal/preview.py:243
+#, python-brace-format
+msgid "Next due {0} · {1}"
+msgstr ""
+
+#: lending/portal/core.py:266 lending/portal/preview.py:289
+msgid "Next four instalments"
+msgstr ""
+
+#: lending/portal/core.py:400
+msgid "Next repayment"
 msgstr ""
 
 #: lending/loan_integrations/base.py:101
@@ -5190,7 +5694,7 @@ msgstr ""
 #. Label of the no_interest_till_month_end (Check) field in DocType 'Loan
 #. Product'
 #: lending/loan_management/doctype/loan/loan.json:452
-#: lending/loan_management/doctype/loan_product/loan_product.json:221
+#: lending/loan_management/doctype/loan_product/loan_product.json:238
 msgid "No Interest Accrual Till Month End"
 msgstr ""
 
@@ -5206,7 +5710,7 @@ msgstr ""
 
 #. Option for the 'EMI Rounding Method' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:569
+#: lending/loan_management/doctype/loan_product/loan_product.json:586
 msgid "No Rounding"
 msgstr ""
 
@@ -5215,9 +5719,21 @@ msgstr ""
 msgid "No active repayment schedule found for Loan {0}"
 msgstr ""
 
+#: lending/portal/core.py:292
+msgid "No activity"
+msgstr ""
+
 #: lending/loan_integrations/adapters/__init__.py:48
 #, python-brace-format
 msgid "No adapter is registered for {0}. Registered adapters: {1}."
+msgstr ""
+
+#: lending/portal/applications.py:123
+msgid "No application yet"
+msgstr ""
+
+#: lending/portal/apply.py:116
+msgid "No effect"
 msgstr ""
 
 #: lending/loan_origination/doctype/loan_decision/loan_decision.js:121
@@ -5225,20 +5741,41 @@ msgstr ""
 msgid "No enabled Underwriting strategy applies to {0}, so this application cannot be decided at all."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:221
+#: lending/loan_origination/decisioning.py:223
 #, python-brace-format
 msgid "No enabled {0} strategy applies to {1}, so no rule was checked."
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:1296
+#: lending/portal/statement.py:168
+#, python-brace-format
+msgid "No entries between {0} and {1}"
+msgstr ""
+
+#: lending/loan_management/doctype/loan/loan.py:1348
 msgid "No excess amount pending for refund"
+msgstr ""
+
+#: lending/portal/apply.py:118
+msgid "No fee"
+msgstr ""
+
+#: lending/portal/core.py:297 lending/portal/core.py:739
+msgid "No live accounts"
+msgstr ""
+
+#: lending/portal/loans.py:179
+msgid "No loan accounts yet"
 msgstr ""
 
 #: lending/loan_management/doctype/loan_transfer/loan_transfer.py:42
 msgid "No loans found for this applicant or branch"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:130
+#: lending/portal/apply.py:117
+msgid "No obligation"
+msgstr ""
+
+#: lending/loan_origination/decisioning.py:132
 msgid "No reason code was recorded."
 msgstr ""
 
@@ -5250,7 +5787,7 @@ msgstr ""
 msgid "No underwriting strategy applies to this loan product."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:242
+#: lending/loan_management/doctype/loan_application/loan_application.py:251
 #: lending/loan_management/doctype/loan_security_assignment/loan_security_assignment.py:166
 #, python-brace-format
 msgid "No valid Loan Security Price found for {0}"
@@ -5262,13 +5799,13 @@ msgstr ""
 
 #. Description of the 'Cooling Period in Days' (Int) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:169
+#: lending/loan_management/doctype/loan_product/loan_product.json:186
 msgid "No. of days a rejected applicant has to wait before a lead for this product can be taken forward. Overrides the workflow task's value; 0 falls back to it."
 msgstr ""
 
 #. Description of the 'Grace Period in Days' (Int) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:162
+#: lending/loan_management/doctype/loan_product/loan_product.json:179
 msgid "No. of days from due date until which penalty won't be charged in case of delay in loan repayment"
 msgstr ""
 
@@ -5309,8 +5846,24 @@ msgstr ""
 
 #. Option for the 'Pre-Qualification Status' (Select) field in DocType 'Loan
 #. Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:246
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:255
 msgid "Not Pre-Qualified"
+msgstr ""
+
+#: lending/portal/applications.py:244 lending/portal/applications.py:307
+msgid "Not approved this time"
+msgstr ""
+
+#: lending/portal/applications.py:352
+msgid "Not chosen"
+msgstr ""
+
+#: lending/portal/login.py:116
+msgid "Not in your inbox? Check your spam folder."
+msgstr ""
+
+#: lending/portal/applications.py:369 lending/portal/profile.py:121
+msgid "Not on record"
 msgstr ""
 
 #: lending/loan_origination/doctype/loan_lead/applicant_exposure.py:67
@@ -5318,8 +5871,25 @@ msgstr ""
 msgid "Not permitted to read {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3001
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3078
 msgid "Not permitted to view one or more of the selected loans"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:211
+msgid "Not saved"
+msgstr ""
+
+#: lending/portal/applications.py:355
+msgid "Not stated"
+msgstr ""
+
+#: lending/portal/applications.py:189 lending/portal/apply.py:853
+#: lending/portal/core.py:825
+msgid "Not taken forward"
+msgstr ""
+
+#: lending/portal/applications.py:155
+msgid "Not taken forward this time"
 msgstr ""
 
 #. Label of the notes (Small Text) field in DocType 'Collection Activity'
@@ -5327,9 +5897,42 @@ msgstr ""
 msgid "Notes"
 msgstr ""
 
+#: lending/portal/applications.py:137 lending/portal/applications.py:433
+msgid "Nothing attached yet"
+msgstr ""
+
 #: lending/loan_origination/doctype/loan_decision/loan_decision.js:61
 #, python-brace-format
 msgid "Nothing below has been saved. No Loan Decision was created and {0} was not touched."
+msgstr ""
+
+#: lending/portal/core.py:291 lending/portal/core.py:294
+#: lending/portal/core.py:697 lending/portal/loans.py:218
+msgid "Nothing due"
+msgstr ""
+
+#: lending/portal/notifications.py:70
+msgid "Nothing has happened yet"
+msgstr ""
+
+#: lending/portal/core.py:345
+msgid "Nothing in progress"
+msgstr ""
+
+#: lending/portal/search.py:123
+msgid "Nothing matches that"
+msgstr ""
+
+#: lending/portal/loans.py:183 lending/portal/loans.py:261
+msgid "Nothing outstanding"
+msgstr ""
+
+#: lending/portal/applications.py:129
+msgid "Nothing sent yet"
+msgstr ""
+
+#: lending/portal/notifications.py:91
+msgid "Nothing to do"
 msgstr ""
 
 #: lending/loan_origination/doctype/loan_decision/loan_decision.js:107
@@ -5360,6 +5963,10 @@ msgstr ""
 msgid "Number of months of history to include in each statement."
 msgstr ""
 
+#: lending/portal/apply.py:244
+msgid "Number verified. Now tell us what you need."
+msgstr ""
+
 #. Label of the otp_settings_section (Section Break) field in DocType 'Loan
 #. Origination Settings'
 #: lending/loan_origination/doctype/loan_origination_settings/loan_origination_settings.json:40
@@ -5372,9 +5979,13 @@ msgstr ""
 msgid "OTP Verification Mandatory"
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:309
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:311
 #, python-brace-format
 msgid "OTP for {0} is not enabled in Loan Origination Settings."
+msgstr ""
+
+#: lending/portal/apply.py:212
+msgid "OTP sent"
 msgstr ""
 
 #. Label of the otp_for_email (Check) field in DocType 'Loan Origination
@@ -5387,6 +5998,22 @@ msgstr ""
 #. Settings'
 #: lending/loan_origination/doctype/loan_origination_settings/loan_origination_settings.json:58
 msgid "OTP via SMS"
+msgstr ""
+
+#. Option for the 'Portal Theme' (Select) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:114
+msgid "Ocean"
+msgstr ""
+
+#. Label of the portal_applicant_type (Select) field in DocType 'Loan Product'
+#: lending/loan_management/doctype/loan_product/loan_product.json:129
+msgid "Offered To"
+msgstr ""
+
+#. Description of the 'Show on Borrower Portal' (Check) field in DocType 'Loan
+#. Product'
+#: lending/loan_management/doctype/loan_product/loan_product.json:119
+msgid "Offers this product on the public application form. Disabled means nobody may use it. This means nobody is told it exists."
 msgstr ""
 
 #. Label of the old_emi (Currency) field in DocType 'Loan Restructure'
@@ -5417,7 +6044,7 @@ msgid "Old Tenure"
 msgstr ""
 
 #. Option for the 'BPI Treatment' (Select) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:561
+#: lending/loan_management/doctype/loan_product/loan_product.json:578
 msgid "On top of first EMI"
 msgstr ""
 
@@ -5439,7 +6066,7 @@ msgstr ""
 msgid "Only a request with status Approved or Rejected can be submitted"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:1237
+#: lending/loan_management/doctype/loan/loan.py:1289
 msgid "Only submitted unpledge requests can be approved"
 msgstr ""
 
@@ -5487,12 +6114,16 @@ msgstr ""
 msgid "Opening Principal Outstanding"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:813
+#: lending/loan_management/doctype/loan/loan.py:840
 #, python-brace-format
 msgid "Opening Principal Outstanding {0} cannot be more than the principal due before the Migration Date ({1}). Enter only the overdue principal."
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:717
+#: lending/portal/statement.py:197 lending/portal/statement.py:223
+msgid "Opening balance"
+msgstr ""
+
+#: lending/loan_management/doctype/loan/loan.py:744
 #, python-brace-format
 msgid "Opening entry for imported loan {0}"
 msgstr ""
@@ -5500,6 +6131,12 @@ msgstr ""
 #. Label of the operator (Select) field in DocType 'Decision Rule'
 #: lending/loan_origination/doctype/decision_rule/decision_rule.json:46
 msgid "Operator"
+msgstr ""
+
+#. Description of the 'Portal Logo for Dark Mode' (Attach Image) field in
+#. DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:91
+msgid "Optional. A version of your logo that reads on a dark background, such as one in white. Without it, dark mode shows the Portal Logo on a white tile."
 msgstr ""
 
 #. Label of the organization_type (Select) field in DocType 'Loan Partner'
@@ -5519,6 +6156,34 @@ msgstr ""
 msgid "Other Details"
 msgstr ""
 
+#: lending/portal/apply.py:134
+msgid "Our team checks the details and runs the necessary checks."
+msgstr ""
+
+#: lending/portal/applications.py:299
+msgid "Our team is assessing your application"
+msgstr ""
+
+#: lending/portal/applications.py:191
+msgid "Our team is looking at your enquiry"
+msgstr ""
+
+#: lending/portal/apply.py:865
+msgid "Our team is looking at your enquiry."
+msgstr ""
+
+#: lending/portal/applications.py:201
+msgid "Our team is preparing it"
+msgstr ""
+
+#: lending/portal/apply.py:494
+msgid "Our team will come back to you shortly."
+msgstr ""
+
+#: lending/portal/applications.py:158
+msgid "Our team will look at it and turn it into your application. You can follow it here."
+msgstr ""
+
 #. Label of the outcome (Select) field in DocType 'Collection Activity'
 #. Label of the outcome (Select) field in DocType 'Decision Rule'
 #. Label of the outcome_section (Section Break) field in DocType 'Loan
@@ -5529,7 +6194,7 @@ msgstr ""
 msgid "Outcome"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:371
+#: lending/loan_origination/decisioning.py:373
 #, python-brace-format
 msgid "Outcome {0} superseded by {1}. Its reason codes and terms are dropped."
 msgstr ""
@@ -5563,6 +6228,10 @@ msgstr ""
 msgid "Overdue Amount"
 msgstr ""
 
+#: lending/portal/statement.py:199
+msgid "Owed"
+msgstr ""
+
 #. Label of the own_ratio (Percent) field in DocType 'Loan Partner Adhoc
 #. Charges Shared'
 #: lending/loan_management/doctype/loan_partner_adhoc_charges_shared/loan_partner_adhoc_charges_shared.json:42
@@ -5571,8 +6240,8 @@ msgstr ""
 
 #. Label of the pan (Data) field in DocType 'Credit Bureau Report'
 #. Label of the pan (Data) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:46
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:86
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:47
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:87
 msgid "PAN"
 msgstr ""
 
@@ -5596,6 +6265,7 @@ msgstr ""
 
 #. Option for the 'Outcome' (Select) field in DocType 'Collection Activity'
 #: lending/loan_management/doctype/collection_activity/collection_activity.json:51
+#: lending/portal/statement.py:214 lending/portal/statement.py:225
 msgid "Paid"
 msgstr ""
 
@@ -5653,7 +6323,7 @@ msgstr ""
 msgid "Partner Interest Share"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2403
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2480
 msgid "Partner Interest Share is mandatory"
 msgstr ""
 
@@ -5729,7 +6399,7 @@ msgstr ""
 msgid "Payable Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2401
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2478
 msgid "Payable Account is mandatory"
 msgstr ""
 
@@ -5743,7 +6413,7 @@ msgstr ""
 msgid "Payable Charges"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:130
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:131
 msgid "Payable Charges can only be added if Charge Payment, or for Charges Waiver/Capitalization during Loan Restructure"
 msgstr ""
 
@@ -5760,9 +6430,9 @@ msgstr ""
 msgid "Payment Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2209
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2378
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2520
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2286
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2455
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2597
 msgid "Payment Account is mandatory"
 msgstr ""
 
@@ -5796,6 +6466,14 @@ msgstr ""
 msgid "Payment Type"
 msgstr ""
 
+#: lending/portal/core.py:932 lending/portal/preview.py:201
+msgid "Payment made"
+msgstr ""
+
+#: lending/portal/core.py:752
+msgid "Payment overdue"
+msgstr ""
+
 #. Option for the 'Interest Type' (Select) field in DocType 'Loan Interest
 #. Accrual'
 #: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.json:179
@@ -5823,7 +6501,7 @@ msgid "Penalty"
 msgstr ""
 
 #. Label of the penalty_accrued_account (Link) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:416
+#: lending/loan_management/doctype/loan_product/loan_product.json:433
 msgid "Penalty Accrued Account"
 msgstr ""
 
@@ -5843,7 +6521,7 @@ msgstr ""
 
 #. Label of the penalty_charges_accounts_section (Section Break) field in
 #. DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:411
+#: lending/loan_management/doctype/loan_product/loan_product.json:428
 msgid "Penalty Charges Accounts"
 msgstr ""
 
@@ -5856,23 +6534,23 @@ msgstr ""
 #. Label of the penalty_income_account (Link) field in DocType 'Loan Product'
 #. Label of the penalty_income_account (Link) field in DocType 'Loan Repayment'
 #: lending/loan_management/doctype/loan/loan.json:340
-#: lending/loan_management/doctype/loan_product/loan_product.json:146
+#: lending/loan_management/doctype/loan_product/loan_product.json:163
 #: lending/loan_management/doctype/loan_repayment/loan_repayment.json:335
 msgid "Penalty Income Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2238
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2315
 msgid "Penalty Income Account is mandatory"
 msgstr ""
 
 #. Label of the penalty_interest_rate (Percent) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:159
+#: lending/loan_management/doctype/loan_product/loan_product.json:176
 msgid "Penalty Interest Rate (%)"
 msgstr ""
 
 #. Description of the 'Penalty Interest Rate (%)' (Percent) field in DocType
 #. 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:156
+#: lending/loan_management/doctype/loan_product/loan_product.json:173
 msgid "Penalty Interest Rate is levied on the pending amount on a daily basis in case of delayed repayment "
 msgstr ""
 
@@ -5883,16 +6561,16 @@ msgstr ""
 
 #. Label of the penalty_receivable_account (Link) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:280
+#: lending/loan_management/doctype/loan_product/loan_product.json:297
 msgid "Penalty Receivable Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2232
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2309
 msgid "Penalty Receivable Account is mandatory"
 msgstr ""
 
 #. Label of the penalty_suspense_account (Link) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:426
+#: lending/loan_management/doctype/loan_product/loan_product.json:443
 msgid "Penalty Suspense Account"
 msgstr ""
 
@@ -5905,11 +6583,11 @@ msgid "Penalty Waiver"
 msgstr ""
 
 #. Label of the penalty_waiver_account (Link) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:256
+#: lending/loan_management/doctype/loan_product/loan_product.json:273
 msgid "Penalty Waiver Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:473
+#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:488
 msgid "Penalty Waiver cannot be greater than overdue penalty interest"
 msgstr ""
 
@@ -5955,8 +6633,37 @@ msgstr ""
 msgid "Period Start Date"
 msgstr ""
 
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:30
+#: lending/portal/preview.py:553 lending/portal/profile.py:50
+msgid "Personal details"
+msgstr ""
+
+#: lending/portal/switcher.py:25
+msgid "Pick the loan account you want to see."
+msgstr ""
+
 #: lending/loan_management/doctype/loan_refund/loan_refund.py:137
 msgid "Please add customer refund account in Loan Product"
+msgstr ""
+
+#: lending/portal/apply.py:310
+msgid "Please check your date of birth."
+msgstr ""
+
+#: lending/portal/applications.py:515
+msgid "Please choose a document type from the list."
+msgstr ""
+
+#: lending/portal/applications.py:483
+msgid "Please choose a file."
+msgstr ""
+
+#: lending/portal/apply.py:287
+msgid "Please choose a product from the list."
+msgstr ""
+
+#: lending/portal/apply.py:680
+msgid "Please choose who the loan is for."
 msgstr ""
 
 #: lending/loan_origination/doctype/loan_origination_settings/loan_origination_settings.py:77
@@ -5964,29 +6671,94 @@ msgstr ""
 msgid "Please enable {0} in TP OTP Settings to use {1}."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:165
-#: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.py:1063
+#: lending/loan_management/doctype/loan_application/loan_application.py:174
+#: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.py:1067
 msgid "Please enter Repayment Periods"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.py:1070
+#: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.py:1074
 msgid "Please enter monthly repayment amount"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:170
+#: lending/loan_management/doctype/loan_application/loan_application.py:179
 msgid "Please enter repayment Amount"
+msgstr ""
+
+#: lending/portal/apply.py:227
+msgid "Please enter the OTP we sent you."
+msgstr ""
+
+#: lending/portal/apply.py:585 lending/portal/login.py:152
+msgid "Please enter the code we sent you."
+msgstr ""
+
+#: lending/portal/apply.py:356 lending/portal/apply.py:372
+msgid "Please fill in every required field."
+msgstr ""
+
+#: lending/portal/apply.py:520
+msgid "Please finish your application first."
+msgstr ""
+
+#: lending/portal/profile.py:286
+msgid "Please give a country for your address."
+msgstr ""
+
+#: lending/portal/apply.py:359 lending/portal/profile.py:317
+msgid "Please give a valid email address."
+msgstr ""
+
+#: lending/portal/apply.py:181
+msgid "Please give a valid mobile number."
+msgstr ""
+
+#: lending/portal/apply.py:798
+msgid "Please give both your reference number and your mobile number."
+msgstr ""
+
+#: lending/portal/apply.py:375 lending/portal/loans.py:102
+msgid "Please give the amount you need."
+msgstr ""
+
+#: lending/portal/apply.py:336
+msgid "Please give the company's name."
+msgstr ""
+
+#: lending/portal/apply.py:307
+msgid "Please give your date of birth as a date."
+msgstr ""
+
+#: lending/loan_management/doctype/loan_application/loan_application.py:315
+msgid "Please increase the Repayment Amount."
 msgstr ""
 
 #: lending/loan_origination/doctype/loan_origination_settings/loan_origination_settings.py:70
 msgid "Please install the Telephony app to send OTPs, or turn OTP via Email and OTP via SMS off."
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:332
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:334
 msgid "Please install the Telephony app to send and verify OTPs."
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:244
+#: lending/portal/applications.py:491
+#, python-brace-format
+msgid "Please keep the file under {0} MB."
+msgstr ""
+
+#: lending/portal/profile.py:321
+msgid "Please leave us at least an email address or a mobile number."
+msgstr ""
+
+#: lending/portal/core.py:84 lending/portal/core.py:790
+msgid "Please log in to view your account."
+msgstr ""
+
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:246
 msgid "Please pass Loan Leads as a list of lead names."
+msgstr ""
+
+#: lending/loan_management/doctype/loan_application/loan_application.py:313
+msgid "Please reduce the Repayment Periods."
 msgstr ""
 
 #: lending/loan_management/doctype/process_loan_statement_of_accounts/process_loan_statement_of_accounts.js:8
@@ -6011,12 +6783,12 @@ msgstr ""
 msgid "Please select Company."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:876
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:900
 msgid "Please select Loan Disbursement for Line of Credit repayment"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:170
-#: lending/loan_management/doctype/loan_application/loan_application.py:177
+#: lending/loan_management/doctype/loan/loan.py:171
+#: lending/loan_management/doctype/loan_application/loan_application.py:186
 #, python-brace-format
 msgid "Please select Loan Product for company {0}"
 msgstr ""
@@ -6049,67 +6821,72 @@ msgstr ""
 msgid "Please select how to collect Applicants."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:267
+#: lending/portal/applications.py:498
+#, python-brace-format
+msgid "Please send a PDF or a photo ({0})."
+msgstr ""
+
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:274
 #, python-brace-format
 msgid "Please set Additional Interest Accrued Account in Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:260
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:267
 #, python-brace-format
 msgid "Please set Additional Interest Income Account in Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:217
-#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:834
+#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:219
+#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:836
 #, python-brace-format
 msgid "Please set Broken Period Interest Recovery Account for the Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2293
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2370
 #, python-brace-format
 msgid "Please set Customer Refund Account in Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:236
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:243
 #, python-brace-format
 msgid "Please set Interest Accrued Account in Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:241
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:248
 #, python-brace-format
 msgid "Please set Interest Income Account in Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:833
+#: lending/loan_management/doctype/loan/loan.py:860
 #, python-brace-format
 msgid "Please set Loan Account for the Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:838
+#: lending/loan_management/doctype/loan/loan.py:865
 #, python-brace-format
 msgid "Please set Payment Account for the Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:858
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:882
 msgid "Please set Payroll Payable Account in Loan Repayment"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:249
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:256
 #, python-brace-format
 msgid "Please set Penalty Accrued Account in Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:254
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:261
 #, python-brace-format
 msgid "Please set Penalty Income Account in Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:636
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:638
 #, python-brace-format
 msgid "Please set Write Off Recovery Account in Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:756
+#: lending/loan_management/doctype/loan/loan.py:783
 #, python-brace-format
 msgid "Please set the receivable accounts in Loan Product {0}"
 msgstr ""
@@ -6118,27 +6895,27 @@ msgstr ""
 msgid "Please set up Branch as an Accounting Dimension before transferring loans between branches."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_demand/loan_demand.py:181
+#: lending/loan_management/doctype/loan_demand/loan_demand.py:185
 #, python-brace-format
 msgid "Please set {0} Accrual Account in Loan Product {1}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_demand/loan_demand.py:188
+#: lending/loan_management/doctype/loan_demand/loan_demand.py:192
 #, python-brace-format
 msgid "Please set {0} Receivable Account in Loan Product {1}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2571
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2648
 #, python-brace-format
 msgid "Please set {0} in either Company or Loan Product"
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:314
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:316
 #, python-brace-format
 msgid "Please set {0} on this lead first."
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:361
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:363
 #, python-brace-format
 msgid "Please verify the applicant's {0} before converting this lead."
 msgstr ""
@@ -6181,14 +6958,80 @@ msgstr ""
 msgid "Pledged Security Summary"
 msgstr ""
 
+#. Option for the 'Portal Theme' (Select) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:114
+msgid "Plum"
+msgstr ""
+
 #. Label of the points (Int) field in DocType 'Scorecard Attribute'
 #: lending/loan_origination/doctype/scorecard_attribute/scorecard_attribute.json:46
 msgid "Points"
 msgstr ""
 
+#. Label of the portal_brand_name (Data) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:70
+msgid "Portal Brand Name"
+msgstr ""
+
+#. Label of the portal_copyright (Data) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:148
+msgid "Portal Copyright Notice"
+msgstr ""
+
+#. Label of the portal_footer_section (Section Break) field in DocType 'Lending
+#. Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:142
+msgid "Portal Footer"
+msgstr ""
+
+#. Label of the portal_footer_links (Table) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:154
+msgid "Portal Footer Links"
+msgstr ""
+
 #. Label of the portal_logo (Attach Image) field in DocType 'Lending Settings'
-#: lending/loan_management/doctype/lending_settings/lending_settings.json:39
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:87
 msgid "Portal Logo"
+msgstr ""
+
+#. Label of the portal_logo_dark (Attach Image) field in DocType 'Lending
+#. Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:94
+msgid "Portal Logo for Dark Mode"
+msgstr ""
+
+#. Label of the portal_primary_color (Color) field in DocType 'Lending
+#. Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:129
+msgid "Portal Primary Colour"
+msgstr ""
+
+#. Label of the portal_secondary_color (Color) field in DocType 'Lending
+#. Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:136
+msgid "Portal Secondary Colour"
+msgstr ""
+
+#. Label of the portal_support_email (Data) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:76
+msgid "Portal Support Email"
+msgstr ""
+
+#. Label of the portal_theme_section (Section Break) field in DocType 'Lending
+#. Settings'
+#. Label of the portal_theme (Select) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:102
+msgid "Portal Theme"
+msgstr ""
+
+#. Label of the portal_theme_swatches (HTML) field in DocType 'Lending
+#. Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:107
+msgid "Portal Theme Swatches"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:184
+msgid "Portal theme preview"
 msgstr ""
 
 #. Label of the post_haircut_amount (Currency) field in DocType 'Pledge'
@@ -6257,7 +7100,7 @@ msgstr ""
 msgid "Posting Date (End Date)"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3543
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3620
 msgid "Posting Date and Reference Date must be valid dates"
 msgstr ""
 
@@ -6292,30 +7135,38 @@ msgstr ""
 #. Label of the prequalification_section (Section Break) field in DocType 'Loan
 #. Lead'
 #: lending/loan_origination/doctype/decision_strategy/decision_strategy.json:33
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:237
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:246
 msgid "Pre-Qualification"
 msgstr ""
 
 #. Label of the prequalification_reason_codes (Small Text) field in DocType
 #. 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:261
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:270
 msgid "Pre-Qualification Reason Codes"
 msgstr ""
 
 #. Label of the prequalification_status (Select) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:244
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:253
 msgid "Pre-Qualification Status"
 msgstr ""
 
 #. Option for the 'Pre-Qualification Status' (Select) field in DocType 'Loan
 #. Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:246
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:255
 msgid "Pre-Qualified"
 msgstr ""
 
 #. Label of the prequalified_on (Datetime) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:253
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:262
 msgid "Pre-Qualified On"
+msgstr ""
+
+#: lending/portal/applications.py:191
+msgid "Pre-qualified"
+msgstr ""
+
+#: lending/portal/core.py:828
+msgid "Pre-qualified, awaiting your application"
 msgstr ""
 
 #. Label of the prepayment_charges_section (Section Break) field in DocType
@@ -6422,6 +7273,16 @@ msgstr ""
 msgid "Principal Overdue"
 msgstr ""
 
+#: lending/portal/core.py:652 lending/portal/preview.py:172
+#, python-brace-format
+msgid "Principal {0}"
+msgstr ""
+
+#: lending/portal/core.py:649 lending/portal/preview.py:171
+#, python-brace-format
+msgid "Principal {0} · Interest {1}"
+msgstr ""
+
 #: lending/loan_management/report/loan_statement_of_account/loan_statement_of_account.py:291
 #, python-brace-format
 msgid "Principal: {0}"
@@ -6441,7 +7302,7 @@ msgstr ""
 
 #. Option for the 'Repayment Schedule Type' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:213
+#: lending/loan_management/doctype/loan_product/loan_product.json:230
 msgid "Pro-rated calendar months"
 msgstr ""
 
@@ -6528,13 +7389,21 @@ msgstr ""
 msgid "Process Loan Statement of Accounts Applicant"
 msgstr ""
 
+#: lending/portal/preview.py:353
+msgid "Processing Fee"
+msgstr ""
+
+#: lending/portal/applications.py:163 lending/portal/applications.py:350
+msgid "Product"
+msgstr ""
+
 #. Label of the product_code (Data) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:319
+#: lending/loan_management/doctype/loan_product/loan_product.json:336
 msgid "Product Code"
 msgstr ""
 
 #. Label of the product_name (Data) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:327
+#: lending/loan_management/doctype/loan_product/loan_product.json:344
 msgid "Product Name"
 msgstr ""
 
@@ -6581,12 +7450,12 @@ msgstr ""
 msgid "Proposed Pledges"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:301
+#: lending/loan_management/doctype/loan_application/loan_application.py:328
 msgid "Proposed Pledges are mandatory for secured Loans"
 msgstr ""
 
 #. Label of the proposed_tenure (Int) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:232
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:241
 msgid "Proposed Tenure"
 msgstr ""
 
@@ -6596,12 +7465,25 @@ msgstr ""
 msgid "Provision Rate"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:233
+#: lending/portal/preview.py:505 lending/portal/statement.py:280
+msgid "Provisional"
+msgstr ""
+
+#: lending/portal/preview.py:500 lending/portal/statement.py:270
+#, python-brace-format
+msgid "Provisional · paid to date plus instalments due before {0}"
+msgstr ""
+
+#: lending/portal/applications.py:355
+msgid "Purpose"
+msgstr ""
+
+#: lending/loan_management/doctype/loan_application/loan_application.py:242
 #: lending/loan_management/doctype/loan_security_assignment/loan_security_assignment.py:157
 msgid "Qty is mandatory for loan security!"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:426
+#: lending/loan_management/doctype/loan_application/loan_application.py:453
 msgid "Qty or Amount is mandatroy for loan security"
 msgstr ""
 
@@ -6642,7 +7524,7 @@ msgid "Rate of Interest (%) / Year"
 msgstr ""
 
 #. Label of the rate_of_interest (Percent) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:101
+#: lending/loan_management/doctype/loan_product/loan_product.json:103
 msgid "Rate of Interest (%) Yearly"
 msgstr ""
 
@@ -6655,7 +7537,7 @@ msgstr ""
 #. Label of the payload_section (Section Break) field in DocType 'Credit Bureau
 #. Report'
 #. Label of the raw_payload (Long Text) field in DocType 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:91
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:101
 msgid "Raw Payload"
 msgstr ""
 
@@ -6735,17 +7617,17 @@ msgstr ""
 msgid "Recommended Terms"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:396
+#: lending/loan_origination/decisioning.py:398
 #, python-brace-format
 msgid "Recommended amount capped at {0}."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:388
+#: lending/loan_origination/decisioning.py:390
 #, python-brace-format
 msgid "Recommended rate of interest {0}."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:404
+#: lending/loan_origination/decisioning.py:406
 #, python-brace-format
 msgid "Recommended tenure capped at {0}."
 msgstr ""
@@ -6763,13 +7645,13 @@ msgstr ""
 
 #. Option for the 'How to Handle Advance Payments' (Select) field in DocType
 #. 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:238
+#: lending/loan_management/doctype/loan_product/loan_product.json:255
 msgid "Reduce EMI"
 msgstr ""
 
 #. Option for the 'How to Handle Advance Payments' (Select) field in DocType
 #. 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:238
+#: lending/loan_management/doctype/loan_product/loan_product.json:255
 msgid "Reduce Tenure"
 msgstr ""
 
@@ -6799,13 +7681,13 @@ msgstr ""
 msgid "Reference Number"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3537
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3614
 msgid "Reference Number cannot be longer than 140 characters"
 msgstr ""
 
 #. Option for the 'Pre-Qualification Status' (Select) field in DocType 'Loan
 #. Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:246
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:255
 msgid "Referred"
 msgstr ""
 
@@ -6861,6 +7743,10 @@ msgstr ""
 msgid "Refused"
 msgstr ""
 
+#: lending/portal/preview.py:558 lending/portal/profile.py:127
+msgid "Registered as"
+msgstr ""
+
 #. Option for the 'Accrual Type' (Select) field in DocType 'Loan Interest
 #. Accrual'
 #. Option for the 'Accrual Type' (Select) field in DocType 'Process Loan
@@ -6870,12 +7756,8 @@ msgstr ""
 msgid "Regular"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_installment_skip_request/loan_installment_skip_request.js:46
-msgid "Reject"
-msgstr ""
-
 #. Label of the rejected_on (Datetime) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:150
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:159
 msgid "Rejected On"
 msgstr ""
 
@@ -6964,24 +7846,30 @@ msgstr ""
 #: lending/loan_management/doctype/loan_limit_change_log/loan_limit_change_log.json:26
 #: lending/loan_management/doctype/process_loan_interest_accrual/process_loan_interest_accrual.json:52
 #: lending/loan_management/report/loan_statement_of_account/loan_statement_of_account.py:306
+#: lending/portal/applications.py:352 lending/portal/preview.py:440
 msgid "Repayment"
 msgstr ""
 
 #. Label of the payment_account (Link) field in DocType 'Loan Product'
 #. Label of the payment_account (Link) field in DocType 'Loan Repayment'
-#: lending/loan_management/doctype/loan_product/loan_product.json:124
+#: lending/loan_management/doctype/loan_product/loan_product.json:141
 #: lending/loan_management/doctype/loan_repayment/loan_repayment.json:315
 msgid "Repayment Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_application/loan_application.py:272
+#: lending/loan_management/doctype/loan_application/loan_application.py:281
 msgid "Repayment Amount must be greater than "
+msgstr ""
+
+#: lending/loan_management/doctype/loan_application/loan_application.py:318
+#, python-brace-format
+msgid "Repayment Amount {0} does not cover the interest of {1} for each period."
 msgstr ""
 
 #. Label of the repayment_date_on (Select) field in DocType 'Loan Product'
 #. Label of the repayment_date_on (Select) field in DocType 'Loan Repayment
 #. Schedule'
-#: lending/loan_management/doctype/loan_product/loan_product.json:228
+#: lending/loan_management/doctype/loan_product/loan_product.json:245
 #: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:208
 msgid "Repayment Date On"
 msgstr ""
@@ -7076,7 +7964,7 @@ msgstr ""
 #: lending/loan_management/doctype/loan/loan.json:443
 #: lending/loan_management/doctype/loan_disbursement/loan_disbursement.json:272
 #: lending/loan_management/doctype/loan_partner/loan_partner.json:65
-#: lending/loan_management/doctype/loan_product/loan_product.json:211
+#: lending/loan_management/doctype/loan_product/loan_product.json:228
 #: lending/loan_management/doctype/loan_repayment/loan_repayment.json:390
 #: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:87
 msgid "Repayment Schedule Type"
@@ -7096,15 +7984,15 @@ msgstr ""
 msgid "Repayment Start Date"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:278
+#: lending/loan_management/doctype/loan/loan.py:279
 msgid "Repayment Start Date is mandatory for imported loans"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.py:1060
+#: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.py:1064
 msgid "Repayment Start Date is mandatory for term loans"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:429
+#: lending/loan_management/doctype/loan_disbursement/loan_disbursement.py:431
 #, python-brace-format
 msgid "Repayment Start Date {0} cannot be before Disbursement Date {1}"
 msgstr ""
@@ -7115,34 +8003,34 @@ msgstr ""
 msgid "Repayment Type"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3512
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3589
 #, python-brace-format
 msgid "Repayment Type {0} cannot be created from a Bank Transaction"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:969
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1021
 msgid "Repayment cannot be made for closed loan"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:240
+#: lending/loan_management/doctype/loan/loan.py:241
 msgid "Repayment periods is mandatory for term loans"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1024
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1076
 msgid "Repayment type can only be Write Off Recovery or Write Off Settlement"
 msgstr ""
 
 #. Label of the report_date (Datetime) field in DocType 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:66
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:76
 msgid "Report Date"
 msgstr ""
 
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.py:38
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.py:39
 msgid "Report Date cannot be in the future."
 msgstr ""
 
 #. Label of the report_pdf (Attach) field in DocType 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:126
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:136
 msgid "Report PDF"
 msgstr ""
 
@@ -7156,13 +8044,27 @@ msgstr ""
 msgid "Repost Date"
 msgstr ""
 
+#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:57
+#, python-brace-format
+msgid "Repost Date must be after {0}, the date of Normal Restructure {1}. Payments made before a restructure cannot be posted again on the new schedule."
+msgstr ""
+
 #: lending/loan_management/doctype/loan/loan.js:81
 msgid "Request Loan Closure"
+msgstr ""
+
+#: lending/portal/loans.py:114
+msgid "Request sent"
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Loan Security Release'
 #: lending/loan_management/doctype/loan_security_release/loan_security_release.json:61
 msgid "Requested"
+msgstr ""
+
+#: lending/portal/loans.py:111
+#, python-brace-format
+msgid "Requested by {0} from the borrower portal."
 msgstr ""
 
 #. Option for the 'Status' (Select) field in DocType 'Loan Repayment Schedule'
@@ -7241,19 +8143,23 @@ msgstr ""
 msgid "Reversed Source Docs"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2380
+#: lending/portal/applications.py:303
+msgid "Review"
+msgstr ""
+
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2457
 msgid "Round Off Account is mandatory"
 msgstr ""
 
 #. Option for the 'EMI Rounding Method' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:569
+#: lending/loan_management/doctype/loan_product/loan_product.json:586
 msgid "Round Up"
 msgstr ""
 
 #. Option for the 'EMI Rounding Method' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:569
+#: lending/loan_management/doctype/loan_product/loan_product.json:586
 msgid "Round to Nearest"
 msgstr ""
 
@@ -7282,7 +8188,7 @@ msgstr ""
 msgid "Row {0}: Only {1} of {2} is still pledged."
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:275
+#: lending/loan_management/doctype/loan/loan.py:276
 #, python-brace-format
 msgid "Row {0}: Repayment Start Date is mandatory for imported loans"
 msgstr ""
@@ -7359,27 +8265,32 @@ msgstr ""
 msgid "Rows {0} and {1} of {2} overlap. A value inside the overlap would score differently depending on row order."
 msgstr ""
 
+#. Option for the 'Portal Theme' (Select) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:114
+msgid "Royal"
+msgstr ""
+
 #. Label of the rule_name (Data) field in DocType 'Dunning Rule'
 #: lending/loan_management/doctype/dunning_rule/dunning_rule.json:26
 msgid "Rule Name"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:496
+#: lending/loan_origination/decisioning.py:498
 #, python-brace-format
 msgid "Rule value {0} is not a number, but {1} is. Write 100000 rather than 100,000."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:327
+#: lending/loan_origination/decisioning.py:329
 #, python-brace-format
 msgid "Rule {0} did not match. {1} is {2}."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:335
+#: lending/loan_origination/decisioning.py:337
 #, python-brace-format
 msgid "Rule {0} matched on {1}. Outcome {2}."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:319
+#: lending/loan_origination/decisioning.py:321
 #, python-brace-format
 msgid "Rule {0} skipped. {1} was not collected for this applicant."
 msgstr ""
@@ -7394,7 +8305,7 @@ msgid "Running every strategy…"
 msgstr ""
 
 #. Option for the 'Employment Type' (Select) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:93
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:94
 msgid "Salaried"
 msgstr ""
 
@@ -7409,7 +8320,7 @@ msgstr ""
 
 #. Label of the same_as_regular_interest_accounts (Check) field in DocType
 #. 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:355
+#: lending/loan_management/doctype/loan_product/loan_product.json:372
 msgid "Same as regular interest accounts"
 msgstr ""
 
@@ -7426,12 +8337,12 @@ msgstr ""
 
 #. Label of the sanctioned_amount_tolerance_percentage (Percent) field in
 #. DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:475
+#: lending/loan_management/doctype/loan_product/loan_product.json:492
 msgid "Sanctioned Amount Tolerance (%)"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:605
-#: lending/loan_management/doctype/loan_application/loan_application.py:224
+#: lending/loan_management/doctype/loan/loan.py:614
+#: lending/loan_management/doctype/loan_application/loan_application.py:233
 #, python-brace-format
 msgid "Sanctioned Amount limit crossed for {0} {1}"
 msgstr ""
@@ -7451,9 +8362,17 @@ msgstr ""
 msgid "Sanctioned Loan Amount already exists for {0} against company {1}"
 msgstr ""
 
+#: lending/portal/preview.py:573 lending/portal/profile.py:91
+msgid "Save my details"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:116
+msgid "Save to publish the portal, then preview it."
+msgstr ""
+
 #. Label of the score (Int) field in DocType 'Credit Bureau Report'
 #. Label of the score (Int) field in DocType 'Loan Decision'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:79
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:89
 #: lending/loan_origination/doctype/loan_decision/loan_decision.js:74
 #: lending/loan_origination/doctype/loan_decision/loan_decision.json:102
 msgid "Score"
@@ -7490,6 +8409,7 @@ msgstr ""
 #. Option for the 'Security Type' (Select) field in DocType 'Loan IRAC
 #. Provisioning Configuration'
 #: lending/loan_management/doctype/loan_irac_provisioning_configuration/loan_irac_provisioning_configuration.json:46
+#: lending/portal/applications.py:356
 msgid "Secured"
 msgstr ""
 
@@ -7504,8 +8424,12 @@ msgstr ""
 msgid "Securities Already Released"
 msgstr ""
 
+#: lending/portal/applications.py:356
+msgid "Security"
+msgstr ""
+
 #. Label of the security_deposit_account (Link) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:299
+#: lending/loan_management/doctype/loan_product/loan_product.json:316
 msgid "Security Deposit Account"
 msgstr ""
 
@@ -7534,6 +8458,10 @@ msgstr ""
 msgid "Security Value "
 msgstr ""
 
+#: lending/portal/apply.py:138
+msgid "See your indicative offer"
+msgstr ""
+
 #. Label of the collection_based_on (Select) field in DocType 'Process Loan
 #. Statement of Accounts'
 #: lending/loan_management/doctype/process_loan_statement_of_accounts/process_loan_statement_of_accounts.json:118
@@ -7546,7 +8474,7 @@ msgstr ""
 
 #. Description of the 'Repayment Date On' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:225
+#: lending/loan_management/doctype/loan_product/loan_product.json:242
 msgid "Select whether the repayment date should be the end of the current month or start of the upcoming month"
 msgstr ""
 
@@ -7555,14 +8483,14 @@ msgstr ""
 msgid "Select {0}s By"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:177
-#: lending/loan_management/doctype/loan_application/loan_application.py:184
+#: lending/loan_management/doctype/loan/loan.py:178
+#: lending/loan_management/doctype/loan_application/loan_application.py:193
 #, python-brace-format
 msgid "Selected employee belongs to {0}. Please select an employee from company {1}."
 msgstr ""
 
 #. Option for the 'Employment Type' (Select) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:93
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:94
 msgid "Self-employed"
 msgstr ""
 
@@ -7576,12 +8504,21 @@ msgstr ""
 msgid "Send Emails"
 msgstr ""
 
+#: lending/portal/applications.py:460
+msgid "Send this document"
+msgstr ""
+
+#: lending/portal/applications.py:183
+#, python-brace-format
+msgid "Sent {0}"
+msgstr ""
+
 #. Label of the servicer_fee (Check) field in DocType 'Loan Partner'
 #: lending/loan_management/doctype/loan_partner/loan_partner.json:183
 msgid "Servicer Fee"
 msgstr ""
 
-#: lending/loan_integrations/bureau.py:208
+#: lending/loan_integrations/bureau.py:209
 #, python-brace-format
 msgid "Set a Credit Bureau Adapter in {0} before pulling a report."
 msgstr ""
@@ -7590,6 +8527,11 @@ msgstr ""
 #. Accounting Detail'
 #: lending/loan_management/doctype/process_loan_accounting_detail/process_loan_accounting_detail.json:39
 msgid "Set for LOC loans where accrual/demand is tracked per disbursement."
+msgstr ""
+
+#. Description of the 'Customer' (Link) field in DocType 'Loan Lead'
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:102
+msgid "Set when an existing borrower raises the lead, so the application reuses their record"
 msgstr ""
 
 #. Description of the 'Is Adjustment' (Check) field in DocType 'Process Loan
@@ -7654,6 +8596,31 @@ msgstr ""
 msgid "Shortfall Time"
 msgstr ""
 
+#. Label of the show_on_portal (Check) field in DocType 'Loan Product'
+#: lending/loan_management/doctype/loan_product/loan_product.json:122
+msgid "Show on Borrower Portal"
+msgstr ""
+
+#. Description of the 'Portal Footer Links' (Table) field in DocType 'Lending
+#. Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:151
+msgid "Shown at the foot of every portal page, in this order. A Contact us link follows them, pointing at the Portal Support Email above."
+msgstr ""
+
+#. Description of the 'Portal Brand Name' (Data) field in DocType 'Lending
+#. Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:67
+msgid "Shown when no logo is set. Defaults to Frappe Lending."
+msgstr ""
+
+#: lending/portal/apply.py:112
+msgid "Simple · Secure · Transparent"
+msgstr ""
+
+#: lending/portal/apply.py:129
+msgid "Six short steps. You can go back to any of them before you send it."
+msgstr ""
+
 #. Label of the skipped_installments (Table) field in DocType 'Loan
 #. Restructure'
 #: lending/loan_management/doctype/loan_restructure/loan_restructure.json:536
@@ -7669,9 +8636,23 @@ msgstr ""
 #. Option for the 'Repayment Date On' (Select) field in DocType 'Loan Product'
 #. Option for the 'Repayment Date On' (Select) field in DocType 'Loan Repayment
 #. Schedule'
-#: lending/loan_management/doctype/loan_product/loan_product.json:230
+#: lending/loan_management/doctype/loan_product/loan_product.json:247
 #: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:209
 msgid "Start of the next month"
+msgstr ""
+
+#: lending/portal/applications.py:201
+msgid "Starts once the checks are done"
+msgstr ""
+
+#: lending/portal/applications.py:301
+msgid "Starts once you submit"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:28
+#: lending/portal/downloads.py:47 lending/portal/preview.py:451
+#: lending/portal/statement.py:133
+msgid "Statement of account"
 msgstr ""
 
 #. Label of the stop_on_match (Check) field in DocType 'Decision Rule'
@@ -7698,9 +8679,18 @@ msgstr ""
 msgid "Strategy Type"
 msgstr ""
 
+#: lending/portal/core.py:882
+msgid "Submit to start the review"
+msgstr ""
+
+#: lending/portal/core.py:880 lending/portal/preview.py:223
+#, python-brace-format
+msgid "Submit to start the review · {0} documents attached"
+msgstr ""
+
 #. Label of the subsidy_adjustment_account (Link) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:461
+#: lending/loan_management/doctype/loan_product/loan_product.json:478
 msgid "Subsidy Adjustment Account"
 msgstr ""
 
@@ -7721,12 +8711,12 @@ msgstr ""
 
 #. Label of the suspense_collection_account (Link) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:268
+#: lending/loan_management/doctype/loan_product/loan_product.json:285
 msgid "Suspense Collection Account"
 msgstr ""
 
 #. Label of the suspense_interest_income (Link) field in DocType 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:262
+#: lending/loan_management/doctype/loan_product/loan_product.json:279
 msgid "Suspense Interest Income"
 msgstr ""
 
@@ -7734,6 +8724,10 @@ msgstr ""
 #. Activity'
 #: lending/loan_management/doctype/collection_activity/collection_activity.json:22
 msgid "System Dunning"
+msgstr ""
+
+#: lending/portal/preview.py:559 lending/portal/profile.py:128
+msgid "Tax id"
 msgstr ""
 
 #. Label of a Link in the Lending Workspace
@@ -7744,6 +8738,19 @@ msgstr ""
 #. Label of a Card Break in the Lending Workspace
 #: lending/loan_management/workspace/lending/lending.json:425
 msgid "Taxes and Charges"
+msgstr ""
+
+#. Option for the 'Portal Theme' (Select) field in DocType 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:114
+msgid "Teal & Orange"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:16
+msgid "Teal header with orange buttons"
+msgstr ""
+
+#: lending/portal/apply.py:114
+msgid "Tell us what you need and see an indicative offer in about two minutes. Nothing is committed until you accept it."
 msgstr ""
 
 #. Label of the template_used (Link) field in DocType 'Collection Activity'
@@ -7776,63 +8783,124 @@ msgstr ""
 msgid "Term Details"
 msgstr ""
 
+#: lending/portal/apply.py:75
+msgid "Term loan"
+msgstr ""
+
 #. Label of the terms_and_conditions (Link) field in DocType 'Process Loan
 #. Statement of Accounts'
 #: lending/loan_management/doctype/process_loan_statement_of_accounts/process_loan_statement_of_accounts.json:165
 msgid "Terms and Conditions"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1073
+#: lending/portal/apply.py:489
+msgid "Thank you for asking. You are welcome to apply again later, and your account will keep this enquiry in the meantime."
+msgstr ""
+
+#: lending/portal/apply.py:493
+msgid "Thank you, we have your enquiry"
+msgstr ""
+
+#: lending/portal/apply.py:233
+msgid "That OTP is wrong or has expired."
+msgstr ""
+
+#: lending/portal/apply.py:592 lending/portal/login.py:159
+msgid "That code is wrong or has expired."
+msgstr ""
+
+#: lending/portal/applications.py:487
+msgid "That file is empty."
+msgstr ""
+
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1125
 #, python-brace-format
 msgid "The Loan Disbursement {0} has been closed."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:955
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1007
 #, python-brace-format
 msgid "The amount paid ({0}) cannot be greater than the payable amount ({1}) for Security Deposit Adjustment repayments."
 msgstr ""
 
-#: lending/loan_integrations/bureau.py:242
+#: lending/loan_integrations/bureau.py:243
 msgid "The applicant has not consented to a credit bureau pull, so their report cannot be fetched."
 msgstr ""
 
-#: lending/loan_integrations/bureau.py:278
+#: lending/loan_integrations/bureau.py:280
 #, python-brace-format
 msgid "The bureau answered but its report could not be stored, so this enquiry is already spent. Settle Integration Request {0} before anyone pulls again."
 msgstr ""
 
-#: lending/loan_integrations/bureau.py:192
+#: lending/loan_integrations/bureau.py:193
 #, python-brace-format
 msgid "The bureau report link at {0} points inside our own network."
 msgstr ""
 
-#: lending/loan_integrations/bureau.py:132
+#: lending/loan_integrations/bureau.py:133
 #, python-brace-format
 msgid "The bureau report link redirected more than {0} times."
 msgstr ""
 
-#: lending/loan_integrations/bureau.py:269
+#: lending/loan_integrations/bureau.py:271
 #, python-brace-format
 msgid "The credit bureau could not be reached. See Integration Request {0}."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3620
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3697
 #, python-brace-format
 msgid "The following disbursements do not exist or are not submitted: {}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3606
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3683
 #, python-brace-format
 msgid "The following loans do not exist: {}"
 msgstr ""
 
+#: lending/portal/notifications.py:68
+#, python-brace-format
+msgid "The last {0} events on your accounts"
+msgstr ""
+
+#. Description of the 'Loan Lead' (Link) field in DocType 'Credit Bureau
+#. Report'
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:50
+msgid "The lead this report was pulled for. A lead from the Borrower Portal only uses reports pulled for it, because its PAN is not verified."
+msgstr ""
+
+#. Description of the 'Portal Copyright Notice' (Data) field in DocType
+#. 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json
+#, python-brace-format
+msgid "The line at the foot of every portal page. Write {year} where the current year belongs. Left blank, it reads Copyright © <year> <brand name>. All rights reserved."
+msgstr ""
+
+#: lending/portal/applications.py:91 lending/portal/applications.py:166
+#: lending/portal/preview.py:415
+msgid "The loan you asked for"
+msgstr ""
+
+#: lending/portal/apply.py:148
+msgid "The more you tell us, the closer the indicative offer is to the real one. Only the starred fields are required."
+msgstr ""
+
+#: lending/portal/apply.py:291
+#, python-brace-format
+msgid "The most you can apply for on this product is {0}."
+msgstr ""
+
+#: lending/portal/apply.py:449
+#, python-brace-format
+msgid "The portal's automatic checks stopped at {0}: {1}"
+msgstr ""
+
 #. Description of the 'External ID' (Data) field in DocType 'Credit Bureau
 #. Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:110
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:120
 msgid "The provider's own reference for this pull. Quote it when raising a dispute."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:540
+#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:586
 msgid "The repost did not finish and has been reset to Draft:"
 msgstr ""
 
@@ -7842,7 +8910,7 @@ msgstr ""
 
 #. Description of the 'Repayment Schedule Type' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:208
+#: lending/loan_management/doctype/loan_product/loan_product.json:225
 msgid "The schedule type that will be used for generating the term loan schedules (will affect the payment date and monthly repayment amount)"
 msgstr ""
 
@@ -7850,6 +8918,11 @@ msgstr ""
 #. 'Process Loan Accounting Detail'
 #: lending/loan_management/doctype/process_loan_accounting_detail/process_loan_accounting_detail.json:29
 msgid "The source document, shown only when this line comes from a single accrual/demand (# Docs = 1). Blank when multiple documents are merged into the line; use # Docs and View Ledger to trace those."
+msgstr ""
+
+#: lending/portal/downloads.py:25
+#, python-brace-format
+msgid "The {0} layout is missing. Please ask us to set it up."
 msgstr ""
 
 #: lending/loan_management/doctype/loan_application/loan_application.js:141
@@ -7860,7 +8933,7 @@ msgstr ""
 msgid "There are no upcoming installments to skip."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:122
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:124
 #, python-brace-format
 msgid "There are overlapping accruals here {}, the current acrrual date gets accrued from {} to {}"
 msgstr ""
@@ -7870,26 +8943,58 @@ msgstr ""
 msgid "There is nothing to submit. No rule in {0} matched this applicant, so no decision was reached."
 msgstr ""
 
+#: lending/portal/apply.py:143
+msgid "These are the products open to you. Pick the one that fits."
+msgstr ""
+
 #: lending/loan_origination/doctype/loan_lead/applicant_exposure.py:58
 #, python-brace-format
 msgid "This applicant already holds the maximum of {0} live loans, so this lead cannot be taken forward."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:138
+#: lending/loan_origination/decisioning.py:140
 #, python-brace-format
 msgid "This applicant cannot clear the knockout rules yet. {0} was not collected, so the rules that reject on it could not be checked."
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:414
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:416
 #, python-brace-format
 msgid "This applicant was rejected within the last {0} days. A cooling period applies, so this lead cannot be taken forward yet."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:89
+#: lending/portal/applications.py:473
+msgid "This application is with our team now, so it cannot take new documents."
+msgstr ""
+
+#: lending/portal/preview.py:514 lending/portal/statement.py:290
+msgid "This certificate reports amounts paid. It states no tax relief; please consult your tax adviser."
+msgstr ""
+
+#: lending/portal/apply.py:526 lending/portal/apply.py:536
+msgid "This has taken too long. Please apply again to open an account."
+msgstr ""
+
+#: lending/portal/profile.py:307
+msgid "This is a preview, so nothing was saved."
+msgstr ""
+
+#: lending/portal/preview.py:67
+msgid "This is a preview, so this does nothing here."
+msgstr ""
+
+#: lending/portal/apply.py:483
+msgid "This is indicative. The final terms come with your loan agreement, after we have checked your documents."
+msgstr ""
+
+#: lending/portal/loans.py:91
+msgid "This loan is not open for a disbursement."
+msgstr ""
+
+#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:99
 msgid "This repost covers more than 6 months and has been enqueued as a background job. Track its progress on the Status field. If it fails while processing, the system adds a comment with the error."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:80
+#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:90
 #, python-brace-format
 msgid "This repost is already {0}. Wait for it to finish before submitting again."
 msgstr ""
@@ -7899,7 +9004,7 @@ msgstr ""
 msgid "This repost is {0} in the background. Please wait for it to finish."
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:384
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:386
 msgid "This rule runs as a workflow task and cannot be called directly."
 msgstr ""
 
@@ -7911,6 +9016,11 @@ msgstr ""
 #. Label of the to_bucket (Data) field in DocType 'Collection Case Log'
 #: lending/loan_management/doctype/collection_case_log/collection_case_log.json:63
 msgid "To Bucket"
+msgstr ""
+
+#. Name of a Dashboard Chart
+#: lending/loan_management/dashboard_chart/top_10_pledged_loan_securities/top_10_pledged_loan_securities.json:3
+msgid "Top 10 Pledged Loan Securities"
 msgstr ""
 
 #. Label of the total_amount_paid (Currency) field in DocType 'Loan'
@@ -7945,7 +9055,7 @@ msgid "Total Debit"
 msgstr ""
 
 #. Label of the total_emi (Currency) field in DocType 'Credit Bureau Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:85
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:95
 msgid "Total EMI"
 msgstr ""
 
@@ -8063,9 +9173,39 @@ msgstr ""
 msgid "Total net payable amount is {0} and total adjustment amount is {1}. For Manual or Internal Foreclosure, shortfall {2} exceeds the allowed write-off limit of {3} as per the Loan Product Auto Write Off Amount."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:578
+#: lending/portal/core.py:401
+msgid "Total outstanding"
+msgstr ""
+
+#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:593
 #, python-brace-format
 msgid "Total overdue amount for charge {0} is {1}, but table shows {2}. Please remove the duplicate charges and refresh the page."
+msgstr ""
+
+#: lending/portal/applications.py:360
+msgid "Total payable"
+msgstr ""
+
+#: lending/portal/core.py:402
+msgid "Total sanctioned"
+msgstr ""
+
+#: lending/portal/core.py:721
+#, python-brace-format
+msgid "Total sanctioned {0} · {1}"
+msgstr ""
+
+#: lending/portal/core.py:716
+#, python-brace-format
+msgid "Total sanctioned {0} · {1} undrawn"
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:32
+msgid "Track an application"
+msgstr ""
+
+#: lending/portal/apply.py:161
+msgid "Track application"
 msgstr ""
 
 #. Label of the tranche_number (Int) field in DocType 'Loan Disbursement'
@@ -8107,9 +9247,19 @@ msgstr ""
 msgid "Treatment of charge"
 msgstr ""
 
+#. Description of the 'Enable Borrower Portal' (Check) field in DocType
+#. 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:53
+msgid "Turns on the borrower portal."
+msgstr ""
+
 #. Description of the 'Value' (Data) field in DocType 'Decision Rule'
 #: lending/loan_origination/doctype/decision_rule/decision_rule.json:52
 msgid "Two comma separated numbers for between. A comma separated list for in and not in."
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:13
+msgid "Two shades of blue"
 msgstr ""
 
 #. Label of the type_of_fldg_applicable (Select) field in DocType 'Loan
@@ -8136,7 +9286,7 @@ msgstr ""
 msgid "Unaccrued Interest Waiver"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:478
+#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:493
 msgid "Unaccrued Interest Waiver cannot be greater than overdue amount"
 msgstr ""
 
@@ -8150,6 +9300,10 @@ msgstr ""
 #. Repayment'
 #: lending/loan_management/doctype/loan_repayment/loan_repayment.json:477
 msgid "Unbooked Penalty Paid"
+msgstr ""
+
+#: lending/portal/applications.py:298
+msgid "Under review"
 msgstr ""
 
 #. Option for the 'Strategy Type' (Select) field in DocType 'Decision Strategy'
@@ -8175,6 +9329,10 @@ msgstr ""
 msgid "Unmark NPA"
 msgstr ""
 
+#: lending/portal/applications.py:397
+msgid "Unnamed"
+msgstr ""
+
 #. Name of a DocType
 #: lending/loan_management/doctype/unpledge/unpledge.json:72
 msgid "Unpledge"
@@ -8194,7 +9352,18 @@ msgstr ""
 #. Option for the 'Security Type' (Select) field in DocType 'Loan IRAC
 #. Provisioning Configuration'
 #: lending/loan_management/doctype/loan_irac_provisioning_configuration/loan_irac_provisioning_configuration.json:46
+#: lending/portal/applications.py:356
 msgid "Unsecured"
+msgstr ""
+
+#: lending/portal/apply.py:84
+#, python-brace-format
+msgid "Up to {0}"
+msgstr ""
+
+#: lending/portal/loans.py:142
+#, python-brace-format
+msgid "Up to {0} available to draw."
 msgstr ""
 
 #. Label of the update_time (Datetime) field in DocType 'Process Loan Security
@@ -8205,7 +9374,7 @@ msgstr ""
 
 #. Option for the 'BPI Recovery Method' (Select) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:554
+#: lending/loan_management/doctype/loan_product/loan_product.json:571
 msgid "Upfront Deduction"
 msgstr ""
 
@@ -8215,10 +9384,22 @@ msgstr ""
 msgid "Use the wording your bureau or aggregator requires."
 msgstr ""
 
+#. Description of the 'Portal Secondary Colour' (Color) field in DocType
+#. 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:133
+msgid "Used for buttons. Defaults to the primary colour. A button darkens or lightens where its label would not read."
+msgstr ""
+
 #. Description of the 'Credit Bureau Adapter' (Select) field in DocType 'Loan
 #. Origination Settings'
 #: lending/loan_origination/doctype/loan_origination_settings/loan_origination_settings.json:79
 msgid "Used for every credit bureau pull. Leave empty to turn pulls off. Credentials are set in the adapter's own settings."
+msgstr ""
+
+#. Description of the 'Portal Primary Colour' (Color) field in DocType 'Lending
+#. Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:126
+msgid "Used for the header, sidebar and active states."
 msgstr ""
 
 #. Label of the utilized_limit (Currency) field in DocType 'Loan Restructure
@@ -8257,7 +9438,7 @@ msgstr ""
 
 #. Label of the validate_normal_repayment (Check) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:488
+#: lending/loan_management/doctype/loan_product/loan_product.json:505
 msgid "Validate Normal Repayment"
 msgstr ""
 
@@ -8269,6 +9450,11 @@ msgstr ""
 #: lending/loan_management/doctype/loan_write_off/loan_write_off.json:147
 #: lending/loan_management/report/loan_repayment_and_closure/loan_repayment_and_closure.py:18
 msgid "Value Date"
+msgstr ""
+
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:934
+#, python-brace-format
+msgid "Value Date must be after {0}, the date of Normal Restructure {1}."
 msgstr ""
 
 #. Label of the value_type (Select) field in DocType 'Loan Limit Change Log'
@@ -8298,6 +9484,35 @@ msgstr ""
 msgid "Verify a lead's mobile number. Requires SMS in TP OTP Settings."
 msgstr ""
 
+#: lending/portal/apply.py:151
+msgid "Verify your email to finish. You log in with a code we send to it, so there is no password to remember."
+msgstr ""
+
+#: lending/portal/apply.py:139
+msgid "View a personalized offer before you decide anything."
+msgstr ""
+
+#: lending/portal/core.py:270 lending/portal/core.py:306
+#: lending/portal/core.py:389 lending/portal/preview.py:293
+msgid "View payment details"
+msgstr ""
+
+#: lending/portal/login.py:51
+msgid "View your loans, repayments and statements."
+msgstr ""
+
+#: lending/loan_management/doctype/lending_settings/lending_settings.js:17
+msgid "Violet header with magenta buttons"
+msgstr ""
+
+#: lending/portal/applications.py:160 lending/portal/applications.py:343
+msgid "Waiting on us"
+msgstr ""
+
+#: lending/portal/applications.py:337
+msgid "Waiting on you"
+msgstr ""
+
 #. Label of the waive_off_restructure_charges (Check) field in DocType 'Loan
 #. Restructure'
 #: lending/loan_management/doctype/loan_restructure/loan_restructure.json:433
@@ -8314,7 +9529,7 @@ msgstr ""
 msgid "Waived amount {0} cannot be greater than outstanding amount {1}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1057
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1109
 #, python-brace-format
 msgid "Waived {0} amount {1} cannot be greater than overdue amount {2}"
 msgstr ""
@@ -8324,12 +9539,12 @@ msgstr ""
 msgid "Waiver Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2531
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2608
 #, python-brace-format
 msgid "Waiver account not set for charge {0} in Loan Product {1}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:468
+#: lending/loan_management/doctype/loan_restructure/loan_restructure.py:483
 #, python-brace-format
 msgid "Waiver amount for charge {0} cannot exceed overdue amount {1}"
 msgstr ""
@@ -8345,13 +9560,110 @@ msgstr ""
 msgid "Watch Period End Date"
 msgstr ""
 
+#: lending/portal/loans.py:95
+msgid "We already have a disbursement request on this loan. We will be in touch about it."
+msgstr ""
+
+#: lending/portal/applications.py:248
+msgid "We are assessing your application and will come back to you."
+msgstr ""
+
+#: lending/portal/apply.py:487
+msgid "We cannot offer you a loan just now"
+msgstr ""
+
+#: lending/portal/applications.py:156 lending/portal/apply.py:854
+msgid "We cannot offer you a loan on these details. You may apply again later."
+msgstr ""
+
+#: lending/portal/applications.py:245
+msgid "We could not approve this application. Contact us and we will talk it through."
+msgstr ""
+
+#: lending/portal/apply.py:822
+msgid "We could not find an application with those details."
+msgstr ""
+
+#: lending/portal/login.py:130
+#, python-brace-format
+msgid "We couldn't find an account for {0}. Please apply for a loan."
+msgstr ""
+
+#: lending/portal/login.py:124
+#, python-brace-format
+msgid "We couldn't find an account for {0}. Please contact us for help."
+msgstr ""
+
+#: lending/portal/profile.py:262
+#, python-brace-format
+msgid "We do not recognise {0} as a country."
+msgstr ""
+
+#: lending/portal/apply.py:733
+msgid "We have no mobile number for you. Add one in Personal details before you apply."
+msgstr ""
+
+#: lending/portal/apply.py:690
+msgid "We have no mobile number for you. Please add one to your profile first."
+msgstr ""
+
+#: lending/portal/apply.py:847
+msgid "We have your details and your number is verified."
+msgstr ""
+
+#: lending/portal/applications.py:155
+msgid "We have your enquiry"
+msgstr ""
+
+#: lending/portal/loans.py:115
+#, python-brace-format
+msgid "We have your request for {0}. We will be in touch before we pay it out."
+msgstr ""
+
+#: lending/portal/apply.py:133
+msgid "We review your application"
+msgstr ""
+
+#: lending/portal/apply.py:145
+msgid "We send an OTP to check the number is yours. It is the only thing we need to start."
+msgstr ""
+
+#: lending/portal/apply.py:566
+#, python-brace-format
+msgid "We sent a code to {0}. It expires in {1} minutes."
+msgstr ""
+
+#: lending/portal/login.py:113
+#, python-brace-format
+msgid "We sent a login code to {0}. It expires in {1} minutes."
+msgstr ""
+
+#: lending/portal/apply.py:213
+#, python-brace-format
+msgid "We sent an OTP to the number ending {0}."
+msgstr ""
+
+#: lending/portal/apply.py:166
+msgid "We show both together so nobody else can look up your application."
+msgstr ""
+
+#: lending/portal/apply.py:876
+msgid "We tell you yes or no, with the terms."
+msgstr ""
+
+#. Description of the 'Default Portal Appearance' (Select) field in DocType
+#. 'Lending Settings'
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:118
+msgid "What borrowers see until they pick light or dark from their account menu. System follows each borrower's device. The login and public pages always use this."
+msgstr ""
+
 #: lending/loan_origination/doctype/loan_decision/loan_decision.js:79
 msgid "What the engine sees"
 msgstr ""
 
 #. Description of the 'Indicative Amount' (Currency) field in DocType 'Loan
 #. Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:271
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:280
 msgid "What the pre-qualification rules suggested. Not an offer, and not what the application was created with."
 msgstr ""
 
@@ -8363,7 +9675,7 @@ msgstr ""
 
 #. Description of the 'Raw Payload' (Long Text) field in DocType 'Credit Bureau
 #. Report'
-#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:94
+#: lending/loan_origination/doctype/credit_bureau_report/credit_bureau_report.json:104
 msgid "Whatever the bureau returned, verbatim. Kept for disputes."
 msgstr ""
 
@@ -8381,20 +9693,37 @@ msgid "When more than one strategy matches, the highest priority runs."
 msgstr ""
 
 #. Description of the 'Rejected On' (Datetime) field in DocType 'Loan Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:147
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:156
 msgid "When this lead was rejected. What the applicant's cooling period is counted from."
+msgstr ""
+
+#: lending/portal/apply.py:162
+msgid "Where has my application got to?"
 msgstr ""
 
 #. Description of the 'Consent Wording Version' (Data) field in DocType 'Loan
 #. Lead'
-#: lending/loan_origination/doctype/loan_lead/loan_lead.json:325
+#: lending/loan_origination/doctype/loan_lead/loan_lead.json:334
 msgid "Which wording the applicant agreed to."
+msgstr ""
+
+#. Description of the 'Offered To' (Select) field in DocType 'Loan Product'
+#: lending/loan_management/doctype/loan_product/loan_product.json:126
+msgid "Who the public application form offers this product to. Leave it blank to offer it to both people and companies."
+msgstr ""
+
+#: lending/portal/apply.py:142
+msgid "Whoever the money is for is who we run the numbers on."
 msgstr ""
 
 #. Description of the 'Auto create customer' (Check) field in DocType 'Lending
 #. Settings'
-#: lending/loan_management/doctype/lending_settings/lending_settings.json:22
+#: lending/loan_management/doctype/lending_settings/lending_settings.json:37
 msgid "Will do a deduplication check and auto create a customer when a lead is converted to applicaiton  "
+msgstr ""
+
+#: lending/portal/applications.py:248 lending/portal/core.py:830
+msgid "With our team"
 msgstr ""
 
 #. Label of the withhold_security_deposit (Check) field in DocType 'Loan
@@ -8407,14 +9736,14 @@ msgstr ""
 #. Label of the write_off_account (Link) field in DocType 'Loan Product'
 #. Label of the write_off_account (Link) field in DocType 'Loan Write Off'
 #: lending/loan_management/doctype/loan_charges/loan_charges.json:84
-#: lending/loan_management/doctype/loan_product/loan_product.json:438
+#: lending/loan_management/doctype/loan_product/loan_product.json:455
 #: lending/loan_management/doctype/loan_write_off/loan_write_off.json:99
 msgid "Write Off Account"
 msgstr ""
 
 #. Label of the write_off_accounts_section (Section Break) field in DocType
 #. 'Loan Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:433
+#: lending/loan_management/doctype/loan_product/loan_product.json:450
 msgid "Write Off Accounts"
 msgstr ""
 
@@ -8436,11 +9765,11 @@ msgstr ""
 
 #. Label of the write_off_recovery_account (Link) field in DocType 'Loan
 #. Product'
-#: lending/loan_management/doctype/loan_product/loan_product.json:449
+#: lending/loan_management/doctype/loan_product/loan_product.json:466
 msgid "Write Off Recovery Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2319
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2396
 msgid "Write Off Recovery Account is mandatory"
 msgstr ""
 
@@ -8449,7 +9778,7 @@ msgstr ""
 msgid "Write Off Settlement"
 msgstr ""
 
-#: lending/loan_management/doctype/loan/loan.py:1163
+#: lending/loan_management/doctype/loan/loan.py:1215
 msgid "Write Off amount cannot be greater than pending loan amount"
 msgstr ""
 
@@ -8480,8 +9809,26 @@ msgstr ""
 msgid "Wrong Strategy"
 msgstr ""
 
+#: lending/portal/apply.py:546
+msgid "You already have an account. Please log in instead."
+msgstr ""
+
+#: lending/portal/apply.py:863
+msgid "You are pre-qualified for an indicative offer."
+msgstr ""
+
+#: lending/portal/apply.py:646
+#, python-brace-format
+msgid "You are signed in as {0}."
+msgstr ""
+
 #: lending/loan_management/doctype/loan_security_release/loan_security_release.py:134
 msgid "You are trying to unpledge more."
+msgstr ""
+
+#: lending/portal/loans.py:106
+#, python-brace-format
+msgid "You can ask for up to {0} on this loan."
 msgstr ""
 
 #: lending/loan_management/doctype/loan_installment_skip_request/loan_installment_skip_request.py:588
@@ -8489,9 +9836,78 @@ msgstr ""
 msgid "You do not have access to Loan {0}"
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:299
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:301
 #, python-brace-format
 msgid "You do not have permission to send an OTP for {0}."
+msgstr ""
+
+#: lending/portal/apply.py:314
+#, python-brace-format
+msgid "You have to be at least {0} to apply."
+msgstr ""
+
+#: lending/portal/core.py:1019 lending/portal/preview.py:273
+msgid "You started a new loan application."
+msgstr ""
+
+#: lending/portal/apply.py:645
+msgid "Your account is ready"
+msgstr ""
+
+#: lending/portal/applications.py:200
+msgid "Your application"
+msgstr ""
+
+#: lending/portal/core.py:1031
+msgid "Your application has been submitted."
+msgstr ""
+
+#: lending/portal/applications.py:224
+msgid "Your application is not sent yet"
+msgstr ""
+
+#: lending/portal/apply.py:258 lending/portal/apply.py:273
+msgid "Your confirmation has expired. Please verify your mobile number again."
+msgstr ""
+
+#: lending/portal/profile.py:330
+msgid "Your details have been updated."
+msgstr ""
+
+#: lending/portal/apply.py:871
+msgid "Your full application"
+msgstr ""
+
+#: lending/portal/apply.py:149
+msgid "Your indicative offer"
+msgstr ""
+
+#: lending/portal/core.py:380
+msgid "Your loan application process has started"
+msgstr ""
+
+#: lending/portal/applications.py:240
+msgid "Your loan has been approved. We will get in touch with you about the disbursal."
+msgstr ""
+
+#: lending/portal/core.py:1044
+msgid "Your loan has been sanctioned."
+msgstr ""
+
+#: lending/portal/applications.py:229
+msgid "Your loan is closed"
+msgstr ""
+
+#: lending/portal/applications.py:234
+msgid "Your loan is open"
+msgstr ""
+
+#: lending/portal/apply.py:144
+msgid "Your mobile number"
+msgstr ""
+
+#: lending/portal/preview.py:565 lending/portal/profile.py:57
+msgid "Your profile"
 msgstr ""
 
 #. Label of the zip_code (Int) field in DocType 'Loan Application'
@@ -8503,6 +9919,15 @@ msgstr ""
 msgid "a Loan Manager"
 msgstr ""
 
+#: lending/portal/statement.py:155
+msgid "across 1 account"
+msgstr ""
+
+#: lending/portal/statement.py:155
+#, python-brace-format
+msgid "across {0} accounts"
+msgstr ""
+
 #: lending/loan_origination/doctype/loan_decision/loan_decision.py:87
 msgid "any strategy"
 msgstr ""
@@ -8512,8 +9937,12 @@ msgstr ""
 msgid "between"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:222
+#: lending/loan_origination/decisioning.py:224
 msgid "decision"
+msgstr ""
+
+#: lending/portal/preview.py:494 lending/portal/statement.py:264
+msgid "final"
 msgstr ""
 
 #. Option for the 'Operator' (Select) field in DocType 'Decision Rule'
@@ -8526,8 +9955,12 @@ msgstr ""
 msgid "loan amount capped at {0}, currently {1}"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:212
+#: lending/loan_origination/decisioning.py:214
 msgid "no matching rule"
+msgstr ""
+
+#: lending/portal/apply.py:450
+msgid "no reason was given."
 msgstr ""
 
 #: lending/loan_origination/doctype/loan_decision/loan_decision.js:172
@@ -8539,8 +9972,20 @@ msgstr ""
 msgid "not in"
 msgstr ""
 
-#: lending/loan_integrations/bureau.py:180
+#: lending/loan_integrations/bureau.py:181
 msgid "nothing"
+msgstr ""
+
+#: lending/portal/apply.py:116
+msgid "on your credit score"
+msgstr ""
+
+#: lending/portal/apply.py:81
+msgid "per year"
+msgstr ""
+
+#: lending/portal/preview.py:494 lending/portal/statement.py:264
+msgid "provisional"
 msgstr ""
 
 #: lending/loan_origination/doctype/loan_decision/loan_decision.py:162
@@ -8557,13 +10002,21 @@ msgstr ""
 msgid "tenure capped at {0}, currently {1}"
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:223
+#: lending/loan_origination/decisioning.py:225
 #: lending/loan_origination/doctype/loan_decision/loan_decision.py:217
 msgid "this applicant"
 msgstr ""
 
 #: lending/loan_origination/doctype/loan_decision/loan_decision.js:154
 msgid "this is the one that runs"
+msgstr ""
+
+#: lending/portal/apply.py:118
+msgid "to ask"
+msgstr ""
+
+#: lending/portal/apply.py:117
+msgid "to go ahead"
 msgstr ""
 
 #: lending/loan_origination/doctype/loan_decision/loan_decision.py:272
@@ -8575,12 +10028,28 @@ msgstr ""
 msgid "with reference no. {}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_product/loan_product.py:131
+#: lending/portal/core.py:263 lending/portal/preview.py:287
+#: lending/portal/switcher.py:34
+#, python-brace-format
+msgid "{0} accounts"
+msgstr ""
+
+#: lending/portal/preview.py:511 lending/portal/statement.py:285
+#, python-brace-format
+msgid "{0} accounts covered"
+msgstr ""
+
+#: lending/portal/applications.py:433 lending/portal/preview.py:421
+#, python-brace-format
+msgid "{0} attached"
+msgstr ""
+
+#: lending/loan_management/doctype/loan_product/loan_product.py:133
 #, python-brace-format
 msgid "{0} cannot be negative"
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:228
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:230
 #, python-brace-format
 msgid "{0} changed while the OTP was in flight. Please try again."
 msgstr ""
@@ -8590,17 +10059,48 @@ msgstr ""
 msgid "{0} decided {1}."
 msgstr ""
 
+#: lending/portal/statement.py:164
+#, python-brace-format
+msgid "{0} entries from {1} to {2}"
+msgstr ""
+
+#: lending/portal/search.py:128
+#, python-brace-format
+msgid "{0} found"
+msgstr ""
+
+#: lending/portal/applications.py:536
+#, python-brace-format
+msgid "{0} has been added to {1}."
+msgstr ""
+
 #: lending/loan_origination/doctype/loan_decision/loan_decision.py:114
 #, python-brace-format
 msgid "{0} has changed since this decision was drafted. Save the decision again so it is made on what you are approving."
 msgstr ""
 
-#: lending/loan_origination/doctype/loan_lead/loan_lead.py:186
+#: lending/portal/core.py:265 lending/portal/core.py:361
+#: lending/portal/preview.py:288
+#, python-brace-format
+msgid "{0} in progress"
+msgstr ""
+
+#: lending/portal/loans.py:226
+#, python-brace-format
+msgid "{0} instalments"
+msgstr ""
+
+#: lending/loan_origination/doctype/loan_lead/loan_lead.py:188
 #, python-brace-format
 msgid "{0} is already verified for this lead."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_product/loan_product.py:146
+#: lending/portal/applications.py:234
+#, python-brace-format
+msgid "{0} is live. Your schedule and payments are under Loans."
+msgstr ""
+
+#: lending/loan_management/doctype/loan_product/loan_product.py:148
 #, python-brace-format
 msgid "{0} is mandatory. Please set it in Loan Product or Company"
 msgstr ""
@@ -8625,7 +10125,7 @@ msgstr ""
 msgid "{0} is not a submitted Credit Bureau Report for {1}, so it cannot be used to decide this application."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:428
+#: lending/loan_origination/decisioning.py:430
 #, python-brace-format
 msgid "{0} is not a supported decision rule operator."
 msgstr ""
@@ -8645,9 +10145,20 @@ msgstr ""
 msgid "{0} is rate limiting us."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:259
+#: lending/loan_origination/decisioning.py:261
 #, python-brace-format
 msgid "{0} is {1}, inside {2} to {3}. {4} points."
+msgstr ""
+
+#: lending/portal/applications.py:229
+#, python-brace-format
+msgid "{0} is {1}. Its statement is still under Loans."
+msgstr ""
+
+#: lending/portal/apply.py:477 lending/portal/loans.py:224
+#: lending/portal/preview.py:343
+#, python-brace-format
+msgid "{0} months"
 msgstr ""
 
 #: lending/loan_integrations/base.py:32
@@ -8655,12 +10166,37 @@ msgstr ""
 msgid "{0} names no settings doctype, so there is nowhere to read its credentials from."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:211
+#: lending/portal/search.py:126
+#, python-brace-format
+msgid "{0} of {1} found · add a word to narrow it"
+msgstr ""
+
+#: lending/portal/core.py:719
+#, python-brace-format
+msgid "{0} of {1} principal repaid"
+msgstr ""
+
+#: lending/portal/notifications.py:94
+#, python-brace-format
+msgid "{0} of {1} waiting on you"
+msgstr ""
+
+#: lending/portal/applications.py:410
+#, python-brace-format
+msgid "{0} on this application"
+msgstr ""
+
+#: lending/portal/apply.py:82
+#, python-brace-format
+msgid "{0} per year · {1}"
+msgstr ""
+
+#: lending/loan_origination/decisioning.py:213
 #, python-brace-format
 msgid "{0} returned {1}."
 msgstr ""
 
-#: lending/loan_origination/decisioning.py:268
+#: lending/loan_origination/decisioning.py:270
 #, python-brace-format
 msgid "{0} scored nothing. It was not collected for this applicant."
 msgstr ""
@@ -8669,6 +10205,22 @@ msgstr ""
 #: lending/loan_management/doctype/loan_partner/loan_partner.py:92
 #, python-brace-format
 msgid "{0} should be between 1 and 99"
+msgstr ""
+
+#: lending/portal/core.py:334
+#, python-brace-format
+msgid "{0} things waiting on you"
+msgstr ""
+
+#: lending/portal/core.py:576 lending/portal/core.py:693
+#: lending/portal/preview.py:246
+#, python-brace-format
+msgid "{0} undrawn"
+msgstr ""
+
+#: lending/portal/notifications.py:96
+#, python-brace-format
+msgid "{0} waiting on you"
 msgstr ""
 
 #: lending/loan_origination/doctype/loan_decision/loan_decision.py:197
@@ -8681,9 +10233,44 @@ msgstr ""
 msgid "{0} was cancelled, but this application is no longer a draft, so the decision it recorded stands."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_product/loan_product.py:182
+#: lending/portal/loans.py:203
+#, python-brace-format
+msgid "{0} written off"
+msgstr ""
+
+#: lending/loan_management/doctype/loan_product/loan_product.py:184
 #, python-brace-format
 msgid "{0} {1} mandatory when Loan Accounting is enabled for {2}"
+msgstr ""
+
+#: lending/portal/core.py:411 lending/portal/preview.py:257
+#, python-brace-format
+msgid "{0} · figures as on {1}"
+msgstr ""
+
+#: lending/portal/core.py:665 lending/portal/notifications.py:130
+#, python-brace-format
+msgid "{0} · {1}"
+msgstr ""
+
+#: lending/portal/search.py:69
+#, python-brace-format
+msgid "{0} · {1} outstanding · {2}"
+msgstr ""
+
+#: lending/portal/apply.py:74
+#, python-brace-format
+msgid "{0}%"
+msgstr ""
+
+#: lending/portal/apply.py:473
+#, python-brace-format
+msgid "{0}% p.a."
+msgstr ""
+
+#: lending/portal/apply.py:828
+#, python-brace-format
+msgid "{0}, raised on {1}"
 msgstr ""
 
 #. Count format of shortcut in the Lending Workspace
