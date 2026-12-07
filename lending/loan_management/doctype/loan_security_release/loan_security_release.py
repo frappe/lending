@@ -11,6 +11,10 @@ from frappe.utils import flt, get_datetime, getdate
 from lending.loan_management.doctype.loan_security_price.loan_security_price import (
 	get_loan_security_price_map,
 )
+from lending.vehicle_finance.loan_hooks import (
+	get_fixed_securities,
+	update_vehicles_on_security_release,
+)
 
 
 class LoanSecurityRelease(Document):
@@ -36,6 +40,15 @@ class LoanSecurityRelease(Document):
 		unpledge_time: DF.Datetime | None
 	# end: auto-generated types
 
+	def save(self, *args, **kwargs):
+		# Saving locks this release's row before any hook runs, and approving the final release
+		# writes the Loan. Lock the Loan first, in the same order as a top-up pledge, so the
+		# two cannot deadlock.
+		if self.loan:
+			frappe.db.get_value("Loan", self.loan, "name", for_update=True)
+
+		return super().save(*args, **kwargs)
+
 	def validate(self):
 		self.validate_duplicate_securities()
 		self.validate_unpledge_qty()
@@ -43,9 +56,6 @@ class LoanSecurityRelease(Document):
 	def before_submit(self):
 		# An amendment copies the cancelled release's time, which would skip approve().
 		self.unpledge_time = None
-		self.validate_qty_still_pledged()
-
-	def before_update_after_submit(self):
 		self.validate_qty_still_pledged()
 
 	def validate_qty_still_pledged(self):
@@ -69,6 +79,7 @@ class LoanSecurityRelease(Document):
 	def on_cancel(self):
 		self.update_loan_status(cancel=1)
 		self.db_set("status", "Requested")
+		update_vehicles_on_security_release(self, cancel=True)
 		update_sanctioned_loan_amount_for_applicant(self.applicant, self.applicant_type)
 
 	def validate_duplicate_securities(self):
@@ -96,6 +107,31 @@ class LoanSecurityRelease(Document):
 		loan_security_price_map = get_loan_security_price_map(securities)
 		ltv_ratio_map = get_ltv_ratio_map(securities)
 
+		unpledge_qty_map = {}
+		for security in self.securities:
+			pledged_qty = pledge_qty_map.get(security.loan_security, 0)
+			if security.qty > pledged_qty:
+				if self.loan:
+					msg = _("Row {0}: {1} of {2} is pledged against Loan {3}.").format(
+						security.idx,
+						pledged_qty,
+						frappe.bold(security.loan_security),
+						frappe.bold(self.loan),
+					)
+				else:
+					msg = _("Row {0}: {1} of {2} is pledged by {3}.").format(
+						security.idx,
+						pledged_qty,
+						frappe.bold(security.loan_security),
+						frappe.bold(self.applicant),
+					)
+				msg += "<br>"
+				msg += _("You are trying to unpledge more.")
+				frappe.throw(msg, title=_("Loan Security Release Error"))
+
+			unpledge_qty_map.setdefault(security.loan_security, 0)
+			unpledge_qty_map[security.loan_security] += security.qty
+
 		if self.loan:
 			loan_details = frappe.get_value(
 				"Loan",
@@ -117,36 +153,19 @@ class LoanSecurityRelease(Document):
 
 			pending_principal_amount = get_pending_principal_amount(loan_details)
 
+			# A vehicle has no market price, so one left pledged covers the amount it was pledged for
+			fixed_securities = get_fixed_securities(securities, loan=self.loan)
+
 			security_value = 0
 			allowed_amount = 0
-			unpledge_qty_map = {}
-
-			for security in self.securities:
-				pledged_qty = pledge_qty_map.get(security.loan_security, 0)
-				if security.qty > pledged_qty:
-					msg = _("Row {0}: {1} of {2} is pledged against Loan {3}.").format(
-						security.idx,
-						pledged_qty,
-						frappe.bold(security.loan_security),
-						frappe.bold(self.loan),
-					)
-					msg += "<br>"
-					msg += _("You are trying to unpledge more.")
-					frappe.throw(msg, title=_("Loan Security Release Error"))
-
-				unpledge_qty_map.setdefault(security.loan_security, 0)
-				unpledge_qty_map[security.loan_security] += security.qty
-
 			for security in pledge_qty_map:
 				qty_after_unpledge = pledge_qty_map.get(security, 0) - unpledge_qty_map.get(security, 0)
-				current_price = loan_security_price_map.get(security)
+				if fixed := fixed_securities.get(security):
+					security_value += qty_after_unpledge * fixed.value
+					allowed_amount += qty_after_unpledge * fixed.eligible
+					continue
 
-				if not current_price:
-					current_price = frappe.db.get_value(
-						"Pledge", {"loan_security": security}, "loan_security_price"
-					)
-
-				value = qty_after_unpledge * flt(current_price)
+				value = qty_after_unpledge * flt(loan_security_price_map.get(security))
 				security_value += value
 				allowed_amount += value * flt(ltv_ratio_map.get(security)) / 100
 
@@ -165,6 +184,15 @@ class LoanSecurityRelease(Document):
 		)
 		frappe.throw(msg, title=_("Loan To Value ratio breach"))
 
+	def before_update_after_submit(self):
+		# Approval is what consumes the collateral, so recheck it under the lock a Loan Security Sale takes
+		if self.status == "Approved" and self.has_value_changed("status"):
+			if self.loan:
+				frappe.db.get_value("Loan", self.loan, "name", for_update=True)
+			self.validate_unpledge_qty()
+
+		self.validate_qty_still_pledged()
+
 	def on_update_after_submit(self):
 		self.approve()
 
@@ -175,6 +203,7 @@ class LoanSecurityRelease(Document):
 
 			self.db_set("unpledge_time", get_datetime())
 			update_sanctioned_loan_amount_for_applicant(self.applicant, self.applicant_type)
+			update_vehicles_on_security_release(self)
 
 	def update_loan_status(self, cancel=0):
 		if cancel:
@@ -244,7 +273,20 @@ def lock_applicant(applicant_type, applicant):
 	frappe.db.get_value(applicant_type, applicant, "name", for_update=True)
 
 
-def get_current_pledges(loan=None, applicant=None, for_update=False):
+def get_current_pledges_by_loan(loans):
+	# {loan: {security: qty}} for many loans in three queries, netted as get_current_pledges does
+	return get_current_pledges(loan=loans, by_loan=True) if loans else {}
+
+
+def get_current_pledges(
+	loan=None,
+	applicant=None,
+	securities=None,
+	for_update=False,
+	by_loan=False,
+	company=None,
+	by_applicant=False,
+):
 	current_pledges = {}
 
 	unpldge_doctype = frappe.qb.DocType("Unpledge")
@@ -253,39 +295,109 @@ def get_current_pledges(loan=None, applicant=None, for_update=False):
 	pledge_doctype = frappe.qb.DocType("Pledge")
 	loan_security_assignment_doctype = frappe.qb.DocType("Loan Security Assignment")
 
+	def loan_field(doctype):
+		return [doctype.loan] if by_loan else []
+
 	unpledge_query = frappe.qb.from_(unpldge_doctype).inner_join(loan_security_release_doctype).on(
 		unpldge_doctype.parent == loan_security_release_doctype.name
 	).select(
-		unpldge_doctype.loan_security, fn.Sum(unpldge_doctype.qty).as_("qty")
+		*loan_field(loan_security_release_doctype),
+		loan_security_release_doctype.applicant_type,
+		loan_security_release_doctype.applicant,
+		unpldge_doctype.loan_security,
+		fn.Sum(unpldge_doctype.qty).as_("qty"),
 	).where(loan_security_release_doctype.docstatus == 1).where(loan_security_release_doctype.status == "Approved")
 
 	pledge_query = frappe.qb.from_(pledge_doctype).inner_join(loan_security_assignment_doctype).on(
 		pledge_doctype.parent == loan_security_assignment_doctype.name
 	).select(
-		pledge_doctype.loan_security, fn.Sum(pledge_doctype.qty).as_("qty")
-	).where(loan_security_assignment_doctype.docstatus == 1).where(loan_security_assignment_doctype.status == "Pledged")
+		*loan_field(loan_security_assignment_doctype),
+		loan_security_assignment_doctype.applicant_type,
+		loan_security_assignment_doctype.applicant,
+		pledge_doctype.loan_security,
+		fn.Sum(pledge_doctype.qty).as_("qty"),
+	).where(loan_security_assignment_doctype.docstatus == 1).where(
+		# A Repossessed assignment's pledges stay counted so that the sales which emptied it net them out
+		loan_security_assignment_doctype.status.isin(["Pledged", "Repossessed"])
+	)
 
-	if loan:
+	sale_item_doctype = frappe.qb.DocType("Loan Security Sale Item")
+	sale_doctype = frappe.qb.DocType("Loan Security Sale")
+
+	sale_query = frappe.qb.from_(sale_item_doctype).inner_join(sale_doctype).on(
+		sale_item_doctype.parent == sale_doctype.name
+	).select(
+		*loan_field(sale_doctype),
+		sale_doctype.applicant_type,
+		sale_doctype.applicant,
+		sale_item_doctype.loan_security,
+		fn.Sum(sale_item_doctype.sold_qty).as_("qty"),
+	).where(sale_doctype.docstatus == 1)
+
+	if isinstance(loan, list | tuple | set):
+		unpledge_query = unpledge_query.where(loan_security_release_doctype.loan.isin(list(loan)))
+		pledge_query = pledge_query.where(loan_security_assignment_doctype.loan.isin(list(loan)))
+		sale_query = sale_query.where(sale_doctype.loan.isin(list(loan)))
+	elif loan:
 		unpledge_query = unpledge_query.where(loan_security_release_doctype.loan == loan)
 		pledge_query = pledge_query.where(loan_security_assignment_doctype.loan == loan)
+		sale_query = sale_query.where(sale_doctype.loan == loan)
 
 	if applicant:
 		unpledge_query = unpledge_query.where(loan_security_release_doctype.applicant == applicant)
 		pledge_query = pledge_query.where(loan_security_assignment_doctype.applicant == applicant)
+		sale_query = sale_query.where(sale_doctype.applicant == applicant)
 
-	unpledge_query = unpledge_query.groupby(unpldge_doctype.loan_security)
-	pledge_query = pledge_query.groupby(pledge_doctype.loan_security)
+	if securities:
+		unpledge_query = unpledge_query.where(unpldge_doctype.loan_security.isin(securities))
+		pledge_query = pledge_query.where(pledge_doctype.loan_security.isin(securities))
+		sale_query = sale_query.where(sale_item_doctype.loan_security.isin(securities))
 
-	# A locking read sees rows other requests committed after this transaction's snapshot.
+	if company:
+		unpledge_query = unpledge_query.where(loan_security_release_doctype.company == company)
+		pledge_query = pledge_query.where(loan_security_assignment_doctype.company == company)
+		sale_query = sale_query.where(sale_doctype.company == company)
+
 	if for_update:
+		# A locking read sees the latest committed pledges, not this transaction's snapshot.
 		unpledge_query = unpledge_query.for_update()
 		pledge_query = pledge_query.for_update()
+		sale_query = sale_query.for_update()
 
-	unpledges = frappe._dict(unpledge_query.run())
-	pledges = frappe._dict(pledge_query.run())
+	unpledges = unpledge_query.groupby(
+		*loan_field(loan_security_release_doctype),
+		loan_security_release_doctype.applicant_type,
+		loan_security_release_doctype.applicant,
+		unpldge_doctype.loan_security,
+	).run()
+	pledges = pledge_query.groupby(
+		*loan_field(loan_security_assignment_doctype),
+		loan_security_assignment_doctype.applicant_type,
+		loan_security_assignment_doctype.applicant,
+		pledge_doctype.loan_security,
+	).run()
+	sales = sale_query.groupby(
+		*loan_field(sale_doctype),
+		sale_doctype.applicant_type,
+		sale_doctype.applicant,
+		sale_item_doctype.loan_security,
+	).run()
 
-	for security, qty in pledges.items():
-		current_pledges.setdefault(security, qty)
-		current_pledges[security] -= unpledges.get(security, 0.0)
+	# Net releases and sales against the same applicant's pledges, so releases left over from a
+	# cancelled or already released assignment cannot hide another applicant's pledge.
+	# Each row is ([loan,] applicant_type, applicant, security, qty).
+	taken_out = {}
+	for *key, qty in (*unpledges, *sales):
+		taken_out[tuple(key)] = taken_out.get(tuple(key), 0.0) + flt(qty)
+
+	for *key, qty in pledges:
+		remaining = max(flt(qty) - taken_out.get(tuple(key), 0.0), 0.0)
+		if by_applicant:
+			# Keyed (applicant_type, applicant, security)
+			current_pledges[tuple(key[-3:])] = current_pledges.get(tuple(key[-3:]), 0.0) + remaining
+			continue
+		security = key[-1]
+		pledged = current_pledges.setdefault(key[0], {}) if by_loan else current_pledges
+		pledged[security] = pledged.get(security, 0.0) + remaining
 
 	return current_pledges

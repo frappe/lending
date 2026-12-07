@@ -43,8 +43,12 @@ from lending.loan_management.utils import (
 	loan_accounting_enabled,
 	update_repayment_schedule_demand_generated,
 )
+from lending.loan_origination.doctype.sourcing_channel.sourcing_channel import (
+	validate_sourcing_channel,
+)
 from lending.telemetry import capture_loan_closure
 from lending.utils import daterange
+from lending.vehicle_finance.loan_hooks import mark_vehicles_financed
 
 
 # nosemgrep
@@ -82,6 +86,7 @@ class Loan(LoanController):
 		disbursed_amount: DF.Currency
 		disbursement_account: DF.Link | None
 		disbursement_date: DF.Date | None
+		dsa: DF.Link | None
 		excess_amount_paid: DF.Currency
 		fldg_trigger_date: DF.Date | None
 		fldg_triggered: DF.Check
@@ -123,6 +128,8 @@ class Loan(LoanController):
 		repayment_schedule_type: DF.Data | None
 		repayment_start_date: DF.Date | None
 		settlement_date: DF.Date | None
+		sourced_by_partner: DF.Check
+		sourcing_channel: DF.Link | None
 		status: DF.Literal["", "Draft", "Sanctioned", "Partially Disbursed", "Disbursed", "Active", "Loan Closure Requested", "Closed", "Written Off", "Settled"]
 		tenure_post_restructure: DF.Int
 		total_amount_paid: DF.Currency
@@ -142,6 +149,7 @@ class Loan(LoanController):
 				self.is_imported = 1
 
 		self.set_status()
+		validate_sourcing_channel(self)
 		self.validate_loan_application()
 		self.set_loan_amount()
 		self.validate_loan_amount()
@@ -446,6 +454,9 @@ class Loan(LoanController):
 				is_imported=1,
 			)
 
+	def before_submit(self):
+		self.validate_requested_pledge()
+
 	def on_submit(self):
 		self.link_loan_security_assignment()
 		# Interest accrual for backdated term loans
@@ -674,9 +685,9 @@ class Loan(LoanController):
 		if self.is_secured_loan and not self.maximum_loan_amount and not self.loan_application:
 			frappe.throw(_("Maximum Loan Amount is mandatory for secured Loans without a Loan Application"))
 
-	def link_loan_security_assignment(self):
+	def get_requested_loan_security_assignment(self):
 		if self.is_secured_loan and self.loan_application:
-			lsa_details = frappe.db.get_value(
+			return frappe.db.get_value(
 				"Loan Security Assignment",
 				{
 					"loan_application": self.loan_application,
@@ -686,19 +697,30 @@ class Loan(LoanController):
 				["name", "maximum_loan_value"],
 			)
 
-			if lsa_details:
-				lsa, maximum_loan_value = lsa_details
-				frappe.db.set_value(
-					"Loan Security Assignment",
-					lsa,
-					{
-						"loan": self.name,
-						"pledge_time": now_datetime(),
-						"status": "Pledged",
-					},
-				)
+	def validate_requested_pledge(self):
+		# Creating the loan marks the requested pledge as Pledged, and only Pledged
+		# assignments count toward the exposure cap, so these checks run here. A security
+		# can also be disabled after the request was saved.
+		if lsa_details := self.get_requested_loan_security_assignment():
+			lsa = frappe.get_doc("Loan Security Assignment", lsa_details[0])
+			lsa.validate_securities()
+			lsa.validate_security_limits()
 
-				self.db_set("maximum_loan_amount", maximum_loan_value)
+	def link_loan_security_assignment(self):
+		if lsa_details := self.get_requested_loan_security_assignment():
+			lsa, maximum_loan_value = lsa_details
+			frappe.db.set_value(
+				"Loan Security Assignment",
+				lsa,
+				{
+					"loan": self.name,
+					"pledge_time": now_datetime(),
+					"status": "Pledged",
+				},
+			)
+
+			self.db_set("maximum_loan_amount", maximum_loan_value)
+			mark_vehicles_financed(lsa, self.name)
 
 	def cancel_loan_security_assignment(self):
 		if not self.loan_application:
@@ -1243,12 +1265,17 @@ def unpledge_security(
 	save: int = 0,
 	submit: int = 0,
 	approve: int = 0,
+	release_references: dict | None = None,
 ):
 	frappe.has_permission("Loan Security Release", "create", throw=True)
 
 	# if no security_map is passed it will be considered as full unpledge
 	if security_map and isinstance(security_map, str):
 		security_map = json.loads(security_map)
+
+	# {loan_security: reference}, optional
+	if release_references and isinstance(release_references, str):
+		release_references = json.loads(release_references)
 
 	if loan:
 		frappe.has_permission("Loan", "write", doc=loan, throw=True)
@@ -1274,6 +1301,9 @@ def unpledge_security(
 			pledge_doc.applicant_type,
 			pledge_doc.applicant,
 		)
+
+	for row in unpledge_request.securities:
+		row.release_reference = (release_references or {}).get(row.loan_security)
 
 	if save:
 		unpledge_request.save()
@@ -1310,7 +1340,11 @@ def create_loan_security_release(unpledge_map, loan, company, applicant_type, ap
 
 @frappe.whitelist()
 def get_shortfall_applicants():
-	loans = frappe.get_list("Loan Security Shortfall", {"status": "Pending"}, pluck="loan")
+	from lending.loan_management.doctype.loan_security_shortfall.loan_security_shortfall import (
+		OPEN_STATUSES,
+	)
+
+	loans = frappe.get_list("Loan Security Shortfall", {"status": ("in", OPEN_STATUSES)}, pluck="loan")
 	applicants = set(frappe.get_list("Loan", {"name": ("in", loans)}, pluck="name"))
 
 	return {"value": len(applicants), "fieldtype": "Int"}

@@ -42,6 +42,14 @@ from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_
 	process_loan_interest_accrual_for_loans,
 )
 from lending.loan_management.utils import loan_accounting_enabled
+from lending.vehicle_finance.loan_hooks import (
+	create_post_disbursal_documents,
+	create_subvention_invoice,
+	delete_post_disbursal_documents,
+	get_fixed_securities,
+	remove_subvention_invoice,
+	validate_disbursement,
+)
 
 
 # nosemgrep
@@ -72,6 +80,7 @@ class LoanDisbursement(LoanController):
 		cost_center: DF.Link | None
 		current_disbursed_amount: DF.Currency
 		days_past_due: DF.Int
+		delivery_order: DF.Link | None
 		disbursed_amount: DF.Currency
 		disbursement_account: DF.Link | None
 		disbursement_date: DF.Date
@@ -81,8 +90,11 @@ class LoanDisbursement(LoanController):
 		loan_disbursement_charges: DF.Table[LoanDisbursementCharge]
 		loan_partner: DF.Link | None
 		loan_product: DF.Link | None
+		margin_money_amount: DF.Currency
 		mode_of_payment: DF.Link | None
 		monthly_repayment_amount: DF.Currency
+		payee: DF.Link | None
+		payee_type: DF.Literal["", "Applicant", "Dealer"]
 		posting_date: DF.Date | None
 		principal_amount_paid: DF.Currency
 		reference_date: DF.Date | None
@@ -94,6 +106,9 @@ class LoanDisbursement(LoanController):
 		repayment_start_date: DF.Date | None
 		sanctioned_loan_amount: DF.Currency
 		status: DF.Literal["", "Draft", "Submitted", "Cancelled", "Closed"]
+		subvention_amount: DF.Currency
+		subvention_invoice: DF.Link | None
+		subvention_source: DF.Data | None
 		tenure: DF.Int
 		total_emi_charges: DF.Currency
 		tranche_number: DF.Int
@@ -114,7 +129,55 @@ class LoanDisbursement(LoanController):
 
 		self.validate_repayment_start_date()
 		self.calculate_total_emi_charges()
+		validate_disbursement(self)
+		self.validate_payee()
 		self.assign_tranche_number()
+
+	def validate_payee(self):
+		if not self.delivery_order:
+			# Margin money and subvention come only from a delivery order, set in validate_delivery_order
+			self.margin_money_amount = 0
+			self.subvention_amount = 0
+			self.subvention_source = None
+		if not self.payee_type:
+			self.payee_type = "Applicant"
+		if self.payee_type == "Applicant":
+			self.payee = None
+			return
+
+		if not self.payee:
+			frappe.throw(_("Select the dealer to pay"))
+		# The money leaves the bank later, in the Payment Entry to the dealer. Without a disbursement
+		# account, bank clearance and reconciliation do not list this disbursement as a bank payment.
+		self.disbursement_account = None
+		self.bank_account = None
+		self.mode_of_payment = None
+		if not loan_accounting_enabled(self.company):
+			return
+
+		account = frappe.db.get_value("Loan Product", self.loan_product, "dealer_payable_account")
+		if not account:
+			frappe.throw(
+				_("Set the Dealer Payable Account on Loan Product {0} to pay a dealer").format(
+					frappe.bold(self.loan_product)
+				)
+			)
+		# The dealer is the party on this account, and ERPNext allows a party only on a payable one
+		if frappe.db.get_value("Account", account, "account_type") != "Payable":
+			frappe.throw(
+				_("Dealer Payable Account {0} on Loan Product {1} must be of type Payable").format(
+					frappe.bold(account), frappe.bold(self.loan_product)
+				)
+			)
+
+	def get_payout(self, cancel=0):
+		# (account, party_type, party) that the disbursed amount, net of deductions, is credited to
+		if self.get("refund_account") and cancel:
+			return self.refund_account, None, None
+		if self.payee_type == "Dealer":
+			account = frappe.db.get_value("Loan Product", self.loan_product, "dealer_payable_account")
+			return account, "Supplier", self.payee
+		return self.disbursement_account, None, None
 
 	def on_update(self):
 		if self.is_term_loan:
@@ -182,6 +245,9 @@ class LoanDisbursement(LoanController):
 			self.db_set("broken_period_interest_days", flt(schedule.broken_period_interest_days, precision))
 
 	def on_submit(self):
+		create_post_disbursal_documents(self)
+		create_subvention_invoice(self)
+
 		if self.is_term_loan:
 			loan_status = frappe.db.get_value("Loan", self.against_loan, "status")
 			if loan_status == "Partially Disbursed":
@@ -209,7 +275,7 @@ class LoanDisbursement(LoanController):
 		elif self.docstatus == 2:
 			self.db_set("status", "Cancelled")
 
-	def add_bpi_difference_entry(self, gle_map):
+	def add_bpi_difference_entry(self, gle_map, payout_account, payout_party):
 		if flt(self.bpi_amount_difference) > 0:
 			broken_period_interest_account = frappe.db.get_value(
 				"Loan Product", self.loan_product, "broken_period_interest_recovery_account"
@@ -223,9 +289,10 @@ class LoanDisbursement(LoanController):
 			self.add_gl_entry(
 				gle_map,
 				broken_period_interest_account,
-				self.disbursement_account,
+				payout_account,
 				-1 * self.bpi_amount_difference,
 				_("BPI difference entry"),
+				against_party=payout_party,
 			)
 
 	def submit_repayment_schedule(self):
@@ -328,6 +395,8 @@ class LoanDisbursement(LoanController):
 
 	def on_cancel(self):
 		self.flags.ignore_links = ["GL Entry", "Loan Repayment Schedule", "Sales Invoice", "Loan Demand"]
+		remove_subvention_invoice(self)
+		delete_post_disbursal_documents(self)
 
 		self.set_status_and_amounts(cancel=1)
 
@@ -509,6 +578,14 @@ class LoanDisbursement(LoanController):
 			next_tranche += 1
 
 	def validate_disbursal_amount(self):
+		shortfall = get_open_shortfall(self.against_loan)
+		if shortfall:
+			frappe.throw(
+				_("Loan {0} has an open Loan Security Shortfall {1}. Cure it before a new drawdown").format(
+					frappe.bold(self.against_loan), frappe.bold(shortfall)
+				)
+			)
+
 		possible_disbursal_amount, pending_principal_amount = calculate_disbursal_amount(self.against_loan)
 		limit_details = frappe.db.get_value(
 			"Loan",
@@ -743,6 +820,7 @@ class LoanDisbursement(LoanController):
 		remarks=None,
 		against_voucher_type=None,
 		against_voucher=None,
+		against_party=None,
 	):
 		account_type = frappe.db.get_value("Account", account, "account_type")
 		gl_entries.append(
@@ -763,6 +841,12 @@ class LoanDisbursement(LoanController):
 			)
 		)
 		account_type = frappe.db.get_value("Account", against_account, "account_type")
+		if against_party and against_party[1]:
+			party_type, party = against_party
+		elif account_type in ("Receivable", "Payable"):
+			party_type, party = self.applicant_type, self.applicant
+		else:
+			party_type, party = None, None
 		gl_entries.append(
 			self.get_gl_dict(
 				{
@@ -773,8 +857,8 @@ class LoanDisbursement(LoanController):
 					"against_voucher_type": "Loan",
 					"against_voucher": self.against_loan,
 					"remarks": remarks,
-					"party_type": self.applicant_type if account_type in ("Receivable", "Payable") else None,
-					"party": self.applicant if account_type in ("Receivable", "Payable") else None,
+					"party_type": party_type,
+					"party": party,
 					"cost_center": self.cost_center,
 					"posting_date": self.posting_date if self.docstatus == 1 else getdate(),
 				}
@@ -801,12 +885,39 @@ class LoanDisbursement(LoanController):
 
 		precision = cint(frappe.db.get_default("currency_precision")) or 2
 
-		if self.get("refund_account") and cancel:
-			bank_account = self.refund_account
-		else:
-			bank_account = self.disbursement_account
+		# Paid to a dealer, the amount net of deductions is owed to the dealer until a Payment Entry pays it
+		payout_account, *payout_party = self.get_payout(cancel)
 
-		self.add_gl_entry(gle_map, self.loan_account, bank_account, self.disbursed_amount, remarks)
+		self.add_gl_entry(
+			gle_map,
+			self.loan_account,
+			payout_account,
+			self.disbursed_amount,
+			remarks,
+			against_party=payout_party,
+		)
+
+		if flt(self.margin_money_amount):
+			# The borrower's margin money, held in the margin account, goes to the dealer with the loan
+			self.add_gl_entry(
+				gle_map,
+				frappe.db.get_value("Loan Product", self.loan_product, "margin_money_account"),
+				payout_account,
+				self.margin_money_amount,
+				_("Margin money paid to the dealer"),
+				against_party=payout_party,
+			)
+
+		if flt(self.subvention_amount) and self.subvention_source == "Dealer":
+			# The dealer's subvention is kept from its payment and waits as unearned income
+			self.add_gl_entry(
+				gle_map,
+				frappe.db.get_value("Loan Product", self.loan_product, "subvention_account"),
+				payout_account,
+				-1 * flt(self.subvention_amount),
+				_("Dealer subvention deducted from the payment"),
+				against_party=payout_party,
+			)
 
 		if self.withhold_security_deposit:
 			security_deposit_account = frappe.db.get_value(
@@ -816,9 +927,10 @@ class LoanDisbursement(LoanController):
 			self.add_gl_entry(
 				gle_map,
 				security_deposit_account,
-				bank_account,
+				payout_account,
 				-1 * self.monthly_repayment_amount,
 				remarks,
+				against_party=payout_party,
 			)
 
 		bpi_recovery_method = frappe.db.get_value(
@@ -841,12 +953,13 @@ class LoanDisbursement(LoanController):
 				self.add_gl_entry(
 					gle_map,
 					broken_period_interest_account,
-					bank_account,
+					payout_account,
 					flt(-1 * self.broken_period_interest, precision),
 					remarks,
+					against_party=payout_party,
 				)
 
-			self.add_bpi_difference_entry(gle_map)
+			self.add_bpi_difference_entry(gle_map, payout_account, payout_party)
 
 		if self.get("loan_disbursement_charges") and not cancel and not repost:
 			make_sales_invoice_for_charge(
@@ -875,11 +988,12 @@ class LoanDisbursement(LoanController):
 			self.add_gl_entry(
 				gle_map,
 				invoice.debit_to,
-				bank_account,
+				payout_account,
 				-1 * abs(invoice.grand_total),
 				remarks,
 				"Sales Invoice",
 				invoice.name,
+				against_party=payout_party,
 			)
 
 		if self.loan_partner:
@@ -975,9 +1089,12 @@ def get_total_pledged_security_value(loan=None, applicant=None, on_shortfall_che
 
 	security_value = 0.0
 	pledged_securities = get_pledged_security_qty(loan=loan, applicant=applicant)
+	fixed_securities = get_fixed_securities(pledged_securities, loan=loan, applicant=applicant)
 
 	for security, qty in pledged_securities.items():
-		if on_shortfall_check:
+		if fixed := fixed_securities.get(security):
+			security_value += fixed.eligible * qty
+		elif on_shortfall_check:
 			loan_to_value_ratio = detail_map.get(security, 0)
 			security_value += (loan_security_price_map.get(security, 0) * qty * loan_to_value_ratio) / 100
 		else:
@@ -988,6 +1105,16 @@ def get_total_pledged_security_value(loan=None, applicant=None, on_shortfall_che
 			) / 100
 
 	return security_value
+
+
+def get_open_shortfall(loan):
+	from lending.loan_management.doctype.loan_security_shortfall.loan_security_shortfall import (
+		OPEN_STATUSES,
+	)
+
+	return frappe.db.get_value(
+		"Loan Security Shortfall", {"loan": loan, "status": ("in", OPEN_STATUSES)}, "name"
+	)
 
 
 @frappe.whitelist()
@@ -1023,9 +1150,7 @@ def calculate_disbursal_amount(loan: str, on_current_security_price: int = 0):
 		for_update=True,
 	)
 
-	if loan_details.is_secured_loan and frappe.get_all(
-		"Loan Security Shortfall", filters={"loan": loan, "status": "Pending"}
-	):
+	if loan_details.is_secured_loan and get_open_shortfall(loan):
 		return 0
 
 	if loan_details.get("repayment_schedule_type") == "Line of Credit":
@@ -1041,6 +1166,7 @@ def calculate_disbursal_amount(loan: str, on_current_security_price: int = 0):
 		security_value = get_maximum_amount_as_per_pledged_security(loan) or flt(
 			loan_details.maximum_loan_amount
 		)
+		security_value = max(security_value - get_sold_security_value(loan), 0)
 
 	if not security_value and not loan_details.is_secured_loan:
 		security_value = flt(loan_details.loan_amount)
@@ -1070,3 +1196,32 @@ def get_maximum_amount_as_per_pledged_security(loan):
 	).run()[0][0] or 0
 
 	return flt(maximum_amount)
+
+
+def get_sold_security_value(loan):
+	pledge = DocType("Pledge")
+	assignment = DocType("Loan Security Assignment")
+	pledged = (
+		frappe.qb.from_(pledge)
+		.inner_join(assignment)
+		.on(pledge.parent == assignment.name)
+		.select(pledge.loan_security, fn.Sum(pledge.post_haircut_amount), fn.Sum(pledge.qty))
+		.where(assignment.loan == loan)
+		.where(assignment.docstatus == 1)
+		.where(assignment.status.isin(["Pledged", "Repossessed"]))
+		.groupby(pledge.loan_security)
+	).run()
+	value_per_unit = {security: flt(value) / flt(qty) for security, value, qty in pledged if flt(qty)}
+
+	sale = DocType("Loan Security Sale")
+	sale_item = DocType("Loan Security Sale Item")
+	sold = (
+		frappe.qb.from_(sale_item)
+		.inner_join(sale)
+		.on(sale_item.parent == sale.name)
+		.select(sale_item.loan_security, fn.Sum(sale_item.sold_qty))
+		.where(sale.loan == loan)
+		.where(sale.docstatus == 1)
+		.groupby(sale_item.loan_security)
+	).run()
+	return sum(flt(qty) * value_per_unit.get(security, 0) for security, qty in sold)

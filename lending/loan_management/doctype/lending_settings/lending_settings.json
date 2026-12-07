@@ -24,7 +24,20 @@
   "portal_secondary_color",
   "portal_footer_section",
   "portal_copyright",
-  "portal_footer_links"
+  "portal_footer_links",
+  "vehicle_finance_section",
+  "block_on_rc_owner_name_mismatch",
+  "column_break_vfin",
+  "issue_noc_on_settled_loans",
+  "repossession_section",
+  "repossession_notice_days",
+  "column_break_repo",
+  "final_notice_days",
+  "collateral_section",
+  "enable_margin_call",
+  "margin_cure_days",
+  "column_break_collateral",
+  "sale_charge"
  ],
  "fields": [
   {
@@ -153,13 +166,91 @@
    "fieldtype": "Table",
    "label": "Portal Footer Links",
    "options": "Top Bar Item"
+  },
+  {
+   "fieldname": "vehicle_finance_section",
+   "fieldtype": "Section Break",
+   "label": "Vehicle Finance"
+  },
+  {
+   "default": "0",
+   "description": "By default a mismatch between the RC owner name and the applicant name only warns",
+   "fieldname": "block_on_rc_owner_name_mismatch",
+   "fieldtype": "Check",
+   "label": "Block Approval on RC Owner Name Mismatch"
+  },
+  {
+   "fieldname": "column_break_vfin",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "issue_noc_on_settled_loans",
+   "fieldtype": "Check",
+   "label": "Issue NOC on Settled Loans"
+  },
+  {
+   "fieldname": "repossession_section",
+   "fieldtype": "Section Break",
+   "label": "Repossession"
+  },
+  {
+   "default": "7",
+   "description": "Days between the pre-repossession notice and taking the vehicle. Never fewer than 7, and the notice cannot be waived (Supreme Court, Hari Dutta Sharma v. State of UP, 2026).",
+   "fieldname": "repossession_notice_days",
+   "fieldtype": "Int",
+   "label": "Repossession Notice Days"
+  },
+  {
+   "fieldname": "column_break_repo",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "7",
+   "description": "Days between the final notice after a repossession and the sale of the vehicle: the borrower's final chance to repay (RBI Fair Practices Code)",
+   "fieldname": "final_notice_days",
+   "fieldtype": "Int",
+   "label": "Final Notice Days",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "collateral_section",
+   "fieldtype": "Section Break",
+   "label": "Collateral"
+  },
+  {
+   "default": "0",
+   "description": "Every day, send a margin call notice for each new Loan Security Shortfall, escalate it when its cure period ends and draft a Loan Security Sale",
+   "fieldname": "enable_margin_call",
+   "fieldtype": "Check",
+   "label": "Enable Margin Call"
+  },
+  {
+   "default": "7",
+   "depends_on": "enable_margin_call",
+   "description": "Working days the borrower has to cure a margin call, counted from the notice",
+   "fieldname": "margin_cure_days",
+   "fieldtype": "Int",
+   "label": "Margin Cure Days",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "column_break_collateral",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The charge item for the fee a Loan Security Sale charges the borrower",
+   "fieldname": "sale_charge",
+   "fieldtype": "Link",
+   "label": "Sale Charge",
+   "options": "Item"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-10-07 12:00:00.000000",
+ "modified": "2026-12-03 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Lending Settings",
