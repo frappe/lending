@@ -24,6 +24,7 @@ class LendingSettings(Document):
 		auto_create_customer: DF.Check
 		enable_borrower_portal: DF.Check
 		enable_public_apply: DF.Check
+		gold_credit_assessment_above: DF.Currency
 		portal_appearance: DF.Literal["System", "Light", "Dark"]
 		portal_brand_name: DF.Data | None
 		portal_copyright: DF.Data | None
