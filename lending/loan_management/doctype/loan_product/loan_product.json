@@ -31,6 +31,12 @@
   "disabled",
   "show_on_portal",
   "portal_applicant_type",
+  "collateral_section",
+  "is_secured_loan",
+  "collateral_type",
+  "column_break_collateral",
+  "fund_type",
+  "metal",
   "collection_offset_sequence_section",
   "collection_offset_sequence_for_standard_asset",
   "collection_offset_sequence_for_sub_standard_asset",
@@ -128,6 +134,46 @@
    "fieldtype": "Select",
    "label": "Offered To",
    "options": "\nIndividual\nBusiness"
+  },
+  {
+   "fieldname": "collateral_section",
+   "fieldtype": "Section Break",
+   "label": "Collateral"
+  },
+  {
+   "default": "0",
+   "description": "Loans on this product are backed by pledged collateral",
+   "fieldname": "is_secured_loan",
+   "fieldtype": "Check",
+   "label": "Secured Loan"
+  },
+  {
+   "depends_on": "is_secured_loan",
+   "fieldname": "collateral_type",
+   "fieldtype": "Select",
+   "label": "Collateral Type",
+   "mandatory_depends_on": "is_secured_loan",
+   "options": "\nShares\nMutual Fund\nPrecious Metal\nVehicle"
+  },
+  {
+   "fieldname": "column_break_collateral",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.is_secured_loan && doc.collateral_type == 'Mutual Fund'",
+   "description": "Leave blank to accept every fund type",
+   "fieldname": "fund_type",
+   "fieldtype": "Select",
+   "label": "Fund Type",
+   "options": "\nEquity\nDebt\nHybrid\nOther"
+  },
+  {
+   "depends_on": "eval:doc.is_secured_loan && doc.collateral_type == 'Precious Metal'",
+   "description": "Leave blank to accept both gold and silver",
+   "fieldname": "metal",
+   "fieldtype": "Select",
+   "label": "Metal",
+   "options": "\nGold\nSilver"
   },
   {
    "collapsible": 1,
@@ -596,7 +642,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-27 10:00:00.000000",
+ "modified": "2026-12-07 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Product",
