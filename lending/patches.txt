@@ -55,3 +55,4 @@ lending.patches.v16_0.convert_collection_offset_sequence_to_offset_order
 lending.patches.v16_0.set_empty_repayment_frequency_to_monthly
 lending.patches.v16_0.create_demands_for_v15_accrued_installments
 lending.patches.v16_0.set_interest_type_on_v15_accruals
+lending.patches.v16_0.close_schedules_of_v15_closed_loans
