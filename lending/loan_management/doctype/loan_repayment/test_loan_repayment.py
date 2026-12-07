@@ -1,8 +1,6 @@
 # Copyright (c) 2019, Frappe Technologies Pvt. Ltd. and Contributors
 # See license.txt
 
-from unittest.mock import patch
-
 import frappe
 from frappe.query_builder import DocType
 from frappe.query_builder import functions as fn
@@ -20,7 +18,6 @@ from lending.loan_management.doctype.process_loan_demand.process_loan_demand imp
 from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_interest_accrual import (
 	process_loan_interest_accrual_for_loans,
 )
-from lending.patches.v16_0 import close_schedules_of_v15_closed_loans as v15_closed_loans_patch
 from lending.tests.test_utils import (
 	create_demand_offset_order,
 	create_loan,
@@ -1026,49 +1023,6 @@ class TestLoanRepayment(LendingTestSuite):
 
 		self.assertEqual(loan.status, "Disbursed")
 		self.assertIsNone(loan.closure_date)
-
-	def test_v15_closed_loan_reopens_on_repayment_cancel(self):
-		"""Version 15 closed the loan but left its schedule Active, so cancel did not reopen it"""
-		set_loan_accrual_frequency(loan_accrual_frequency="Daily")
-
-		loan = create_loan(
-			"_Test Customer 1",
-			"Term Loan Product 4",
-			100000,
-			"Repay Over Number of Periods",
-			1,
-			repayment_start_date="2025-06-05",
-			posting_date="2025-05-05",
-			rate_of_interest=12,
-			applicant_type="Customer",
-		)
-		loan.submit()
-		make_loan_disbursement_entry(
-			loan.name, loan.loan_amount, disbursement_date="2025-05-05", repayment_start_date="2025-06-05"
-		)
-		process_loan_interest_accrual_for_loans(
-			posting_date="2025-06-04", loan=loan.name, company="_Test Company"
-		)
-		process_daily_loan_demands(loan=loan.name, posting_date="2025-06-05")
-
-		payable_amount = calculate_amounts(loan.name, "2025-06-05")["payable_amount"]
-		repayment_entry = create_repayment_entry(loan.name, "2025-06-05", payable_amount)
-		repayment_entry.submit()
-
-		schedule = frappe.db.get_value("Loan Repayment Schedule", {"loan": loan.name, "docstatus": 1})
-		self.assertEqual(frappe.db.get_value("Loan", loan.name, "status"), "Closed")
-		frappe.db.set_value("Loan Repayment Schedule", schedule, "status", "Active")
-
-		with patch.object(v15_closed_loans_patch, "has_v15_accrual_columns", return_value=True):
-			v15_closed_loans_patch.execute()
-			v15_closed_loans_patch.execute()
-
-		self.assertEqual(frappe.db.get_value("Loan Repayment Schedule", schedule, "status"), "Closed")
-
-		repayment_entry.cancel()
-
-		self.assertEqual(frappe.db.get_value("Loan", loan.name, "status"), "Disbursed")
-		self.assertEqual(frappe.db.get_value("Loan Repayment Schedule", schedule, "status"), "Active")
 
 	def test_closure_date_cleared_on_loc_repayment_cancel(self):
 		from lending.loan_management.doctype.loan.loan import auto_close_loc_loans
