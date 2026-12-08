@@ -62,6 +62,26 @@ class TestLoanDisbursement(LendingTestSuite):
 		self.assertTrue(rows)
 		self.assertTrue(all("rank" in row for row in rows))
 
+	def test_demand_loan_total_payment_counts_every_tranche(self):
+		loan = create_loan(
+			"_Test Customer 1",
+			"Demand Loan",
+			50000,
+			None,
+			rate_of_interest=12,
+			posting_date="2024-08-01",
+			repayment_start_date="2024-08-01",
+		)
+		loan.submit()
+
+		make_loan_disbursement_entry(loan.name, 25000, disbursement_date="2024-08-01")
+		make_loan_disbursement_entry(loan.name, 25000, disbursement_date="2024-08-11")
+
+		loan.reload()
+		self.assertEqual(loan.status, "Disbursed")
+		self.assertEqual(loan.total_payment, 50000)
+		self.assertEqual(get_disbursal_amount(loan.name), (0, 50000))
+
 
 class TestSanctionedLoanDisbursement(LendingTestSuite):
 	@classmethod
