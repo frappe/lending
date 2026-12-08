@@ -2,6 +2,7 @@
 # See license.txt
 
 import frappe
+from frappe.utils import getdate
 
 from lending.loan_management.doctype.loan_disbursement.loan_disbursement import (
 	get_disbursal_amount,
@@ -61,6 +62,21 @@ class TestLoanDisbursement(LendingTestSuite):
 
 		self.assertTrue(rows)
 		self.assertTrue(all("rank" in row for row in rows))
+
+		# the Bank Reconciliation Tool dialog reads these columns by name
+		row = next(row for row in rows if row.name == disbursement.name)
+		self.assertEqual(row.paid_amount, 50000)
+		self.assertEqual(row.posting_date, getdate(disbursement.disbursement_date))
+		self.assertEqual(row.party, loan.applicant)
+		self.assertEqual(row.party_type, loan.applicant_type)
+		currency = frappe.get_cached_value("Company", loan.company, "default_currency")
+		self.assertEqual(row.currency, currency)
+		self.assertIn("reference_no", row)
+
+		# exact match only returns disbursements of the transaction's amount
+		transaction.unallocated_amount = 49999
+		rows = get_ld_matching_query(disbursement.disbursement_account, True, transaction).run(as_dict=True)
+		self.assertNotIn(disbursement.name, [row.name for row in rows])
 
 	def test_total_payment_and_tranche_number_on_demand_loan_disbursement(self):
 		loan = create_loan(
