@@ -342,6 +342,7 @@ def after_install():
 	make_property_setter_for_journal_entry()
 	add_server_scripts()
 	add_adverse_action_reasons()
+	add_roles_and_workflows()
 	ensure_print_formats()
 
 
@@ -423,6 +424,138 @@ def add_adverse_action_reasons():
 		doc.reason_code = reason_code
 		doc.description = description
 		doc.insert(ignore_permissions=True)
+
+
+LOAN_ROLES = (
+	"Loan Manager",
+	"Loan LOS User",
+	"Loan Officer",
+	"Loan Processor",
+	"Loan Appraiser",
+	"Loan Underwriter",
+)
+
+WORKFLOW_ACTIONS = (
+	"Initiate",
+	"Complete KYC",
+	"Run Basic Rules",
+	"Run Pre-Qualification Rules",
+	"Run Knockout Rules",
+	"Converted to Application",
+)
+
+TRANSITION_TASKS = {
+	"Loan Lead Basic Rules": [
+		{"task": "Server Script", "link": "Age validation for Loan Lead"},
+		{"task": "Server Script", "link": "Cooling period validation for Loan Lead"},
+		{"task": "Server Script", "link": "Live loan limit validation for Loan Lead"},
+	],
+	"Loan Lead Pre-Qualification Rules": [
+		{"task": "Run Pre-Qualification Rules"},
+		{"task": "Pull Credit Bureau Report"},
+	],
+	"Loan Lead Knockout Rules": [{"task": "Run Knockout Rules"}],
+}
+
+WORKFLOWS = [
+	{
+		"workflow_name": "Loan Application Workflow",
+		"document_type": "Loan Application",
+		"states": [
+			{"state": "Draft", "doc_status": "0", "allow_edit": "Loan Officer"},
+			{"state": "Initiated", "doc_status": "0", "allow_edit": "All"},
+			{"state": "KYC Pending", "doc_status": "0", "allow_edit": "Loan Appraiser"},
+			{"state": "Rejected", "doc_status": "1", "allow_edit": "All"},
+			{"state": "KYC Complete", "doc_status": "1", "allow_edit": "Loan Underwriter"},
+			{"state": "Approved", "doc_status": "1", "allow_edit": "All"},
+		],
+		"transitions": [
+			{"state": "Draft", "action": "Initiate", "next_state": "Initiated", "allowed": "Loan Officer"},
+			{"state": "Initiated", "action": "Review", "next_state": "KYC Pending", "allowed": "Loan Processor"},
+			{"state": "Initiated", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Processor"},
+			{"state": "KYC Pending", "action": "Complete KYC", "next_state": "Approved", "allowed": "Loan Appraiser"},
+			{"state": "KYC Pending", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Appraiser"},
+			{"state": "KYC Complete", "action": "Approve", "next_state": "Approved", "allowed": "Loan Underwriter"},
+			{"state": "KYC Complete", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Underwriter"},
+		],
+	},
+	{
+		"workflow_name": "Loan Lead Workflow",
+		"document_type": "Loan Lead",
+		"states": [
+			{"state": "Incoming", "doc_status": "0", "allow_edit": "Loan Officer"},
+			{"state": "Scrubbing", "doc_status": "0", "allow_edit": "Loan Officer"},
+			{"state": "Pre-Qualification", "doc_status": "0", "allow_edit": "Loan Officer"},
+			{"state": "Pre-Qualified", "doc_status": "0", "allow_edit": "Loan Officer"},
+			{"state": "Qualified", "doc_status": "1", "allow_edit": "Loan Officer"},
+			{"state": "Rejected", "doc_status": "1", "allow_edit": "Loan Officer"},
+		],
+		"transitions": [
+			{
+				"state": "Incoming",
+				"action": "Run Basic Rules",
+				"next_state": "Scrubbing",
+				"allowed": "Loan Officer",
+				"transition_tasks": "Loan Lead Basic Rules",
+			},
+			{
+				"state": "Scrubbing",
+				"action": "Run Pre-Qualification Rules",
+				"next_state": "Pre-Qualification",
+				"allowed": "Loan Officer",
+				"transition_tasks": "Loan Lead Pre-Qualification Rules",
+			},
+			{
+				"state": "Pre-Qualification",
+				"action": "Run Knockout Rules",
+				"next_state": "Pre-Qualified",
+				"allowed": "Loan Officer",
+				"transition_tasks": "Loan Lead Knockout Rules",
+			},
+			{
+				"state": "Pre-Qualified",
+				"action": "Converted to Application",
+				"next_state": "Qualified",
+				"allowed": "Loan Officer",
+			},
+			{"state": "Incoming", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Officer"},
+			{"state": "Scrubbing", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Officer"},
+			{"state": "Pre-Qualification", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Officer"},
+			{"state": "Pre-Qualified", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Officer"},
+		],
+	},
+]
+
+
+def add_roles_and_workflows():
+	for role in LOAN_ROLES:
+		if not frappe.db.exists("Role", role):
+			frappe.get_doc({"doctype": "Role", "role_name": role}).insert(ignore_permissions=True)
+
+	for action in WORKFLOW_ACTIONS:
+		if not frappe.db.exists("Workflow Action Master", action):
+			frappe.get_doc({"doctype": "Workflow Action Master", "workflow_action_name": action}).insert(
+				ignore_permissions=True
+			)
+
+	for name, tasks in TRANSITION_TASKS.items():
+		if not frappe.db.exists("Workflow Transition Tasks", name):
+			frappe.get_doc({"doctype": "Workflow Transition Tasks", "name": name, "tasks": tasks}).insert(
+				ignore_permissions=True
+			)
+
+	for workflow in WORKFLOWS:
+		if not frappe.db.exists("Workflow", workflow["workflow_name"]):
+			add_workflow_states(workflow)
+			frappe.get_doc({"doctype": "Workflow", **workflow}).insert(ignore_permissions=True)
+
+
+def add_workflow_states(workflow):
+	for row in workflow["states"]:
+		if not frappe.db.exists("Workflow State", row["state"]):
+			frappe.get_doc({"doctype": "Workflow State", "workflow_state_name": row["state"]}).insert(
+				ignore_permissions=True
+			)
 
 
 def delete_custom_fields(custom_fields):
