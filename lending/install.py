@@ -339,6 +339,7 @@ def after_install():
 	create_custom_fields(LOAN_CUSTOM_FIELDS, ignore_validate=True)
 	make_property_setter_for_journal_entry()
 	add_server_scripts()
+	add_roles_and_workflows()
 
 
 def before_uninstall():
@@ -354,6 +355,116 @@ if doc.age < 18:
 	frappe.throw("Applicant should be at least 18 years old.")
 	"""
 		age_check_script.save(ignore_permissions=True)
+
+
+LOAN_ROLES = (
+	"Loan Manager",
+	"Loan LOS User",
+	"Loan Officer",
+	"Loan Processor",
+	"Loan Appraiser",
+	"Loan Underwriter",
+)
+
+WORKFLOW_ACTIONS = (
+	"Initiate",
+	"Complete KYC",
+	"Run Basic Rules",
+	"Run Pre-Qualification Rules",
+	"Run Knockout Rules",
+	"Converted to Application",
+)
+
+WORKFLOWS = [
+	{
+		"workflow_name": "Loan Application Workflow",
+		"document_type": "Loan Application",
+		"states": [
+			{"state": "Draft", "doc_status": "0", "allow_edit": "Loan Officer"},
+			{"state": "Initiated", "doc_status": "0", "allow_edit": "All"},
+			{"state": "KYC Pending", "doc_status": "0", "allow_edit": "Loan Appraiser"},
+			{"state": "Rejected", "doc_status": "1", "allow_edit": "All"},
+			{"state": "KYC Complete", "doc_status": "1", "allow_edit": "Loan Underwriter"},
+			{"state": "Approved", "doc_status": "1", "allow_edit": "All"},
+		],
+		"transitions": [
+			{"state": "Draft", "action": "Initiate", "next_state": "Initiated", "allowed": "Loan Officer"},
+			{"state": "Initiated", "action": "Review", "next_state": "KYC Pending", "allowed": "Loan Processor"},
+			{"state": "Initiated", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Processor"},
+			{"state": "KYC Pending", "action": "Complete KYC", "next_state": "Approved", "allowed": "Loan Appraiser"},
+			{"state": "KYC Pending", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Appraiser"},
+			{"state": "KYC Complete", "action": "Approve", "next_state": "Approved", "allowed": "Loan Underwriter"},
+			{"state": "KYC Complete", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Underwriter"},
+		],
+	},
+	{
+		"workflow_name": "Loan Lead Workflow",
+		"document_type": "Loan Lead",
+		"states": [
+			{"state": "Incoming", "doc_status": "0", "allow_edit": "Loan Officer"},
+			{"state": "Scrubbing", "doc_status": "0", "allow_edit": "Loan Officer"},
+			{"state": "Pre-Qualification", "doc_status": "0", "allow_edit": "Loan Officer"},
+			{"state": "Pre-Qualified", "doc_status": "0", "allow_edit": "Loan Officer"},
+			{"state": "Qualified", "doc_status": "0", "allow_edit": "Loan Officer"},
+			{"state": "Rejected", "doc_status": "0", "allow_edit": "Loan Officer"},
+		],
+		"transitions": [
+			{
+				"state": "Incoming",
+				"action": "Run Basic Rules",
+				"next_state": "Scrubbing",
+				"allowed": "Loan Officer",
+			},
+			{
+				"state": "Scrubbing",
+				"action": "Run Pre-Qualification Rules",
+				"next_state": "Pre-Qualification",
+				"allowed": "Loan Officer",
+			},
+			{
+				"state": "Pre-Qualification",
+				"action": "Run Knockout Rules",
+				"next_state": "Pre-Qualified",
+				"allowed": "Loan Officer",
+			},
+			{
+				"state": "Pre-Qualified",
+				"action": "Converted to Application",
+				"next_state": "Qualified",
+				"allowed": "Loan Officer",
+			},
+			{"state": "Incoming", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Officer"},
+			{"state": "Scrubbing", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Officer"},
+			{"state": "Pre-Qualification", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Officer"},
+			{"state": "Pre-Qualified", "action": "Reject", "next_state": "Rejected", "allowed": "Loan Officer"},
+		],
+	},
+]
+
+
+def add_roles_and_workflows():
+	for role in LOAN_ROLES:
+		if not frappe.db.exists("Role", role):
+			frappe.get_doc({"doctype": "Role", "role_name": role}).insert(ignore_permissions=True)
+
+	for action in WORKFLOW_ACTIONS:
+		if not frappe.db.exists("Workflow Action Master", action):
+			frappe.get_doc({"doctype": "Workflow Action Master", "workflow_action_name": action}).insert(
+				ignore_permissions=True
+			)
+
+	for workflow in WORKFLOWS:
+		if not frappe.db.exists("Workflow", workflow["workflow_name"]):
+			add_workflow_states(workflow)
+			frappe.get_doc({"doctype": "Workflow", **workflow}).insert(ignore_permissions=True)
+
+
+def add_workflow_states(workflow):
+	for row in workflow["states"]:
+		if not frappe.db.exists("Workflow State", row["state"]):
+			frappe.get_doc({"doctype": "Workflow State", "workflow_state_name": row["state"]}).insert(
+				ignore_permissions=True
+			)
 
 
 def delete_custom_fields(custom_fields):
