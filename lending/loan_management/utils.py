@@ -118,12 +118,19 @@ def get_ld_matching_query(bank_account, exact_match, transaction):
 	party_rank = frappe.qb.terms.Case().when(matching_party, 1).else_(0)
 
 	company = frappe.qb.DocType("Company")
-	bank_gl = get_ld_bank_gl_amounts(bank_account)
+	gl_entry = frappe.qb.DocType("GL Entry")
 
-	# Deductions (security deposit, upfront BPI, charges) are posted back to the bank
-	# account, so the bank pays the net amount. ERPNext also allocates the bank GL amount.
-	# No GL when loan accounting is off, so fall back to the disbursed amount.
-	paid_amount = Coalesce(bank_gl.amount, loan_disbursement.disbursed_amount)
+	# Deductions (security deposit, upfront BPI, charges) are posted back to the bank, so match
+	# the net bank GL amount, as ERPNext allocates. No GL when loan accounting is off.
+	bank_amount = (
+		frappe.qb.from_(gl_entry)
+		.select(Sum(gl_entry.credit_in_account_currency - gl_entry.debit_in_account_currency))
+		.where(gl_entry.voucher_type == "Loan Disbursement")
+		.where(gl_entry.voucher_no == loan_disbursement.name)
+		.where(gl_entry.account == bank_account)
+		.where(gl_entry.is_cancelled == 0)
+	)
+	paid_amount = Coalesce(bank_amount, loan_disbursement.disbursed_amount)
 
 	# Column names follow ERPNext's matching queries (paid_amount, reference_no, party,
 	# party_type, posting_date, currency): the Bank Reconciliation Tool reads them by name.
@@ -131,8 +138,6 @@ def get_ld_matching_query(bank_account, exact_match, transaction):
 		frappe.qb.from_(loan_disbursement)
 		.left_join(company)
 		.on(company.name == loan_disbursement.company)
-		.left_join(bank_gl)
-		.on(bank_gl.voucher_no == loan_disbursement.name)
 		.select(
 			(ref_rank + party_rank + 1).as_("rank"),
 			ConstantColumn("Loan Disbursement").as_("doctype"),
@@ -156,22 +161,6 @@ def get_ld_matching_query(bank_account, exact_match, transaction):
 		query = query.where(paid_amount > 0.0)
 
 	return query
-
-
-def get_ld_bank_gl_amounts(bank_account):
-	gl_entry = frappe.qb.DocType("GL Entry")
-
-	return (
-		frappe.qb.from_(gl_entry)
-		.select(
-			gl_entry.voucher_no,
-			Sum(gl_entry.credit_in_account_currency - gl_entry.debit_in_account_currency).as_("amount"),
-		)
-		.where(gl_entry.voucher_type == "Loan Disbursement")
-		.where(gl_entry.account == bank_account)
-		.where(gl_entry.is_cancelled == 0)
-		.groupby(gl_entry.voucher_no)
-	).as_("bank_gl")
 
 
 def get_lr_matching_query(bank_account, exact_match, transaction):
