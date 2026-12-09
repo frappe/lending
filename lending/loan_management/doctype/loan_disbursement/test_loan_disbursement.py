@@ -62,6 +62,28 @@ class TestLoanDisbursement(LendingTestSuite):
 		self.assertTrue(rows)
 		self.assertTrue(all("rank" in row for row in rows))
 
+	def test_total_payment_and_tranche_number_on_demand_loan_disbursement(self):
+		loan = create_loan(
+			"_Test Customer 1",
+			"Demand Loan",
+			50000,
+			None,
+			rate_of_interest=12,
+			posting_date="2024-08-01",
+			repayment_start_date="2024-08-01",
+		)
+		loan.submit()
+
+		d1 = make_loan_disbursement_entry(loan.name, 25000, disbursement_date="2024-08-01")
+		d2 = make_loan_disbursement_entry(loan.name, 25000, disbursement_date="2024-08-11")
+
+		loan.reload()
+		self.assertEqual(loan.status, "Disbursed")
+		self.assertEqual(loan.total_payment, 50000)
+		self.assertEqual(get_disbursal_amount(loan.name), (0, 50000))
+		self.assertEqual(frappe.db.get_value("Loan Disbursement", d1.name, "tranche_number"), 1)
+		self.assertEqual(frappe.db.get_value("Loan Disbursement", d2.name, "tranche_number"), 2)
+
 
 class TestSanctionedLoanDisbursement(LendingTestSuite):
 	@classmethod
