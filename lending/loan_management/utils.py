@@ -2,7 +2,7 @@ from pypika import CustomFunction
 
 import frappe
 from frappe.query_builder.custom import ConstantColumn
-from frappe.query_builder.functions import Sum
+from frappe.query_builder.functions import Coalesce, Sum
 from frappe.utils import flt, getdate
 
 import erpnext
@@ -118,6 +118,12 @@ def get_ld_matching_query(bank_account, exact_match, transaction):
 	party_rank = frappe.qb.terms.Case().when(matching_party, 1).else_(0)
 
 	company = frappe.qb.DocType("Company")
+	bank_gl = get_ld_bank_gl_amounts(bank_account)
+
+	# Deductions (security deposit, upfront BPI, charges) are posted back to the bank
+	# account, so the bank pays the net amount. ERPNext also allocates the bank GL amount.
+	# No GL when loan accounting is off, so fall back to the disbursed amount.
+	paid_amount = Coalesce(bank_gl.amount, loan_disbursement.disbursed_amount)
 
 	# Column names follow ERPNext's matching queries (paid_amount, reference_no, party,
 	# party_type, posting_date, currency): the Bank Reconciliation Tool reads them by name.
@@ -125,11 +131,13 @@ def get_ld_matching_query(bank_account, exact_match, transaction):
 		frappe.qb.from_(loan_disbursement)
 		.left_join(company)
 		.on(company.name == loan_disbursement.company)
+		.left_join(bank_gl)
+		.on(bank_gl.voucher_no == loan_disbursement.name)
 		.select(
 			(ref_rank + party_rank + 1).as_("rank"),
 			ConstantColumn("Loan Disbursement").as_("doctype"),
 			loan_disbursement.name,
-			loan_disbursement.disbursed_amount.as_("paid_amount"),
+			paid_amount.as_("paid_amount"),
 			loan_disbursement.reference_number.as_("reference_no"),
 			loan_disbursement.reference_date,
 			loan_disbursement.applicant.as_("party"),
@@ -143,11 +151,27 @@ def get_ld_matching_query(bank_account, exact_match, transaction):
 	)
 
 	if exact_match:
-		query = query.where(loan_disbursement.disbursed_amount == transaction.unallocated_amount)
+		query = query.where(paid_amount == transaction.unallocated_amount)
 	else:
-		query = query.where(loan_disbursement.disbursed_amount > 0.0)
+		query = query.where(paid_amount > 0.0)
 
 	return query
+
+
+def get_ld_bank_gl_amounts(bank_account):
+	gl_entry = frappe.qb.DocType("GL Entry")
+
+	return (
+		frappe.qb.from_(gl_entry)
+		.select(
+			gl_entry.voucher_no,
+			Sum(gl_entry.credit_in_account_currency - gl_entry.debit_in_account_currency).as_("amount"),
+		)
+		.where(gl_entry.voucher_type == "Loan Disbursement")
+		.where(gl_entry.account == bank_account)
+		.where(gl_entry.is_cancelled == 0)
+		.groupby(gl_entry.voucher_no)
+	).as_("bank_gl")
 
 
 def get_lr_matching_query(bank_account, exact_match, transaction):

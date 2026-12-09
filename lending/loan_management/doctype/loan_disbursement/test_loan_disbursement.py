@@ -52,31 +52,49 @@ class TestLoanDisbursement(LendingTestSuite):
 
 		self.assertRaises(frappe.ValidationError, loan.save)
 
-	def test_bank_reconciliation_matching_query_returns_rank(self):
+	def test_bank_reconciliation_matching_query(self):
 		loan = create_loan("_Test Customer 1", "Personal Loan", 50000, "Repay Over Number of Periods", 2)
 		loan.submit()
-		disbursement = make_loan_disbursement_entry(loan.name, 50000)
-		transaction = frappe._dict(party_type="Customer", party="_Test Customer 1", unallocated_amount=50000)
+		disbursement = make_loan_disbursement_entry(
+			loan.name, 50000, loan_disbursement_charges=[{"charge": "Processing Fee", "amount": 1000}]
+		)
+		disbursement.db_set("reference_number", "REF-LD-1")
 
-		rows = get_ld_matching_query(disbursement.disbursement_account, False, transaction).run(as_dict=True)
+		# the charge is posted back to the bank account, so the bank pays out the net amount
+		charges = frappe.db.get_value(
+			"Sales Invoice", {"loan_disbursement": disbursement.name, "docstatus": 1}, "grand_total"
+		)
+		net_amount = 50000 - charges
+		transaction = frappe._dict(
+			party_type="Customer", party="_Test Customer 1", reference_number="REF-LD-1"
+		)
 
-		self.assertTrue(rows)
-		self.assertTrue(all("rank" in row for row in rows))
+		def get_match(exact_match, amount):
+			transaction.unallocated_amount = amount
+			rows = get_ld_matching_query(disbursement.disbursement_account, exact_match, transaction).run(
+				as_dict=True
+			)
+			return next((row for row in rows if row.name == disbursement.name), None)
 
 		# the Bank Reconciliation Tool dialog reads these columns by name
-		row = next(row for row in rows if row.name == disbursement.name)
-		self.assertEqual(row.paid_amount, 50000)
+		row = get_match(False, net_amount)
+		self.assertEqual(row.rank, 3)  # reference + party + base
+		self.assertEqual(row.paid_amount, net_amount)
+		self.assertEqual(row.reference_no, "REF-LD-1")
 		self.assertEqual(row.posting_date, getdate(disbursement.disbursement_date))
 		self.assertEqual(row.party, loan.applicant)
 		self.assertEqual(row.party_type, loan.applicant_type)
 		currency = frappe.get_cached_value("Company", loan.company, "default_currency")
 		self.assertEqual(row.currency, currency)
-		self.assertIn("reference_no", row)
 
-		# exact match only returns disbursements of the transaction's amount
-		transaction.unallocated_amount = 49999
-		rows = get_ld_matching_query(disbursement.disbursement_account, True, transaction).run(as_dict=True)
-		self.assertNotIn(disbursement.name, [row.name for row in rows])
+		# exact match uses the net bank amount, not the disbursed amount
+		self.assertIsNotNone(get_match(True, net_amount))
+		self.assertIsNone(get_match(True, 50000))
+		self.assertIsNone(get_match(True, net_amount - 1))
+
+		# no reference or party match only keeps the base rank
+		transaction.update(party="_Test Customer 2", reference_number="REF-OTHER")
+		self.assertEqual(get_match(False, net_amount).rank, 1)
 
 	def test_total_payment_and_tranche_number_on_demand_loan_disbursement(self):
 		loan = create_loan(
