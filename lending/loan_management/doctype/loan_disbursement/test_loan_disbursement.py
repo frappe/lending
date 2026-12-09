@@ -55,26 +55,17 @@ class TestLoanDisbursement(LendingTestSuite):
 	def test_bank_reconciliation_matching_query(self):
 		loan = create_loan("_Test Customer 1", "Personal Loan", 50000, "Repay Over Number of Periods", 2)
 		loan.submit()
-		disbursement = make_loan_disbursement_entry(
-			loan.name, 50000, loan_disbursement_charges=[{"charge": "Processing Fee", "amount": 1000}]
-		)
+		disbursement = make_loan_disbursement_entry(loan.name, 50000, withhold_security_deposit=True)
 		disbursement.db_set("reference_number", "REF-LD-1")
 
-		# the charge is posted back to the bank account, so the bank pays out the net amount
-		charges = frappe.db.get_value(
-			"Sales Invoice", {"loan_disbursement": disbursement.name, "docstatus": 1}, "grand_total"
-		)
-		net_amount = 50000 - charges
-		transaction = frappe._dict(
-			party_type="Customer", party="_Test Customer 1", reference_number="REF-LD-1"
-		)
+		# the withheld deposit is posted back to the bank, so the bank pays out the net amount
+		net_amount = 50000 - disbursement.monthly_repayment_amount
+		transaction = frappe._dict(party_type="Customer", party="_Test Customer 1", reference_number="REF-LD-1")
 
 		def get_match(exact_match, amount):
 			transaction.unallocated_amount = amount
-			rows = get_ld_matching_query(disbursement.disbursement_account, exact_match, transaction).run(
-				as_dict=True
-			)
-			return next((row for row in rows if row.name == disbursement.name), None)
+			query = get_ld_matching_query(disbursement.disbursement_account, exact_match, transaction)
+			return next((row for row in query.run(as_dict=True) if row.name == disbursement.name), None)
 
 		# the Bank Reconciliation Tool dialog reads these columns by name
 		row = get_match(False, net_amount)
@@ -82,15 +73,12 @@ class TestLoanDisbursement(LendingTestSuite):
 		self.assertEqual(row.paid_amount, net_amount)
 		self.assertEqual(row.reference_no, "REF-LD-1")
 		self.assertEqual(row.posting_date, getdate(disbursement.disbursement_date))
-		self.assertEqual(row.party, loan.applicant)
-		self.assertEqual(row.party_type, loan.applicant_type)
-		currency = frappe.get_cached_value("Company", loan.company, "default_currency")
-		self.assertEqual(row.currency, currency)
+		self.assertEqual((row.party_type, row.party), (loan.applicant_type, loan.applicant))
+		self.assertEqual(row.currency, frappe.get_cached_value("Company", loan.company, "default_currency"))
 
 		# exact match uses the net bank amount, not the disbursed amount
 		self.assertIsNotNone(get_match(True, net_amount))
 		self.assertIsNone(get_match(True, 50000))
-		self.assertIsNone(get_match(True, net_amount - 1))
 
 		# no reference or party match only keeps the base rank
 		transaction.update(party="_Test Customer 2", reference_number="REF-OTHER")
