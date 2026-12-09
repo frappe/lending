@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint
 
@@ -23,7 +24,9 @@ class LendingSettings(Document):
 
 		auto_create_customer: DF.Check
 		enable_borrower_portal: DF.Check
+		enable_margin_call: DF.Check
 		enable_public_apply: DF.Check
+		margin_cure_days: DF.Int
 		portal_appearance: DF.Literal["System", "Light", "Dark"]
 		portal_brand_name: DF.Data | None
 		portal_copyright: DF.Data | None
@@ -45,7 +48,16 @@ class LendingSettings(Document):
 			"Graphite",
 			"Custom",
 		]
+		sale_charge: DF.Link | None
 	# end: auto-generated types
+
+	def validate(self):
+		# Sites from before this field read it as 0, which would escalate a margin call on the day after its notice
+		if self.enable_margin_call and cint(self.margin_cure_days) < 1:
+			frappe.throw(
+				_("Set Margin Cure Days to at least 1 before you enable margin calls"),
+				title=_("Margin Cure Days Missing"),
+			)
 
 	def on_update(self):
 		sync_portal_pages()
