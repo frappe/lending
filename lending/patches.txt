@@ -61,4 +61,5 @@ lending.patches.v16_0.set_empty_repayment_frequency_to_monthly
 lending.patches.v16_0.create_demands_for_v15_accrued_installments
 lending.patches.v16_0.set_interest_type_on_v15_accruals
 lending.patches.v16_0.close_schedules_of_v15_closed_loans
+lending.patches.v16_0.set_accrual_frequency_on_v15_companies
 lending.patches.v16_0.add_missing_roles_and_workflows
