@@ -262,16 +262,16 @@ class LoanInterestAccrual(LoanController):
 		if self.additional_interest_amount:
 			if not account_details.additional_interest_income:
 				frappe.throw(
-					_("Please set Additional Interest Income Account in Loan Product {0}").format(
-						self.loan_product
-					)
+					_(
+						"Please set Additional Interest Income Account or tick Same as regular interest accounts in Loan Product {0}"
+					).format(self.loan_product)
 				)
 
 			if not account_details.additional_interest_accrued:
 				frappe.throw(
-					_("Please set Additional Interest Accrued Account in Loan Product {0}").format(
-						self.loan_product
-					)
+					_(
+						"Please set Additional Interest Accrued Account or tick Same as regular interest accounts in Loan Product {0}"
+					).format(self.loan_product)
 				)
 
 		if self.interest_amount:
