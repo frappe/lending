@@ -35,6 +35,10 @@ from lending.loan_management.doctype.loan_interest_accrual.loan_interest_accrual
 from lending.loan_management.doctype.loan_limit_change_log.loan_limit_change_log import (
 	create_loan_limit_change_log,
 )
+from lending.loan_management.doctype.loan_product.loan_product import (
+	get_loan_product_accounts,
+	validate_suspense_account,
+)
 from lending.loan_management.doctype.loan_security_release.loan_security_release import (
 	get_pledged_security_qty,
 )
@@ -759,11 +763,9 @@ class Loan(LoanController):
 
 	def get_opening_balances(self, loan_account):
 		precision = cint(frappe.db.get_default("currency_precision")) or 2
-		accounts = frappe.get_cached_value(
-			"Loan Product",
+		accounts = get_loan_product_accounts(
 			self.loan_product,
 			["interest_receivable_account", "penalty_receivable_account", "additional_interest_receivable"],
-			as_dict=True,
 		)
 
 		balances = [
@@ -1995,8 +1997,7 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 
 	unbooked_interest = get_unbooked_interest(loan, posting_date, last_demand_date=last_demand_date)
 
-	accounts = frappe.get_cached_value(
-		"Loan Product",
+	accounts = get_loan_product_accounts(
 		loan_product,
 		[
 			"interest_income_account",
@@ -2009,7 +2010,6 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 			"penalty_suspense_account",
 			"additional_interest_suspense",
 		],
-		as_dict=1,
 	)
 
 	GL = DocType("GL Entry")
@@ -2051,6 +2051,7 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 		amount = abs(amounts.get(accounts.interest_receivable_account, 0)) + unbooked_interest
 		debit_account = accounts.interest_income_account
 		credit_account = accounts.get("suspense_interest_income")
+		validate_suspense_account(accounts, "suspense_interest_income", loan_product)
 		make_journal_entry(
 			posting_date,
 			value_date,
@@ -2066,6 +2067,7 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 		amount = abs(amounts.get(accounts.penalty_receivable_account, 0))
 		debit_account = accounts.penalty_income_account
 		credit_account = accounts.get("penalty_suspense_account")
+		validate_suspense_account(accounts, "penalty_suspense_account", loan_product)
 		make_journal_entry(
 			posting_date,
 			value_date,
@@ -2077,10 +2079,15 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 			remark="Move overdue penal interest to suspense ledger",
 		)
 
-	if abs(amounts.get(accounts.additional_interest_receivable, 0)) > 0:
+	# When it shares the interest receivable account, it was already moved with the interest above
+	if (
+		accounts.additional_interest_receivable != accounts.interest_receivable_account
+		and abs(amounts.get(accounts.additional_interest_receivable, 0)) > 0
+	):
 		amount = abs(amounts.get(accounts.additional_interest_receivable, 0))
 		debit_account = accounts.additional_interest_income
 		credit_account = accounts.get("additional_interest_suspense")
+		validate_suspense_account(accounts, "additional_interest_suspense", loan_product)
 		make_journal_entry(
 			posting_date,
 			value_date,
@@ -2106,39 +2113,37 @@ def make_suspense_journal_entry(
 	if not loan_accounting_enabled(company):
 		return None, None
 
-	account_details = frappe.get_value(
-		"Loan Product",
+	account_details = get_loan_product_accounts(
 		loan_product,
-		(
+		[
 			"suspense_interest_income",
 			"interest_income_account",
 			"penalty_suspense_account",
 			"penalty_income_account",
 			"additional_interest_income",
 			"additional_interest_suspense",
-		),
-		as_dict=1,
-		cache=True,
+		],
 	)
 
 	normal_penal_interest_jv = None
 	additional_interest_jv = None
 
 	if account_details:
-		if is_penal:
-			debit_account = account_details.penalty_income_account
-			credit_account = account_details.penalty_suspense_account
-		else:
-			debit_account = account_details.interest_income_account
-			credit_account = account_details.suspense_interest_income
+		suspense_field = "penalty_suspense_account" if is_penal else "suspense_interest_income"
+		income_field = "penalty_income_account" if is_penal else "interest_income_account"
+		debit_account = account_details.get(income_field)
+		credit_account = account_details.get(suspense_field)
 
 		if amount:
 			amount = amount - additional_interest
+			if amount > 0:
+				validate_suspense_account(account_details, suspense_field, loan_product)
 			normal_penal_interest_jv = make_journal_entry(
 				posting_date, value_date, company, loan, amount, debit_account, credit_account
 			)
 
 		if additional_interest > 0:
+			validate_suspense_account(account_details, "additional_interest_suspense", loan_product)
 			additional_interest_jv = make_journal_entry(
 				posting_date,
 				value_date,

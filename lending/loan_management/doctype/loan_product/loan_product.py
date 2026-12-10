@@ -212,3 +212,50 @@ def get_default_charge_accounts(charge_type: str, company: str):
 	}
 
 	return out
+
+
+# Additional interest is normal interest on overdue principal. When a product has no separate
+# additional interest account, it is booked to the matching normal interest account.
+ADDITIONAL_INTEREST_ACCOUNT_FALLBACK = {
+	"additional_interest_income": "interest_income_account",
+	"additional_interest_accrued": "interest_accrued_account",
+	"additional_interest_receivable": "interest_receivable_account",
+	"additional_interest_suspense": "suspense_interest_income",
+	"additional_interest_waiver": "interest_waiver_account",
+}
+
+
+def get_loan_product_accounts(loan_product, fields):
+	"""Accounts of the loan product by fieldname, with blank additional interest accounts filled
+	from the matching normal interest account."""
+	fallback = ADDITIONAL_INTEREST_ACCOUNT_FALLBACK
+	fallback_fields = [fallback[field] for field in fields if field in fallback]
+	accounts = frappe.get_cached_value(
+		"Loan Product", loan_product, list(dict.fromkeys([*fields, *fallback_fields])), as_dict=1
+	)
+	if not accounts:
+		return accounts
+
+	for field in fields:
+		if field in fallback and not accounts.get(field):
+			accounts[field] = accounts.get(fallback[field])
+
+	return accounts
+
+
+def get_loan_product_account(loan_product, field):
+	if not field:
+		return None
+	return (get_loan_product_accounts(loan_product, [field]) or {}).get(field)
+
+
+def validate_suspense_account(accounts, field, loan_product):
+	"""NPA loans move overdue interest to a suspense account, which only the lender can choose"""
+	if not accounts.get(field):
+		frappe.throw(
+			_(
+				"Please set {0} in Loan Product {1} to move the overdue interest of NPA loans to suspense"
+			).format(
+				frappe.bold(_(frappe.get_meta("Loan Product").get_label(field))), frappe.bold(loan_product)
+			)
+		)
