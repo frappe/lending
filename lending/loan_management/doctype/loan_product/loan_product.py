@@ -214,9 +214,8 @@ def get_default_charge_accounts(charge_type: str, company: str):
 	return out
 
 
-# Additional interest is normal interest on overdue principal. When a product has no separate
-# additional interest account, it is booked to the matching normal interest account.
-ADDITIONAL_INTEREST_ACCOUNT_FALLBACK = {
+# Used for additional interest when "Same as regular interest accounts" is ticked
+REGULAR_INTEREST_ACCOUNTS = {
 	"additional_interest_income": "interest_income_account",
 	"additional_interest_accrued": "interest_accrued_account",
 	"additional_interest_receivable": "interest_receivable_account",
@@ -226,19 +225,15 @@ ADDITIONAL_INTEREST_ACCOUNT_FALLBACK = {
 
 
 def get_loan_product_accounts(loan_product, fields):
-	"""Accounts of the loan product by fieldname, with blank additional interest accounts filled
-	from the matching normal interest account."""
-	fallback = ADDITIONAL_INTEREST_ACCOUNT_FALLBACK
-	fallback_fields = [fallback[field] for field in fields if field in fallback]
-	accounts = frappe.get_cached_value(
-		"Loan Product", loan_product, list(dict.fromkeys([*fields, *fallback_fields])), as_dict=1
-	)
-	if not accounts:
-		return accounts
+	regular = REGULAR_INTEREST_ACCOUNTS
+	regular_fields = [regular[field] for field in fields if field in regular]
+	fieldnames = list(dict.fromkeys([*fields, *regular_fields, "same_as_regular_interest_accounts"]))
+	accounts = frappe.db.get_value("Loan Product", loan_product, fieldnames, as_dict=1, cache=True)
 
-	for field in fields:
-		if field in fallback and not accounts.get(field):
-			accounts[field] = accounts.get(fallback[field])
+	if accounts and accounts.same_as_regular_interest_accounts:
+		for field in fields:
+			if field in regular:
+				accounts[field] = accounts.get(regular[field])
 
 	return accounts
 
