@@ -11,6 +11,7 @@ from frappe.utils import cint, flt, get_datetime, getdate
 import erpnext
 
 from lending.loan_management.controllers.loan_controller import LoanController
+from lending.loan_management.doctype.loan_product.loan_product import get_loan_product_accounts
 from lending.loan_management.doctype.loan_repayment.loan_repayment import (
 	get_pending_principal_amount,
 )
@@ -355,8 +356,7 @@ def write_off_suspense_entries(
 	if is_settled and not on_payment_allocation:
 		is_write_off = 1
 
-	accounts = frappe.get_cached_value(
-		"Loan Product",
+	accounts = get_loan_product_accounts(
 		loan_product,
 		[
 			"suspense_interest_income",
@@ -369,7 +369,6 @@ def write_off_suspense_entries(
 			"additional_interest_income",
 			"additional_interest_waiver",
 		],
-		as_dict=1,
 	)
 
 	GL = DocType("GL Entry")
@@ -429,6 +428,8 @@ def write_off_suspense_entries(
 				credit_account,
 				is_reverse=is_reverse,
 			)
+			# Additional interest sharing this suspense account sees the balance after this move
+			amounts[accounts.suspense_interest_income] += amount if is_reverse else -amount
 
 	if amounts.get(accounts.penalty_suspense_account, 0) > 0:
 		if penalty_amount and (

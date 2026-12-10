@@ -8,6 +8,7 @@ from frappe import _
 from frappe.utils import add_days, cint, flt, get_first_day, get_last_day, getdate, nowdate
 
 from lending.loan_management.controllers.loan_controller import LoanController
+from lending.loan_management.doctype.loan_product.loan_product import get_loan_product_accounts
 from lending.loan_management.utils import (
 	get_loan_cost_center,
 	gl_consolidation_enabled,
@@ -365,18 +366,16 @@ class ProcessLoanAccounting(LoanController):
 
 		buckets = {}
 		for a in accruals:
-			accounts = frappe.get_cached_value(
-				"Loan Product",
+			accounts = get_loan_product_accounts(
 				a.loan_product,
-				(
+				[
 					"suspense_interest_income",
 					"interest_income_account",
 					"penalty_suspense_account",
 					"penalty_income_account",
 					"additional_interest_income",
 					"additional_interest_suspense",
-				),
-				as_dict=1,
+				],
 			)
 			if not accounts:
 				continue
