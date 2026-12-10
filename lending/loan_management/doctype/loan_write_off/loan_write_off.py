@@ -118,8 +118,8 @@ class LoanWriteOff(LoanController):
 			self.process_write_off_waivers_and_classification()
 
 		write_off_charges(self.loan, self.posting_date, self.value_date, self.company, on_write_off=True)
-		self.close_employee_loan()
 		self.update_outstanding_amount_and_status()
+		self.close_employee_loan()
 
 	def process_write_off_waivers_and_classification(self):
 		from lending.loan_management.doctype.process_loan_classification.process_loan_classification import (
@@ -264,6 +264,9 @@ class LoanWriteOff(LoanController):
 			"total_interest_payable",
 			"written_off_amount",
 			"disbursed_amount",
+			"debit_adjustment_amount",
+			"credit_adjustment_amount",
+			"repayment_schedule_type",
 			"status",
 			"is_secured_loan",
 			"name",
@@ -272,25 +275,22 @@ class LoanWriteOff(LoanController):
 		if frappe.db.has_column("Loan", "repay_from_salary"):
 			opts.append("repay_from_salary")
 
-		loan = frappe.get_value(
-			"Loan",
-			self.loan,
-			as_dict=1,
-		)
+		loan = frappe.get_value("Loan", self.loan, opts, as_dict=1)
 
 		if loan.is_secured_loan or not loan.repay_from_salary:
 			return
 
 		if not cancel:
-			pending_principal_amount = get_pending_principal_amount(loan)
-
 			precision = cint(frappe.db.get_default("currency_precision")) or 2
+			pending_principal_amount = flt(
+				get_pending_principal_amount(loan) - flt(loan.written_off_amount), precision
+			)
 
-			if flt(pending_principal_amount, precision) <= 0:
+			if pending_principal_amount <= 0:
 				frappe.db.set_value("Loan", loan.name, "status", "Closed")
 				frappe.msgprint(_("Loan {0} closed").format(loan.name))
 		else:
-			frappe.db.set_value("Loan", loan.loan, "status", "Disbursed")
+			frappe.db.set_value("Loan", loan.name, "status", "Disbursed")
 
 
 def make_loan_waivers(loan, posting_date):
