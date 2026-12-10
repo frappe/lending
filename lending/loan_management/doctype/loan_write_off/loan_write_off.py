@@ -187,12 +187,20 @@ class LoanWriteOff(LoanController):
 			doc.cancel()
 
 	def update_outstanding_amount_and_status(self, cancel=0):
-		written_off_amount = frappe.db.get_value("Loan", self.loan, "written_off_amount")
+		loan = frappe.db.get_value(
+			"Loan", self.loan, ["written_off_amount", "credit_adjustment_amount"], as_dict=1
+		)
+		written_off_amount = loan.written_off_amount
 		write_off_count = frappe.db.count("Loan Write Off", {"loan": self.loan, "docstatus": 1})
 
 		if cancel:
 			written_off_amount -= self.write_off_amount
 			update_values = {"written_off_amount": written_off_amount}
+
+			if not self.loan_product:
+				# A version 15 write off is in the credit adjustment since migrate
+				credit_adjustment_amount = loan.credit_adjustment_amount - self.write_off_amount
+				update_values["credit_adjustment_amount"] = credit_adjustment_amount
 
 			if write_off_count > 0:
 				update_values["status"] = "Written Off"
