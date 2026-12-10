@@ -20,6 +20,10 @@ from lending.loan_management.controllers.loan_controller import LoanController
 from lending.loan_management.doctype.loan_limit_change_log.loan_limit_change_log import (
 	create_loan_limit_change_log,
 )
+from lending.loan_management.doctype.loan_product.loan_product import (
+	get_loan_product_account,
+	get_loan_product_accounts,
+)
 from lending.loan_management.doctype.loan_security_assignment.loan_security_assignment import (
 	update_loan_securities_values,
 )
@@ -2245,8 +2249,7 @@ class LoanRepayment(LoanController):
 		gle_map = []
 		payment_account = self.get_payment_account()
 
-		account_details = frappe.get_cached_value(
-			"Loan Product",
+		account_details = get_loan_product_accounts(
 			self.loan_product,
 			[
 				"interest_receivable_account",
@@ -2262,7 +2265,6 @@ class LoanRepayment(LoanController):
 				"write_off_recovery_account",
 				"customer_refund_account",
 			],
-			as_dict=1,
 		)
 
 		if flt(self.principal_amount_paid, precision) > 0:
@@ -2587,10 +2589,8 @@ class LoanRepayment(LoanController):
 			else:
 				payment_account = self.payment_account
 		else:
-			payment_account = frappe.get_cached_value(
-				"Loan Product",
-				self.loan_product,
-				payment_account_field_map.get(self.repayment_type),
+			payment_account = get_loan_product_account(
+				self.loan_product, payment_account_field_map.get(self.repayment_type)
 			)
 
 		if not payment_account:
