@@ -244,6 +244,8 @@ def get_loan_product_account(loan_product, field):
 def validate_suspense_account(accounts, field, loan_product):
 	"""NPA loans move overdue interest to a suspense account, which only the lender can choose"""
 	if not accounts.get(field):
+		if accounts.get("same_as_regular_interest_accounts"):
+			field = REGULAR_INTEREST_ACCOUNTS.get(field, field)
 		frappe.throw(
 			_(
 				"Please set {0} in Loan Product {1} to move the overdue interest of NPA loans to suspense"
