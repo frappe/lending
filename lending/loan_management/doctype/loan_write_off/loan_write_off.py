@@ -371,11 +371,6 @@ def write_off_suspense_entries(
 		],
 	)
 
-	# One suspense balance for both, so move them together as interest and not twice
-	if accounts.additional_interest_suspense == accounts.suspense_interest_income:
-		interest_amount = flt(interest_amount) + flt(additional_interest_amount)
-		additional_interest_amount = 0
-
 	GL = DocType("GL Entry")
 
 	rows = (
@@ -433,6 +428,8 @@ def write_off_suspense_entries(
 				credit_account,
 				is_reverse=is_reverse,
 			)
+			# Additional interest sharing this suspense account sees the balance after this move
+			amounts[accounts.suspense_interest_income] += amount if is_reverse else -amount
 
 	if amounts.get(accounts.penalty_suspense_account, 0) > 0:
 		if penalty_amount and (
@@ -458,10 +455,7 @@ def write_off_suspense_entries(
 				is_reverse=is_reverse,
 			)
 
-	if (
-		accounts.additional_interest_suspense != accounts.suspense_interest_income
-		and amounts.get(accounts.additional_interest_suspense, 0) > 0
-	):
+	if amounts.get(accounts.additional_interest_suspense, 0) > 0:
 		if additional_interest_amount and (
 			additional_interest_amount <= amounts.get(accounts.additional_interest_suspense) or is_reverse
 		):
