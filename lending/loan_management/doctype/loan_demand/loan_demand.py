@@ -572,6 +572,7 @@ def reverse_demands(
 	on_settlement_or_closure=False,
 	future_demands=False,
 	loan_repayment=None,
+	is_imported=None,
 ):
 
 	# Datetime adaptations
@@ -587,6 +588,9 @@ def reverse_demands(
 
 	if loan_repayment:
 		filters["loan_repayment"] = loan_repayment
+
+	if is_imported is not None:
+		filters["is_imported"] = is_imported
 
 	if demand_type:
 		filters["demand_type"] = demand_type
