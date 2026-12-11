@@ -562,6 +562,8 @@ def create_loan_demand(
 		demand.save()
 		demand.submit()
 
+		return demand.name
+
 
 def reverse_demands(
 	loan,

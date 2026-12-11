@@ -4,6 +4,7 @@ from itertools import groupby
 import frappe
 from frappe.utils import flt
 
+from lending.loan_management.doctype.loan_demand.loan_demand import create_loan_demand
 from lending.patches.v16_0.create_demands_for_v15_accrued_installments import (
 	OPEN_LOAN_STATUSES,
 	get_v15_payments,
@@ -80,24 +81,16 @@ def make_demand(row, payments):
 	waived = min(sum_paid(payments, "paid_interest_amount", waiver=True), amount)
 	paid = min(sum_paid(payments, "paid_interest_amount", waiver=False), amount - waived)
 
-	demand = frappe.get_doc(
-		{
-			"doctype": "Loan Demand",
-			"loan": row.loan,
-			"demand_date": row.due_date,
-			"demand_type": "Normal",
-			"demand_subtype": "Interest",
-			"demand_amount": amount,
-			"paid_amount": paid,
-			"is_imported": 1,
-		}
+	demand = create_loan_demand(
+		row.loan, row.due_date, "Normal", "Interest", amount, paid_amount=paid, is_imported=True
 	)
-	demand.submit()
 
 	if waived:
-		demand.db_set({"waived_amount": waived, "outstanding_amount": amount - paid - waived})
+		frappe.db.set_value(
+			"Loan Demand", demand, {"waived_amount": waived, "outstanding_amount": amount - paid - waived}
+		)
 
-	return demand.name
+	return demand
 
 
 def link_payments(demand, payments):
