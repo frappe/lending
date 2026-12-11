@@ -2074,6 +2074,10 @@ class LoanRepayment(LoanController):
 				pending_amount = self.adjust_component(pending_amount, "BPI", demands)
 				if self.is_term_loan:
 					pending_amount = self.adjust_component(pending_amount, "EMI", demands)
+				else:
+					pending_amount = self.adjust_component(
+						pending_amount, "Normal", demands, demand_subtype="Interest"
+					)
 			if d.demand_type == "Principal" and pending_amount > 0:
 				pending_amount = self.adjust_component(pending_amount, "Normal", demands)
 				if self.is_term_loan:
