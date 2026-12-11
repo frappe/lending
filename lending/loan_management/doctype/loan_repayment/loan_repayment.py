@@ -2959,7 +2959,7 @@ def get_amounts(
 
 	against_loan_doc = frappe.get_doc("Loan", against_loan, for_update=for_update)
 	if demand_subtype == "Interest" and not against_loan_doc.is_term_loan:
-		# Interest of a demand loan is a Normal demand, or an EMI demand if imported or made by a write off
+		# Interest of a demand loan is a Normal demand, or an EMI demand if it came from Data Import
 		demand_type = None
 
 	unpaid_demands = get_unpaid_demands(
