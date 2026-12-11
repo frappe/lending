@@ -4,6 +4,7 @@
 import frappe
 from frappe.utils import get_datetime
 
+from lending.loan_management.doctype.loan_demand.loan_demand import create_loan_demand
 from lending.loan_management.doctype.loan_repayment.loan_repayment import calculate_amounts
 from lending.loan_management.doctype.process_loan_demand.process_loan_demand import (
 	process_daily_loan_demands,
@@ -79,6 +80,12 @@ class TestLoanWriteOff(LendingTestSuite):
 		self.assertEqual(len(loan_repayments), 2)
 
 	def test_interest_waiver_and_write_off_of_demand_loan(self):
+		frappe.db.set_value(
+			"Loan Product",
+			"Demand Loan",
+			"collection_offset_sequence_for_standard_asset",
+			"Test EMI Based Standard Loan Demand Offset Order",
+		)
 		loan = create_loan(
 			"_Test Customer 2",
 			"Demand Loan",
@@ -113,8 +120,11 @@ class TestLoanWriteOff(LendingTestSuite):
 		self.assertEqual(interest_due("2024-09-11"), 0)
 
 		write_off.cancel()
+
+		# Data Import makes the opening interest of a demand loan as an EMI demand
+		create_loan_demand(loan.name, "2024-09-11", "EMI", "Interest", 100, is_imported=1)
 		due = interest_due("2024-09-11")
-		self.assertGreater(due, 0)
+		self.assertGreater(due, 100)
 
 		repayment = create_repayment_entry(loan.name, "2024-09-11", due)
 		repayment.submit()
