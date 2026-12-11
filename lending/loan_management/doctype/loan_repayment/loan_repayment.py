@@ -2069,6 +2069,10 @@ class LoanRepayment(LoanController):
 					pending_amount = self.adjust_component(
 						pending_amount, "Normal", demands, demand_subtype="Interest"
 					)
+					if pending_amount > 0:
+						pending_amount = self.adjust_component(
+							pending_amount, "EMI", demands, demand_subtype="Interest"
+						)
 			if d.demand_type == "Principal" and pending_amount > 0:
 				pending_amount = self.adjust_component(pending_amount, "Normal", demands)
 				if self.is_term_loan:
@@ -2945,6 +2949,10 @@ def get_amounts(
 	demand_type, demand_subtype = get_demand_type(payment_type)
 
 	against_loan_doc = frappe.get_doc("Loan", against_loan, for_update=for_update)
+	if demand_subtype == "Interest" and not against_loan_doc.is_term_loan:
+		# Interest of a demand loan is a Normal demand, or an EMI demand if imported or made by a write off
+		demand_type = None
+
 	unpaid_demands = get_unpaid_demands(
 		against_loan_doc.name,
 		posting_date,
