@@ -4,6 +4,8 @@
 from typing import NamedTuple
 
 CUSTOM = "Custom"
+# frappe-ui's own black and white: no brand colours are painted over its tokens
+FRAPPE = "Frappe"
 
 
 class Preset(NamedTuple):
@@ -37,5 +39,15 @@ PRESETS = {
 }
 
 
+FRAPPE_SWATCH = {
+	# frappe-ui's --surface-base, --surface-sidebar and --surface-gray-10 in each mode
+	"light": {"page": "#ffffff", "band": "#f8f8f8", "primary": "#171717", "button": "#171717", "ink": "#ffffff"},
+	"dark": {"page": "#171717", "band": "#171717", "primary": "#f8f8f8", "button": "#f8f8f8", "ink": "#171717"},
+}
+
+
 def resolve(theme, primary_color, secondary_color) -> Preset:
+	if theme == FRAPPE:
+		return Preset(None, None)
+
 	return PRESETS.get(theme) or Preset(primary_color, secondary_color)

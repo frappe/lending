@@ -711,32 +711,34 @@ def vault_panel():
 		},
 		visible="{{ %s.data?.product?.asks_tenure }}" % SOURCE,
 	)
-	amount = column(
+	amount = block(
+		"FormControl",
+		props={
+			**NUMERIC,
+			"label": "Loan amount",
+			"description": typed_money("loanAmount"),
+			"size": "md",
+			"variant": "subtle",
+			"placeholder": "{{ limit > 0 ? 'Up to ' + money(limit) : 'Choose a fund first' }}",
+			"disabled": "{{ sent }}",
+			"modelValue": {"$type": "variable", "name": "loanAmount"},
+		},
+	)
+	# Outside the half-width field, so it stays on one line with its button
+	limit_hint = column(
 		[
-			block(
-				"FormControl",
-				props={
-					**NUMERIC,
-					"label": "Loan amount",
-					"description": typed_money("loanAmount"),
-					"size": "md",
-					"variant": "subtle",
-					"placeholder": "{{ limit > 0 ? 'Up to ' + money(limit) : 'Choose a fund first' }}",
-					"disabled": "{{ sent }}",
-					"modelValue": {"$type": "variable", "name": "loanAmount"},
-				},
-			),
 			row(
 				[
-					muted("{{ 'Selected funds let you borrow up to ' + money(limit) }}"),
-					button("Use this", script="useLimit()", variant="ghost", props={"size": "sm"}),
+					muted("{{ 'Your chosen funds let you borrow up to ' + money(limit) }}"),
+					button("Use this amount", script="useLimit()", variant="outline"),
 				],
-				gap="6px",
-				visible="{{ !sent && limit > 0 }}",
+				gap="10px",
+				mobile={"flexWrap": "wrap"},
+				visible="{{ limit > 0 }}",
 			),
-			muted("Choose one or more funds above to see how much you can borrow.", visible="{{ !sent && !limit }}"),
+			muted("Choose one or more funds above to see how much you can borrow.", visible="{{ !limit }}"),
 		],
-		gap="6px",
+		visible="{{ !sent }}",
 	)
 	locked = alert(
 		"Application sent",
@@ -760,10 +762,11 @@ def vault_panel():
 			not_approved,
 			funds,
 			row(
-				[button("Fetch my funds again", script="refetch()", variant="ghost", props={"size": "sm"})],
+				[button("Fetch my funds again", script="refetch()", variant="outline")],
 				visible="{{ !sent }}",
 			),
 			form_grid([amount, tenure], visible="{{ !sent }}"),
+			limit_hint,
 			locked,
 			security_list(read("application.pledges"), visible="{{ sent }}"),
 			summary_strip(
