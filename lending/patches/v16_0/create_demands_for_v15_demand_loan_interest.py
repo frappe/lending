@@ -1,3 +1,4 @@
+from collections import defaultdict
 from itertools import groupby
 
 import frappe
@@ -58,11 +59,12 @@ def make_demands_for_loan(loan, accruals):
 	frappe.db.savepoint("v15_interest_demands")
 
 	try:
-		payments = get_v15_payments(loan, [row.name for row in accruals])
+		payments = defaultdict(list)
+		for payment in get_v15_payments(loan, [row.name for row in accruals]):
+			payments[payment.loan_interest_accrual].append(payment)
 
 		for row in accruals:
-			row_payments = [p for p in payments if p.loan_interest_accrual == row.name]
-			link_payments(make_demand(row, row_payments), row_payments)
+			link_payments(make_demand(row, payments[row.name]), payments[row.name])
 	except Exception:
 		frappe.db.rollback(save_point="v15_interest_demands")
 		frappe.log_error(
