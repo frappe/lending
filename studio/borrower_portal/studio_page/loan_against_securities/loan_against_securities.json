@@ -1961,7 +1961,7 @@
                "componentProps": {
                 "label": "Fetch my funds again",
                 "size": "sm",
-                "variant": "ghost"
+                "variant": "outline"
                },
                "componentSlots": {}
               }
@@ -1982,100 +1982,26 @@
              },
              "children": [
               {
-               "baseStyles": {
-                "display": "flex",
-                "flexDirection": "column",
-                "gap": "6px"
+               "componentId": "secured_loan-0-container1-container1-container4-container2-container3-formcontrol1",
+               "componentName": "FormControl",
+               "componentProps": {
+                "description": "{{ amount(loanAmount) > 0 ? money(amount(loanAmount)) : '' }}",
+                "disabled": "{{ sent }}",
+                "inputmode": "decimal",
+                "label": "Loan amount",
+                "modelValue": {
+                 "$type": "variable",
+                 "name": "loanAmount"
+                },
+                "placeholder": "{{ limit > 0 ? 'Up to ' + money(limit) : 'Choose a fund first' }}",
+                "size": "md",
+                "type": "text",
+                "variant": "subtle"
                },
-               "children": [
-                {
-                 "componentId": "secured_loan-0-container1-container1-container4-container2-container3-container1-formcontrol1",
-                 "componentName": "FormControl",
-                 "componentProps": {
-                  "description": "{{ amount(loanAmount) > 0 ? money(amount(loanAmount)) : '' }}",
-                  "disabled": "{{ sent }}",
-                  "inputmode": "decimal",
-                  "label": "Loan amount",
-                  "modelValue": {
-                   "$type": "variable",
-                   "name": "loanAmount"
-                  },
-                  "placeholder": "{{ limit > 0 ? 'Up to ' + money(limit) : 'Choose a fund first' }}",
-                  "size": "md",
-                  "type": "text",
-                  "variant": "subtle"
-                 },
-                 "componentSlots": {}
-                },
-                {
-                 "baseStyles": {
-                  "alignItems": "center",
-                  "display": "flex",
-                  "flexDirection": "row",
-                  "gap": "6px"
-                 },
-                 "children": [
-                  {
-                   "baseStyles": {
-                    "color": "var(--ink-gray-6)"
-                   },
-                   "componentId": "secured_loan-0-container1-container1-container4-container2-container3-container1-container1-textblock1",
-                   "componentName": "TextBlock",
-                   "componentProps": {
-                    "fontSize": "text-p-sm",
-                    "tag": "p",
-                    "text": "{{ 'Selected funds let you borrow up to ' + money(limit) }}"
-                   },
-                   "componentSlots": {}
-                  },
-                  {
-                   "componentEvents": {
-                    "click": {
-                     "action": "Run Script",
-                     "event": "click",
-                     "script": "useLimit()"
-                    }
-                   },
-                   "componentId": "secured_loan-0-container1-container1-container4-container2-container3-container1-container1-button1",
-                   "componentName": "Button",
-                   "componentProps": {
-                    "label": "Use this",
-                    "size": "sm",
-                    "variant": "ghost"
-                   },
-                   "componentSlots": {}
-                  }
-                 ],
-                 "componentId": "secured_loan-0-container1-container1-container4-container2-container3-container1-container1",
-                 "componentName": "container",
-                 "componentProps": {},
-                 "componentSlots": {},
-                 "originalElement": "div",
-                 "visibilityCondition": "{{ !sent && limit > 0 }}"
-                },
-                {
-                 "baseStyles": {
-                  "color": "var(--ink-gray-6)"
-                 },
-                 "componentId": "secured_loan-0-container1-container1-container4-container2-container3-container1-textblock1",
-                 "componentName": "TextBlock",
-                 "componentProps": {
-                  "fontSize": "text-p-sm",
-                  "tag": "p",
-                  "text": "Choose one or more funds above to see how much you can borrow."
-                 },
-                 "componentSlots": {},
-                 "visibilityCondition": "{{ !sent && !limit }}"
-                }
-               ],
-               "componentId": "secured_loan-0-container1-container1-container4-container2-container3-container1",
-               "componentName": "container",
-               "componentProps": {},
-               "componentSlots": {},
-               "originalElement": "div"
+               "componentSlots": {}
               },
               {
-               "componentId": "secured_loan-0-container1-container1-container4-container2-container3-formcontrol1",
+               "componentId": "secured_loan-0-container1-container1-container4-container2-container3-formcontrol2",
                "componentName": "FormControl",
                "componentProps": {
                 "disabled": "{{ sent }}",
@@ -2121,6 +2047,84 @@
              "mobileStyles": {
               "gridTemplateColumns": "minmax(0, 1fr)"
              },
+             "originalElement": "div",
+             "visibilityCondition": "{{ !sent }}"
+            },
+            {
+             "baseStyles": {
+              "display": "flex",
+              "flexDirection": "column",
+              "gap": "16px"
+             },
+             "children": [
+              {
+               "baseStyles": {
+                "alignItems": "center",
+                "display": "flex",
+                "flexDirection": "row",
+                "gap": "10px"
+               },
+               "children": [
+                {
+                 "baseStyles": {
+                  "color": "var(--ink-gray-6)"
+                 },
+                 "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container1-textblock1",
+                 "componentName": "TextBlock",
+                 "componentProps": {
+                  "fontSize": "text-p-sm",
+                  "tag": "p",
+                  "text": "{{ 'Your chosen funds let you borrow up to ' + money(limit) }}"
+                 },
+                 "componentSlots": {}
+                },
+                {
+                 "componentEvents": {
+                  "click": {
+                   "action": "Run Script",
+                   "event": "click",
+                   "script": "useLimit()"
+                  }
+                 },
+                 "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container1-button1",
+                 "componentName": "Button",
+                 "componentProps": {
+                  "label": "Use this amount",
+                  "size": "sm",
+                  "variant": "outline"
+                 },
+                 "componentSlots": {}
+                }
+               ],
+               "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container1",
+               "componentName": "container",
+               "componentProps": {},
+               "componentSlots": {},
+               "mobileStyles": {
+                "flexWrap": "wrap"
+               },
+               "originalElement": "div",
+               "visibilityCondition": "{{ limit > 0 }}"
+              },
+              {
+               "baseStyles": {
+                "color": "var(--ink-gray-6)"
+               },
+               "componentId": "secured_loan-0-container1-container1-container4-container2-container4-textblock1",
+               "componentName": "TextBlock",
+               "componentProps": {
+                "fontSize": "text-p-sm",
+                "tag": "p",
+                "text": "Choose one or more funds above to see how much you can borrow."
+               },
+               "componentSlots": {},
+               "visibilityCondition": "{{ !limit }}"
+              }
+             ],
+             "componentId": "secured_loan-0-container1-container1-container4-container2-container4",
+             "componentName": "container",
+             "componentProps": {},
+             "componentSlots": {},
              "originalElement": "div",
              "visibilityCondition": "{{ !sent }}"
             },
@@ -2313,7 +2317,7 @@
                  "baseStyles": {
                   "color": "var(--ink-gray-6)"
                  },
-                 "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container1-textblock1",
+                 "componentId": "secured_loan-0-container1-container1-container4-container2-container5-container1-textblock1",
                  "componentName": "TextBlock",
                  "componentProps": {
                   "fontSize": "text-p-sm",
@@ -2327,7 +2331,7 @@
                   "color": "var(--ink-gray-9)",
                   "fontWeight": "600"
                  },
-                 "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container1-textblock2",
+                 "componentId": "secured_loan-0-container1-container1-container4-container2-container5-container1-textblock2",
                  "componentName": "TextBlock",
                  "componentProps": {
                   "fontSize": "text-lg",
@@ -2337,7 +2341,7 @@
                  "componentSlots": {}
                 }
                ],
-               "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container1",
+               "componentId": "secured_loan-0-container1-container1-container4-container2-container5-container1",
                "componentName": "container",
                "componentProps": {},
                "componentSlots": {},
@@ -2356,7 +2360,7 @@
                  "baseStyles": {
                   "color": "var(--ink-gray-6)"
                  },
-                 "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container2-textblock1",
+                 "componentId": "secured_loan-0-container1-container1-container4-container2-container5-container2-textblock1",
                  "componentName": "TextBlock",
                  "componentProps": {
                   "fontSize": "text-p-sm",
@@ -2370,7 +2374,7 @@
                   "color": "var(--ink-gray-9)",
                   "fontWeight": "600"
                  },
-                 "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container2-textblock2",
+                 "componentId": "secured_loan-0-container1-container1-container4-container2-container5-container2-textblock2",
                  "componentName": "TextBlock",
                  "componentProps": {
                   "fontSize": "text-lg",
@@ -2380,7 +2384,7 @@
                  "componentSlots": {}
                 }
                ],
-               "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container2",
+               "componentId": "secured_loan-0-container1-container1-container4-container2-container5-container2",
                "componentName": "container",
                "componentProps": {},
                "componentSlots": {},
@@ -2399,7 +2403,7 @@
                  "baseStyles": {
                   "color": "var(--ink-gray-6)"
                  },
-                 "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container3-textblock1",
+                 "componentId": "secured_loan-0-container1-container1-container4-container2-container5-container3-textblock1",
                  "componentName": "TextBlock",
                  "componentProps": {
                   "fontSize": "text-p-sm",
@@ -2413,7 +2417,7 @@
                   "color": "var(--ink-gray-9)",
                   "fontWeight": "600"
                  },
-                 "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container3-textblock2",
+                 "componentId": "secured_loan-0-container1-container1-container4-container2-container5-container3-textblock2",
                  "componentName": "TextBlock",
                  "componentProps": {
                   "fontSize": "text-lg",
@@ -2423,7 +2427,7 @@
                  "componentSlots": {}
                 }
                ],
-               "componentId": "secured_loan-0-container1-container1-container4-container2-container4-container3",
+               "componentId": "secured_loan-0-container1-container1-container4-container2-container5-container3",
                "componentName": "container",
                "componentProps": {},
                "componentSlots": {},
@@ -2431,7 +2435,7 @@
                "visibilityCondition": "{{ securedLoan.data?.application?.tenure_label }}"
               }
              ],
-             "componentId": "secured_loan-0-container1-container1-container4-container2-container4",
+             "componentId": "secured_loan-0-container1-container1-container4-container2-container5",
              "componentName": "container",
              "componentProps": {},
              "componentSlots": {},
@@ -2450,7 +2454,7 @@
                "baseStyles": {
                 "flex": "1 1 auto"
                },
-               "componentId": "secured_loan-0-container1-container1-container4-container2-container5-container1",
+               "componentId": "secured_loan-0-container1-container1-container4-container2-container6-container1",
                "componentName": "container",
                "componentProps": {},
                "componentSlots": {},
@@ -2464,7 +2468,7 @@
                  "script": "startApplication()"
                 }
                },
-               "componentId": "secured_loan-0-container1-container1-container4-container2-container5-button1",
+               "componentId": "secured_loan-0-container1-container1-container4-container2-container6-button1",
                "componentName": "Button",
                "componentProps": {
                 "disabled": "{{ !(canApply) }}",
@@ -2477,7 +2481,7 @@
                "visibilityCondition": "{{ !sent }}"
               }
              ],
-             "componentId": "secured_loan-0-container1-container1-container4-container2-container5",
+             "componentId": "secured_loan-0-container1-container1-container4-container2-container6",
              "componentName": "container",
              "componentProps": {},
              "componentSlots": {},
@@ -4946,7 +4950,7 @@
  "frappe_app": "lending",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-04 18:21:18.002995",
+ "modified": "2026-12-11 15:51:57.089349",
  "modified_by": "Administrator",
  "name": "loan_against_securities",
  "owner": "Administrator",
