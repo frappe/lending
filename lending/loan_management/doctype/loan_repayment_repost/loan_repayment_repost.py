@@ -185,7 +185,13 @@ class LoanRepaymentRepost(Document):
 			)
 			# Interest demands made for version 15 accruals of demand loans. Those accruals are cancelled
 			# above and accrued again, so their interest is demanded again too.
-			reverse_demands(self.loan, self.repost_date, demand_type="Normal", is_imported=1)
+			reverse_demands(
+				self.loan,
+				self.repost_date,
+				demand_type="Normal",
+				loan_disbursement=self.loan_disbursement,
+				is_imported=1,
+			)
 
 	def clear_demand_allocation(self):
 		demands = []
