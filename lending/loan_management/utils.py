@@ -2,7 +2,7 @@ from pypika import CustomFunction
 
 import frappe
 from frappe.query_builder.custom import ConstantColumn
-from frappe.query_builder.functions import Sum
+from frappe.query_builder.functions import Coalesce, Sum
 from frappe.utils import add_days, cint, flt, getdate
 
 import erpnext
@@ -117,17 +117,38 @@ def get_ld_matching_query(bank_account, exact_match, transaction):
 	)
 	party_rank = frappe.qb.terms.Case().when(matching_party, 1).else_(0)
 
+	company = frappe.qb.DocType("Company")
+	gl_entry = frappe.qb.DocType("GL Entry")
+
+	# Deductions (security deposit, upfront BPI, charges) are posted back to the bank, so match
+	# the net bank GL amount, as ERPNext allocates. No GL when loan accounting is off.
+	bank_amount = (
+		frappe.qb.from_(gl_entry)
+		.select(Sum(gl_entry.credit_in_account_currency - gl_entry.debit_in_account_currency))
+		.where(gl_entry.voucher_type == "Loan Disbursement")
+		.where(gl_entry.voucher_no == loan_disbursement.name)
+		.where(gl_entry.account == bank_account)
+		.where(gl_entry.is_cancelled == 0)
+	)
+	paid_amount = Coalesce(bank_amount, loan_disbursement.disbursed_amount)
+
+	# Column names follow ERPNext's matching queries (paid_amount, reference_no, party,
+	# party_type, posting_date, currency): the Bank Reconciliation Tool reads them by name.
 	query = (
 		frappe.qb.from_(loan_disbursement)
+		.left_join(company)
+		.on(company.name == loan_disbursement.company)
 		.select(
 			(ref_rank + party_rank + 1).as_("rank"),
 			ConstantColumn("Loan Disbursement").as_("doctype"),
 			loan_disbursement.name,
-			loan_disbursement.disbursed_amount,
-			loan_disbursement.reference_number,
+			paid_amount.as_("paid_amount"),
+			loan_disbursement.reference_number.as_("reference_no"),
 			loan_disbursement.reference_date,
-			loan_disbursement.applicant_type,
-			loan_disbursement.disbursement_date,
+			loan_disbursement.applicant.as_("party"),
+			loan_disbursement.applicant_type.as_("party_type"),
+			loan_disbursement.disbursement_date.as_("posting_date"),
+			company.default_currency.as_("currency"),
 		)
 		.where(loan_disbursement.docstatus == 1)
 		.where(loan_disbursement.clearance_date.isnull())
@@ -135,9 +156,9 @@ def get_ld_matching_query(bank_account, exact_match, transaction):
 	)
 
 	if exact_match:
-		query.where(loan_disbursement.disbursed_amount == transaction.unallocated_amount)
+		query = query.where(paid_amount == transaction.unallocated_amount)
 	else:
-		query.where(loan_disbursement.disbursed_amount > 0.0)
+		query = query.where(paid_amount > 0.0)
 
 	return query
 
@@ -155,17 +176,24 @@ def get_lr_matching_query(bank_account, exact_match, transaction):
 	)
 	party_rank = frappe.qb.terms.Case().when(matching_party, 1).else_(0)
 
+	company = frappe.qb.DocType("Company")
+
+	# Column names follow ERPNext's matching queries, see get_ld_matching_query.
 	query = (
 		frappe.qb.from_(loan_repayment)
+		.left_join(company)
+		.on(company.name == loan_repayment.company)
 		.select(
 			(ref_rank + party_rank + 1).as_("rank"),
 			ConstantColumn("Loan Repayment").as_("doctype"),
 			loan_repayment.name,
-			loan_repayment.amount_paid,
-			loan_repayment.reference_number,
+			loan_repayment.amount_paid.as_("paid_amount"),
+			loan_repayment.reference_number.as_("reference_no"),
 			loan_repayment.reference_date,
-			loan_repayment.applicant_type,
-			loan_repayment.value_date,
+			loan_repayment.applicant.as_("party"),
+			loan_repayment.applicant_type.as_("party_type"),
+			loan_repayment.value_date.as_("posting_date"),
+			company.default_currency.as_("currency"),
 		)
 		.where(loan_repayment.docstatus == 1)
 		.where(loan_repayment.clearance_date.isnull())
@@ -176,9 +204,9 @@ def get_lr_matching_query(bank_account, exact_match, transaction):
 		query = query.where((loan_repayment.repay_from_salary == 0))
 
 	if exact_match:
-		query.where(loan_repayment.amount_paid == transaction.unallocated_amount)
+		query = query.where(loan_repayment.amount_paid == transaction.unallocated_amount)
 	else:
-		query.where(loan_repayment.amount_paid > 0.0)
+		query = query.where(loan_repayment.amount_paid > 0.0)
 
 	return query
 

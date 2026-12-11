@@ -20,8 +20,11 @@ from frappe.utils import (
 	nowdate,
 )
 
+from erpnext.accounts.general_ledger import make_reverse_gl_entries
+
 from lending.loan_management.controllers.loan_controller import LoanController
 from lending.loan_management.doctype.loan_demand.loan_demand import create_loan_demand
+from lending.loan_management.doctype.loan_product.loan_product import get_loan_product_accounts
 from lending.loan_management.utils import (
 	async_gl_reversal_enabled,
 	gl_consolidation_enabled,
@@ -189,6 +192,11 @@ class LoanInterestAccrual(LoanController):
 		if gl_consolidation_enabled(self.company, self.posting_date):
 			return
 
+		# Imported accruals post no GL but version 15 accruals did, so reverse only what is booked
+		if cancel and self.is_imported:
+			make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name, adv_adj=adv_adj)
+			return
+
 		gle_map = self.build_gl_map()
 
 		if gle_map:
@@ -212,8 +220,7 @@ class LoanInterestAccrual(LoanController):
 		precision = cint(frappe.db.get_default("currency_precision")) or 2
 
 		cost_center = frappe.db.get_value("Loan", self.loan, "cost_center", cache=True)
-		account_details = frappe.db.get_value(
-			"Loan Product",
+		account_details = get_loan_product_accounts(
 			self.loan_product,
 			[
 				"interest_accrued_account",
@@ -223,8 +230,6 @@ class LoanInterestAccrual(LoanController):
 				"additional_interest_income",
 				"additional_interest_accrued",
 			],
-			as_dict=1,
-			cache=True,
 		)
 
 		if self.interest_type == "Normal Interest":
@@ -257,16 +262,16 @@ class LoanInterestAccrual(LoanController):
 		if self.additional_interest_amount:
 			if not account_details.additional_interest_income:
 				frappe.throw(
-					_("Please set Additional Interest Income Account in Loan Product {0}").format(
-						self.loan_product
-					)
+					_(
+						"Please set Additional Interest Income Account or tick Same as regular interest accounts in Loan Product {0}"
+					).format(self.loan_product)
 				)
 
 			if not account_details.additional_interest_accrued:
 				frappe.throw(
-					_("Please set Additional Interest Accrued Account in Loan Product {0}").format(
-						self.loan_product
-					)
+					_(
+						"Please set Additional Interest Accrued Account or tick Same as regular interest accounts in Loan Product {0}"
+					).format(self.loan_product)
 				)
 
 		if self.interest_amount:

@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils import add_days, cint, flt, get_datetime, getdate
 
 from lending.loan_management.controllers.loan_controller import LoanController
+from lending.loan_management.doctype.loan_product.loan_product import get_loan_product_accounts
 from lending.loan_management.doctype.loan_repayment.loan_repayment import (
 	get_accrued_interest,
 	update_installment_counts,
@@ -176,9 +177,8 @@ class LoanDemand(LoanController):
 		elif self.demand_subtype == "Additional Interest":
 			fields = ["additional_interest_accrued", "additional_interest_receivable"]
 
-		accrual_account, receivable_account = frappe.db.get_value(
-			"Loan Product", self.loan_product, fields, cache=True
-		)
+		accounts = get_loan_product_accounts(self.loan_product, fields)
+		accrual_account, receivable_account = (accounts.get(field) for field in fields)
 
 		if not accrual_account:
 			frappe.throw(
@@ -563,6 +563,8 @@ def create_loan_demand(
 		demand.submit()
 		return demand
 
+		return demand.name
+
 
 def reverse_demands(
 	loan,
@@ -573,6 +575,7 @@ def reverse_demands(
 	on_settlement_or_closure=False,
 	future_demands=False,
 	loan_repayment=None,
+	is_imported=None,
 ):
 
 	# Datetime adaptations
@@ -588,6 +591,9 @@ def reverse_demands(
 
 	if loan_repayment:
 		filters["loan_repayment"] = loan_repayment
+
+	if is_imported is not None:
+		filters["is_imported"] = is_imported
 
 	if demand_type:
 		filters["demand_type"] = demand_type

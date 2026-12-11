@@ -3,7 +3,7 @@
 
 import frappe
 from frappe import _
-from frappe.utils import flt, nowdate
+from frappe.utils import flt, get_user_display_id, nowdate
 
 from lending.loan_management.doctype.loan.loan import new_loan_disbursement
 from lending.loan_management.doctype.loan_disbursement.loan_disbursement import (
@@ -90,7 +90,7 @@ def request_disbursement() -> dict:
 
 	disbursement = new_loan_disbursement(name, amount, repayment_start_date=next_due_date(name))
 	disbursement.insert(ignore_permissions=True)
-	disbursement.add_comment("Comment", _("Requested by {0} from the borrower portal.").format(frappe.session.user))
+	disbursement.add_comment("Comment", _("Requested by {0} from the borrower portal.").format(get_user_display_id()))
 
 	return {
 		"headline": _("Request sent"),

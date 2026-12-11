@@ -388,12 +388,14 @@
    "label": "Additional Interest Accounts "
   },
   {
+   "depends_on": "eval:!doc.same_as_regular_interest_accounts",
    "fieldname": "additional_interest_income",
    "fieldtype": "Link",
    "label": "Additional Interest Income",
    "options": "Account"
   },
   {
+   "depends_on": "eval:!doc.same_as_regular_interest_accounts",
    "fieldname": "additional_interest_accrued",
    "fieldtype": "Link",
    "label": "Additional Interest Accrued",
@@ -404,18 +406,21 @@
    "fieldtype": "Column Break"
   },
   {
+   "depends_on": "eval:!doc.same_as_regular_interest_accounts",
    "fieldname": "additional_interest_receivable",
    "fieldtype": "Link",
    "label": "Additional Interest Receivable",
    "options": "Account"
   },
   {
+   "depends_on": "eval:!doc.same_as_regular_interest_accounts",
    "fieldname": "additional_interest_suspense",
    "fieldtype": "Link",
    "label": "Additional Interest Suspense",
    "options": "Account"
   },
   {
+   "depends_on": "eval:!doc.same_as_regular_interest_accounts",
    "fieldname": "additional_interest_waiver",
    "fieldtype": "Link",
    "label": "Additional Interest Waiver",
@@ -596,7 +601,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-27 10:00:00.000000",
+ "modified": "2026-12-10 11:07:56.821585",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Product",

@@ -6,7 +6,7 @@ import copy
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, add_months, flt, format_date, getdate, today
+from frappe.utils import add_days, add_months, flt, format_date, get_mail_sender, getdate, today
 from frappe.utils.jinja import validate_template
 from frappe.utils.pdf import get_pdf
 from frappe.www.printview import get_letter_head, get_print_style
@@ -328,7 +328,7 @@ def send_emails(document_name: str, from_scheduler: bool = False):
 		if doc.sender:
 			sender_email = frappe.db.get_value("Email Account", doc.sender, "email_id")
 		else:
-			sender_email = frappe.session.user
+			sender_email = get_mail_sender()
 
 		frappe.enqueue(
 			queue="short",
