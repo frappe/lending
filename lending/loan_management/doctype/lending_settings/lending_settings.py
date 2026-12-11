@@ -1,13 +1,15 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
+import copy
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint
 
 from lending.portal.brand import brand_style, swatch
-from lending.portal.presets import CUSTOM, PRESETS, resolve
+from lending.portal.presets import CUSTOM, FRAPPE, FRAPPE_SWATCH, PRESETS, resolve
 
 APPLY_ROUTE = "/apply"
 # Pages a visitor uses to become a borrower, published only with the public form.
@@ -48,6 +50,7 @@ class LendingSettings(Document):
 		portal_support_email: DF.Data | None
 		portal_theme: DF.Literal[
 			"",
+			"Frappe",
 			"Ocean",
 			"Navy & Teal",
 			"Forest",
@@ -88,7 +91,8 @@ class LendingSettings(Document):
 def get_theme_swatches(primary_color: str | None = None, secondary_color: str | None = None) -> dict:
 	frappe.has_permission("Lending Settings", "write", throw=True)
 
-	swatches = {name: swatch(*preset) for name, preset in PRESETS.items()}
+	swatches = {FRAPPE: copy.deepcopy(FRAPPE_SWATCH)}
+	swatches.update({name: swatch(*preset) for name, preset in PRESETS.items()})
 	swatches[CUSTOM] = swatch(primary_color, secondary_color)
 
 	return swatches

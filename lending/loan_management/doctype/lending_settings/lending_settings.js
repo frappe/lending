@@ -10,6 +10,7 @@ const PREVIEW_PARAM = "lending_preview";
 // keeps navigation to the made-up borrower's pages; see guardPreview in lending/portal/studio_build/app.py.
 
 const THEME_DESCRIPTIONS = {
+	Frappe: __("Frappe's own black and white"),
 	Ocean: __("Two shades of blue"),
 	"Navy & Teal": __("Navy header with teal buttons"),
 	Forest: __("Deep and bright greens"),
