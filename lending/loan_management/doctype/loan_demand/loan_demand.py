@@ -561,7 +561,6 @@ def create_loan_demand(
 
 		demand.save()
 		demand.submit()
-		return demand
 
 		return demand.name
 

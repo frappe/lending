@@ -148,7 +148,7 @@ class SaleProceeds:
 				for demand in demands:
 					frappe.db.set_value("Loan Demand", demand, "loan_disbursement", disbursement)
 		else:
-			voucher = create_loan_demand(
+			demand = create_loan_demand(
 				loan=sale.loan,
 				demand_date=self.proceeds_date,
 				demand_type="Charges",
@@ -156,4 +156,5 @@ class SaleProceeds:
 				amount=sale.charges,
 				loan_disbursement=disbursement,
 			)
+			voucher = frappe._dict(doctype="Loan Demand", name=demand)
 		sale.db_set({"charge_voucher_type": voucher.doctype, "charge_voucher": voucher.name})
