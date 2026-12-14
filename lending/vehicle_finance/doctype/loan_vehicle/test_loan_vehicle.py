@@ -710,6 +710,20 @@ class TestLoanVehicle(LendingTestSuite):
 			flt(frappe.db.get_value("Loan Security Shortfall", shortfall, "shortfall_amount")), 30000
 		)
 
+		# The shortfall shows the whole loan against the truck and the shares, as LTV by Loan does
+		recorded = frappe.db.get_value(
+			"Loan Security Shortfall",
+			shortfall,
+			["loan_amount", "security_value", "shortfall_percentage"],
+			as_dict=True,
+		)
+		_columns, data = ltv_by_loan({"company": "_Test Company"})
+		row = next(row for row in data if row["loan"] == loan.name)
+		self.assertEqual(flt(recorded.loan_amount), 900000)
+		self.assertEqual(flt(recorded.security_value), 1040000)
+		self.assertEqual(flt(row["security_value"]), 1040000)
+		self.assertAlmostEqual(flt(recorded.shortfall_percentage), flt(row["current_ltv"]), places=2)
+
 		# 600 more shares cover ₹30,000, which cures the shortfall
 		create_loan_security_assignment(
 			loan=loan.name, securities=[{"loan_security": "Test Security 1", "qty": 600}]

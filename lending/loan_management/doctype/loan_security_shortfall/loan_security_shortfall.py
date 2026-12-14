@@ -69,7 +69,7 @@ class CollateralValuation:
 		self.ltv_ratio_map = get_ltv_ratio_map()
 		self.sell_ltv_map = get_ltv_ratio_map(field="sell_ltv")
 
-	def value_loan(self, loan, pledged_qty=None):
+	def value_loan(self, loan, pledged_qty=None, fixed_securities=None):
 		collateral = frappe._dict(
 			pledged_qty=get_pledged_security_qty(loan=loan) if pledged_qty is None else pledged_qty,
 			security_value=0.0,
@@ -78,9 +78,18 @@ class CollateralValuation:
 			has_sell_level=False,
 			missing_price=False,
 		)
+		if fixed_securities is None:
+			fixed_securities = get_fixed_securities(collateral.pledged_qty, loan=loan)
+
 		for security, qty in collateral.pledged_qty.items():
 			# Fully released or sold securities stay in the map at 0 and must not bring their sell level
 			if flt(qty) <= 0:
+				continue
+			# A vehicle has no price: it counts at its pledged value and covers its eligible value
+			if fixed := fixed_securities.get(security):
+				collateral.security_value += fixed.value * flt(qty)
+				collateral.allowed_amount += fixed.eligible * flt(qty)
+				collateral.sell_amount += fixed.eligible * flt(qty)
 				continue
 			collateral.missing_price = collateral.missing_price or not flt(self.price_map.get(security))
 			value = flt(self.price_map.get(security)) * flt(qty)
@@ -210,7 +219,7 @@ def check_for_ltv_shortfall(process_loan_security_shortfall, loan=None, applican
 
 	# Loan-wise shortfall processing
 	for loan in loans:
-		collateral = value_priced_collateral(valuation, loan)
+		collateral = value_loan_collateral(valuation, loan)
 		if not collateral:
 			continue
 
@@ -275,24 +284,15 @@ def check_for_ltv_shortfall(process_loan_security_shortfall, loan=None, applican
 			)
 
 
-def value_priced_collateral(valuation, loan):
+def value_loan_collateral(valuation, loan):
 	# loan carries OUTSTANDING_FIELDS. None when only fixed-value securities are pledged.
 	pledged_securities = get_pledged_security_qty(loan=loan.name)
 	fixed_securities = get_fixed_securities(pledged_securities, loan=loan.name)
 	if only_fixed_valuation_securities(pledged_securities, fixed_securities):
 		return None
 
-	# A fixed-value security such as a vehicle covers its eligible value and has no price to check
-	outstanding_amount = get_outstanding_amount(loan)
-	priced_qty = {}
-	for security, qty in pledged_securities.items():
-		if fixed := fixed_securities.get(security):
-			outstanding_amount -= fixed.eligible * flt(qty)
-		else:
-			priced_qty[security] = qty
-
-	collateral = valuation.value_loan(loan.name, pledged_qty=priced_qty)
-	collateral.outstanding_amount = outstanding_amount
+	collateral = valuation.value_loan(loan.name, pledged_securities, fixed_securities)
+	collateral.outstanding_amount = get_outstanding_amount(loan)
 	return collateral
 
 
@@ -410,7 +410,7 @@ def recheck_loan_shortfall(loan, cure_method=None):
 	if not shortfall:
 		return
 
-	collateral = value_priced_collateral(
+	collateral = value_loan_collateral(
 		CollateralValuation(), frappe.db.get_value("Loan", loan, OUTSTANDING_FIELDS, as_dict=1)
 	)
 	if not collateral:
