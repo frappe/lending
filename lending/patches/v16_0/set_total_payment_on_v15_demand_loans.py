@@ -18,7 +18,7 @@ def execute():
 		.set(Loan.total_payment, Loan.disbursed_amount)
 		.where(Loan.docstatus == 1)
 		.where(Loan.is_term_loan == 0)
-		.where(Loan.repayment_schedule_type != "Line of Credit")
+		.where(Loan.repayment_schedule_type.isnull() | (Loan.repayment_schedule_type != "Line of Credit"))
 		.where(Loan.disbursed_amount > 0)
 		.where(Loan.total_payment != Loan.disbursed_amount)
 		.run()
