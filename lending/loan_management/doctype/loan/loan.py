@@ -27,6 +27,7 @@ import erpnext
 from erpnext.accounts.doctype.journal_entry.mapper import get_payment_entry
 from erpnext.accounts.general_ledger import make_reverse_gl_entries
 
+from lending.collateral.mutual_fund.pledge import validate_application_pledge
 from lending.gold_loan.articles import pledge_articles, validate_lien_references
 from lending.gold_loan.ltv import set_gold_ltv_cap
 from lending.loan_management.controllers.loan_controller import LoanController
@@ -36,6 +37,10 @@ from lending.loan_management.doctype.loan_interest_accrual.loan_interest_accrual
 )
 from lending.loan_management.doctype.loan_limit_change_log.loan_limit_change_log import (
 	create_loan_limit_change_log,
+)
+from lending.loan_management.doctype.loan_product.loan_product import (
+	get_loan_product_accounts,
+	validate_suspense_account,
 )
 from lending.loan_management.doctype.loan_security_release.loan_security_release import (
 	get_pledged_security_qty,
@@ -456,6 +461,9 @@ class Loan(LoanController):
 				is_imported=1,
 			)
 
+	def before_submit(self):
+		self.validate_requested_pledge()
+
 	def on_submit(self):
 		self.link_loan_security_assignment()
 		# Interest accrual for backdated term loans
@@ -684,9 +692,9 @@ class Loan(LoanController):
 		if self.is_secured_loan and not self.maximum_loan_amount and not self.loan_application:
 			frappe.throw(_("Maximum Loan Amount is mandatory for secured Loans without a Loan Application"))
 
-	def link_loan_security_assignment(self):
+	def get_requested_loan_security_assignment(self):
 		if self.is_secured_loan and self.loan_application:
-			lsa_details = frappe.db.get_value(
+			return frappe.db.get_value(
 				"Loan Security Assignment",
 				{
 					"loan_application": self.loan_application,
@@ -696,22 +704,33 @@ class Loan(LoanController):
 				["name", "maximum_loan_value"],
 			)
 
-			if lsa_details:
-				lsa, maximum_loan_value = lsa_details
-				assignment = frappe.get_doc("Loan Security Assignment", lsa)
-				validate_lien_references(assignment)
-				frappe.db.set_value(
-					"Loan Security Assignment",
-					lsa,
-					{
-						"loan": self.name,
-						"pledge_time": now_datetime(),
-						"status": "Pledged",
-					},
-				)
-				pledge_articles(assignment)
+	def validate_requested_pledge(self):
+		# Creating the loan marks the requested pledge as Pledged, and only Pledged
+		# assignments count toward the exposure cap, so these checks run here. A security
+		# can also be disabled after the request was saved.
+		if lsa_details := self.get_requested_loan_security_assignment():
+			validate_application_pledge(lsa_details[0])
+			lsa = frappe.get_doc("Loan Security Assignment", lsa_details[0])
+			lsa.validate_securities()
+			lsa.validate_security_limits()
+			validate_lien_references(lsa)
 
-				self.db_set("maximum_loan_amount", maximum_loan_value)
+	def link_loan_security_assignment(self):
+		if lsa_details := self.get_requested_loan_security_assignment():
+			lsa, maximum_loan_value = lsa_details
+			assignment = frappe.get_doc("Loan Security Assignment", lsa)
+			frappe.db.set_value(
+				"Loan Security Assignment",
+				lsa,
+				{
+					"loan": self.name,
+					"pledge_time": now_datetime(),
+					"status": "Pledged",
+				},
+			)
+			pledge_articles(assignment)
+
+			self.db_set("maximum_loan_amount", maximum_loan_value)
 
 	def cancel_loan_security_assignment(self):
 		if not self.loan_application:
@@ -772,11 +791,9 @@ class Loan(LoanController):
 
 	def get_opening_balances(self, loan_account):
 		precision = cint(frappe.db.get_default("currency_precision")) or 2
-		accounts = frappe.get_cached_value(
-			"Loan Product",
+		accounts = get_loan_product_accounts(
 			self.loan_product,
 			["interest_receivable_account", "penalty_receivable_account", "additional_interest_receivable"],
-			as_dict=True,
 		)
 
 		balances = [
@@ -1256,12 +1273,17 @@ def unpledge_security(
 	save: int = 0,
 	submit: int = 0,
 	approve: int = 0,
+	release_references: dict | None = None,
 ):
 	frappe.has_permission("Loan Security Release", "create", throw=True)
 
 	# if no security_map is passed it will be considered as full unpledge
 	if security_map and isinstance(security_map, str):
 		security_map = json.loads(security_map)
+
+	# {loan_security: reference}, optional
+	if release_references and isinstance(release_references, str):
+		release_references = json.loads(release_references)
 
 	if loan:
 		frappe.has_permission("Loan", "write", doc=loan, throw=True)
@@ -1277,8 +1299,11 @@ def unpledge_security(
 
 		security_map = {}
 		pledge_doc = frappe.get_doc("Loan Security Assignment", loan_security_assignment)
+		# A mutual fund scheme can sit on more than one row, one per folio or purchase date
 		for security in pledge_doc.securities:
-			security_map.setdefault(security.loan_security, security.qty)
+			security_map[security.loan_security] = flt(security_map.get(security.loan_security)) + flt(
+				security.qty
+			)
 
 		unpledge_request = create_loan_security_release(
 			security_map,
@@ -1287,6 +1312,9 @@ def unpledge_security(
 			pledge_doc.applicant_type,
 			pledge_doc.applicant,
 		)
+
+	for row in unpledge_request.securities:
+		row.release_reference = (release_references or {}).get(row.loan_security)
 
 	if save:
 		unpledge_request.save()
@@ -1323,7 +1351,11 @@ def create_loan_security_release(unpledge_map, loan, company, applicant_type, ap
 
 @frappe.whitelist()
 def get_shortfall_applicants():
-	loans = frappe.get_list("Loan Security Shortfall", {"status": "Pending"}, pluck="loan")
+	from lending.loan_management.doctype.loan_security_shortfall.loan_security_shortfall import (
+		OPEN_STATUSES,
+	)
+
+	loans = frappe.get_list("Loan Security Shortfall", {"status": ("in", OPEN_STATUSES)}, pluck="loan")
 	applicants = set(frappe.get_list("Loan", {"name": ("in", loans)}, pluck="name"))
 
 	return {"value": len(applicants), "fieldtype": "Int"}
@@ -2008,8 +2040,7 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 
 	unbooked_interest = get_unbooked_interest(loan, posting_date, last_demand_date=last_demand_date)
 
-	accounts = frappe.get_cached_value(
-		"Loan Product",
+	accounts = get_loan_product_accounts(
 		loan_product,
 		[
 			"interest_income_account",
@@ -2022,7 +2053,6 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 			"penalty_suspense_account",
 			"additional_interest_suspense",
 		],
-		as_dict=1,
 	)
 
 	GL = DocType("GL Entry")
@@ -2064,6 +2094,7 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 		amount = abs(amounts.get(accounts.interest_receivable_account, 0)) + unbooked_interest
 		debit_account = accounts.interest_income_account
 		credit_account = accounts.get("suspense_interest_income")
+		validate_suspense_account(accounts, "suspense_interest_income", loan_product)
 		make_journal_entry(
 			posting_date,
 			value_date,
@@ -2079,6 +2110,7 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 		amount = abs(amounts.get(accounts.penalty_receivable_account, 0))
 		debit_account = accounts.penalty_income_account
 		credit_account = accounts.get("penalty_suspense_account")
+		validate_suspense_account(accounts, "penalty_suspense_account", loan_product)
 		make_journal_entry(
 			posting_date,
 			value_date,
@@ -2090,10 +2122,15 @@ def move_unpaid_interest_to_suspense_ledger(loan, posting_date=None, value_date=
 			remark="Move overdue penal interest to suspense ledger",
 		)
 
-	if abs(amounts.get(accounts.additional_interest_receivable, 0)) > 0:
+	# When it shares the interest receivable account, it was already moved with the interest above
+	if (
+		accounts.additional_interest_receivable != accounts.interest_receivable_account
+		and abs(amounts.get(accounts.additional_interest_receivable, 0)) > 0
+	):
 		amount = abs(amounts.get(accounts.additional_interest_receivable, 0))
 		debit_account = accounts.additional_interest_income
 		credit_account = accounts.get("additional_interest_suspense")
+		validate_suspense_account(accounts, "additional_interest_suspense", loan_product)
 		make_journal_entry(
 			posting_date,
 			value_date,
@@ -2119,39 +2156,37 @@ def make_suspense_journal_entry(
 	if not loan_accounting_enabled(company):
 		return None, None
 
-	account_details = frappe.get_value(
-		"Loan Product",
+	account_details = get_loan_product_accounts(
 		loan_product,
-		(
+		[
 			"suspense_interest_income",
 			"interest_income_account",
 			"penalty_suspense_account",
 			"penalty_income_account",
 			"additional_interest_income",
 			"additional_interest_suspense",
-		),
-		as_dict=1,
-		cache=True,
+		],
 	)
 
 	normal_penal_interest_jv = None
 	additional_interest_jv = None
 
 	if account_details:
-		if is_penal:
-			debit_account = account_details.penalty_income_account
-			credit_account = account_details.penalty_suspense_account
-		else:
-			debit_account = account_details.interest_income_account
-			credit_account = account_details.suspense_interest_income
+		suspense_field = "penalty_suspense_account" if is_penal else "suspense_interest_income"
+		income_field = "penalty_income_account" if is_penal else "interest_income_account"
+		debit_account = account_details.get(income_field)
+		credit_account = account_details.get(suspense_field)
 
 		if amount:
 			amount = amount - additional_interest
+			if amount > 0:
+				validate_suspense_account(account_details, suspense_field, loan_product)
 			normal_penal_interest_jv = make_journal_entry(
 				posting_date, value_date, company, loan, amount, debit_account, credit_account
 			)
 
 		if additional_interest > 0:
+			validate_suspense_account(account_details, "additional_interest_suspense", loan_product)
 			additional_interest_jv = make_journal_entry(
 				posting_date,
 				value_date,

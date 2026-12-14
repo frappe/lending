@@ -43,31 +43,6 @@ require_type_annotated_api_methods = True
 # app_include_css = "/assets/lending/css/lending.css"
 app_include_js = "lending.bundle.js"
 
-# fixtures
-fixtures = [
-	{"dt": "Role", "filters": [["role_name", "like", "Loan %"]]},
-	{"dt": "Workflow", "filters": [["name", "in", ("Loan Application Workflow", "Loan Lead Workflow")]]},
-	{"dt": "Workflow State", "filters": [["name", "not in", ("Rejected", "Approved", "Pending")]]},
-	{
-		"dt": "Workflow Action Master",
-		"filters": [["name", "not in", ("Reject", "Approve", "Review")]],
-	},
-	{
-		"dt": "Workflow Transition Tasks",
-		"filters": [
-			[
-				"name",
-				"in",
-				(
-					"Loan Lead Basic Rules",
-					"Loan Lead Pre-Qualification Rules",
-					"Loan Lead Knockout Rules",
-				),
-			]
-		],
-	},
-]
-
 
 # include js, css files in header of web template
 # web_include_css = "/assets/lending/css/lending.css"
@@ -263,11 +238,14 @@ repost_allowed_doctypes = [
 # ---------------
 
 scheduler_events = {
-	"daily": ["lending.telemetry.capture_daily_portfolio_pulse"],
+	"daily": [
+		"lending.telemetry.capture_daily_portfolio_pulse",
+		"lending.collateral.mutual_fund.nav_job.update_navs",
+	],
 	"daily_long": [
 		"lending.loan_management.doctype.process_loan_interest_accrual.process_loan_interest_accrual.schedule_accrual",
 		"lending.loan_management.doctype.process_loan_demand.process_loan_demand.process_daily_loan_demands",
-		"lending.loan_management.doctype.process_loan_security_shortfall.process_loan_security_shortfall.create_process_loan_security_shortfall",
+		"lending.loan_management.doctype.process_loan_security_shortfall.process_loan_security_shortfall.run_shortfall_check_job",
 		"lending.loan_management.doctype.process_loan_classification.process_loan_classification.create_process_loan_classification",
 		"lending.loan_management.doctype.process_collection_dunning.process_collection_dunning.create_process_collection_dunning",
 		"lending.loan_management.doctype.loan.loan.auto_close_loc_loans",

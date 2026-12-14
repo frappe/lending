@@ -19,7 +19,13 @@
   "metal",
   "available_security_value",
   "loan_to_value_ratio",
-  "disabled"
+  "sell_ltv",
+  "disabled",
+  "mutual_fund_section",
+  "is_mutual_fund",
+  "scheme_code",
+  "column_break_mutual_fund",
+  "lock_in_days"
  ],
  "fields": [
   {
@@ -31,6 +37,7 @@
   },
   {
    "fetch_from": "loan_security_type.haircut",
+   "fetch_if_empty": 1,
    "fieldname": "haircut",
    "fieldtype": "Percent",
    "label": "Haircut %"
@@ -105,11 +112,51 @@
    "label": "Fineness",
    "mandatory_depends_on": "eval:doc.metal",
    "non_negative": 1
+  },
+  {
+   "fetch_from": "loan_security_type.sell_ltv",
+   "fetch_if_empty": 1,
+   "fieldname": "sell_ltv",
+   "fieldtype": "Percent",
+   "label": "Sell LTV"
+  },
+  {
+   "depends_on": "is_mutual_fund",
+   "fieldname": "mutual_fund_section",
+   "fieldtype": "Section Break",
+   "label": "Mutual Fund"
+  },
+  {
+   "default": "0",
+   "fetch_from": "loan_security_type.is_mutual_fund",
+   "fieldname": "is_mutual_fund",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Is Mutual Fund",
+   "read_only": 1
+  },
+  {
+   "description": "The code of this plan and option at your NAV source and fund registry",
+   "fieldname": "scheme_code",
+   "fieldtype": "Data",
+   "label": "Scheme Code",
+   "unique": 1
+  },
+  {
+   "fieldname": "column_break_mutual_fund",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Days from purchase before units can be pledged, e.g. 1095 for a three-year lock-in. Leave blank for no lock-in",
+   "fieldname": "lock_in_days",
+   "fieldtype": "Int",
+   "label": "Lock-in (Days)",
+   "non_negative": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-14 12:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Security",

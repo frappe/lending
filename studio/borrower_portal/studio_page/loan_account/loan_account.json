@@ -182,6 +182,17 @@
            "componentId": "loans-0-sidebar1-container1-container2-sidebaritem4",
            "componentName": "SidebarItem",
            "componentProps": {
+            "active": "{{ isActive('/secured-loan') }}",
+            "icon": "lucide-shield-check",
+            "label": "Loan against securities",
+            "to": "/secured-loan"
+           }
+          },
+          {
+           "children": [],
+           "componentId": "loans-0-sidebar1-container1-container2-sidebaritem5",
+           "componentName": "SidebarItem",
+           "componentProps": {
             "active": "{{ isActive('/statement') }}",
             "icon": "lucide-receipt",
             "label": "Statement of account",
@@ -190,7 +201,7 @@
           },
           {
            "children": [],
-           "componentId": "loans-0-sidebar1-container1-container2-sidebaritem5",
+           "componentId": "loans-0-sidebar1-container1-container2-sidebaritem6",
            "componentName": "SidebarItem",
            "componentProps": {
             "active": "{{ isActive('/certificate') }}",
@@ -201,7 +212,7 @@
           },
           {
            "children": [],
-           "componentId": "loans-0-sidebar1-container1-container2-sidebaritem6",
+           "componentId": "loans-0-sidebar1-container1-container2-sidebaritem7",
            "componentName": "SidebarItem",
            "componentProps": {
             "active": "{{ isActive('/profile') }}",
@@ -1772,7 +1783,7 @@
  "doctype": "Studio Page",
  "frappe_app": "lending",
  "is_standard": 1,
- "modified": "2026-10-05 12:43:16.027111",
+ "modified": "2026-12-03 16:00:00.000000",
  "modified_by": "Administrator",
  "name": "loan_account",
  "owner": "Administrator",
