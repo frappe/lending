@@ -19,16 +19,14 @@
   "loan_to_value_ratio",
   "sell_ltv",
   "disabled",
-  "vehicle"
+  "vehicle",
+  "mutual_fund_section",
+  "is_mutual_fund",
+  "scheme_code",
+  "column_break_mutual_fund",
+  "lock_in_days"
  ],
  "fields": [
-  {
-   "fieldname": "loan_security_code",
-   "fieldtype": "Data",
-   "label": "Loan Security Code",
-   "reqd": 1,
-   "unique": 1
-  },
   {
    "fieldname": "loan_security_name",
    "fieldtype": "Data",
@@ -38,23 +36,10 @@
   },
   {
    "fetch_from": "loan_security_type.haircut",
+   "fetch_if_empty": 1,
    "fieldname": "haircut",
    "fieldtype": "Percent",
    "label": "Haircut %"
-  },
-  {
-   "fieldname": "original_security_value",
-   "fieldtype": "Currency",
-   "label": "Original Security Value",
-   "options": "Company:company:default_currency"
-  },
-  {
-   "depends_on": "eval:doc.original_security_value",
-   "fieldname": "utilized_security_value",
-   "fieldtype": "Currency",
-   "label": "Utilized Security Value",
-   "options": "Company:company:default_currency",
-   "read_only": 1
   },
   {
    "fieldname": "column_break_3",
@@ -69,12 +54,47 @@
    "reqd": 1
   },
   {
+   "fieldname": "loan_security_code",
+   "fieldtype": "Data",
+   "label": "Loan Security Code",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  },
+  {
+   "fieldname": "vehicle",
+   "fieldtype": "Link",
+   "label": "Vehicle",
+   "no_copy": 1,
+   "options": "Loan Vehicle",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.original_security_value",
+   "fieldname": "utilized_security_value",
+   "fieldtype": "Currency",
+   "label": "Utilized Security Value",
+   "options": "Company:company:default_currency",
+   "read_only": 1
+  },
+  {
    "depends_on": "eval:doc.original_security_value",
    "fieldname": "available_security_value",
    "fieldtype": "Currency",
    "label": "Available Security Value",
    "options": "Company:company:default_currency",
    "read_only": 1
+  },
+  {
+   "fieldname": "original_security_value",
+   "fieldtype": "Currency",
+   "label": "Original Security Value",
+   "options": "Company:company:default_currency"
   },
   {
    "fetch_from": "loan_security_type.loan_to_value_ratio",
@@ -91,23 +111,42 @@
    "label": "Sell LTV"
   },
   {
-   "default": "0",
-   "fieldname": "disabled",
-   "fieldtype": "Check",
-   "label": "Disabled"
+   "depends_on": "is_mutual_fund",
+   "fieldname": "mutual_fund_section",
+   "fieldtype": "Section Break",
+   "label": "Mutual Fund"
   },
   {
-   "fieldname": "vehicle",
-   "fieldtype": "Link",
-   "label": "Vehicle",
-   "no_copy": 1,
-   "options": "Loan Vehicle",
+   "default": "0",
+   "fetch_from": "loan_security_type.is_mutual_fund",
+   "fieldname": "is_mutual_fund",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Is Mutual Fund",
    "read_only": 1
+  },
+  {
+   "description": "The code of this plan and option at your NAV source and fund registry",
+   "fieldname": "scheme_code",
+   "fieldtype": "Data",
+   "label": "Scheme Code",
+   "unique": 1
+  },
+  {
+   "fieldname": "column_break_mutual_fund",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Days from purchase before units can be pledged, e.g. 1095 for a three-year lock-in. Leave blank for no lock-in",
+   "fieldname": "lock_in_days",
+   "fieldtype": "Int",
+   "label": "Lock-in (Days)",
+   "non_negative": 1
   }
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-14 12:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Security",

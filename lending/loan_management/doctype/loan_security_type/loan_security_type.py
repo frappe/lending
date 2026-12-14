@@ -7,6 +7,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
+from lending.collateral.mutual_fund.pledge import update_securities
+
 
 class LoanSecurityType(Document):
 	# begin: auto-generated types
@@ -19,6 +21,7 @@ class LoanSecurityType(Document):
 
 		disabled: DF.Check
 		haircut: DF.Percent
+		is_mutual_fund: DF.Check
 		loan_security_type: DF.Data
 		loan_to_value_ratio: DF.Percent
 		max_exposure_per_security: DF.Currency
@@ -31,6 +34,9 @@ class LoanSecurityType(Document):
 		validate_sell_ltv(self)
 		if self.is_vehicle and self.valuation_method != "Fixed Valuation":
 			frappe.throw(_("A vehicle security type must use Fixed Valuation"))
+
+	def on_update(self):
+		update_securities(self)
 
 
 def validate_sell_ltv(doc):

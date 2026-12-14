@@ -178,6 +178,28 @@ class TestLogRedaction(LendingTestSuite):
 		self.assertEqual(redacted["attachment"], log.REDACTED)
 		self.assertEqual(redacted["score"], 750)
 
+	def test_a_kyc_answer_keeps_no_identity_details(self):
+		redacted = log.redact(
+			{
+				"status": "Verified",
+				"tax_id": "BXRPR4821K",
+				"date_of_birth": "1991-03-14",
+				"address": "12 Sample Street, Sample City",
+				"reference": "KYC-1",
+			}
+		)
+
+		self.assertEqual(
+			redacted,
+			{
+				"status": "Verified",
+				"tax_id": log.REDACTED,
+				"date_of_birth": log.REDACTED,
+				"address": log.REDACTED,
+				"reference": "KYC-1",
+			},
+		)
+
 class TestAddingAnotherBureau(LendingTestSuite):
 	def test_a_new_bureau_reuses_the_whole_machinery(self):
 		@register

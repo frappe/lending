@@ -1,6 +1,8 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
+from unittest.mock import patch
+
 import frappe
 from frappe.utils import add_days, add_months, getdate, today
 
@@ -27,6 +29,16 @@ from lending.tests.utils import LendingTestSuite
 
 
 class TestProcessLoanStatementofAccounts(LendingTestSuite):
+	@classmethod
+	def setUpClass(cls):
+		super().setUpClass()
+		cls.enterClassContext(
+			patch(
+				"lending.loan_management.doctype.process_loan_statement_of_accounts.process_loan_statement_of_accounts.get_pdf",
+				return_value=b"%PDF-1.4 test",
+			)
+		)
+
 	def create_process_doc(self, applicant, **kwargs):
 		applicants = kwargs.pop("applicants", None) or [
 			{

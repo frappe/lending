@@ -7,6 +7,11 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import cint, comma_and, flt, now_datetime
 
+from lending.collateral.mutual_fund.folio import get_mutual_fund_securities
+from lending.collateral.mutual_fund.pledge import (
+	validate_direct_pledge,
+	validate_mutual_fund_lines,
+)
 from lending.loan_management.doctype.loan_security_price.loan_security_price import (
 	get_loan_security_price,
 	get_loan_security_price_map,
@@ -43,6 +48,8 @@ class LoanSecurityAssignment(Document):
 		applicant_type: DF.Literal["Employee", "Member", "Customer"]
 		company: DF.Link
 		description: DF.Text | None
+		lien_request_id: DF.Data | None
+		lien_status: DF.Literal["", "OTP Sent", "Marked"]
 		loan: DF.Link | None
 		loan_application: DF.Link | None
 		maximum_loan_value: DF.Currency
@@ -58,8 +65,16 @@ class LoanSecurityAssignment(Document):
 	def validate(self):
 		self.validate_securities()
 		validate_assignment_vehicles(self)
+		validate_mutual_fund_lines(self)
 		self.set_loan_and_security_values()
 		self.validate_security_limits()
+
+	def before_submit(self):
+		validate_direct_pledge(self)
+
+	def before_update_after_submit(self):
+		# Fund details of a Pledge Requested assignment are entered after submit
+		validate_mutual_fund_lines(self)
 
 	def on_submit(self):
 		if self.loan:
@@ -160,17 +175,27 @@ class LoanSecurityAssignment(Document):
 		if not self.get("securities"):
 			frappe.throw(_("Atlest one security needs to be assigned"))
 
+		# Only a mutual fund scheme can repeat, for another folio or purchase date, since lock-in runs per purchase
+		mutual_funds = get_mutual_fund_securities({row.loan_security for row in self.get("securities")})
 		security_list = []
 		for security in self.get("securities"):
-			if security.loan_security not in security_list:
-				security_list.append(security.loan_security)
+			key = (security.loan_security, "", "")
+			if security.loan_security in mutual_funds:
+				key = (
+					security.loan_security,
+					security.mutual_fund_holding or "",
+					str(security.purchase_date or ""),
+				)
+			if key not in security_list:
+				security_list.append(key)
 			else:
 				frappe.throw(
 					_("Loan Security {0} added multiple times").format(frappe.bold(security.loan_security))
 				)
 
+		securities = list({key[0] for key in security_list})
 		disabled = frappe.get_all(
-			"Loan Security", filters={"name": ("in", security_list), "disabled": 1}, pluck="name"
+			"Loan Security", filters={"name": ("in", securities), "disabled": 1}, pluck="name"
 		)
 		if disabled:
 			frappe.throw(
@@ -218,6 +243,11 @@ class LoanSecurityAssignment(Document):
 			# A row from a loan application keeps the price from when it was applied for.
 			current_prices = get_loan_security_price_map(capped)
 
+		# A mutual fund scheme can sit on several lines, one per folio or purchase date.
+		pledge_qty = {}
+		for row in self.securities:
+			pledge_qty[row.loan_security] = pledge_qty.get(row.loan_security, 0) + flt(row.qty)
+
 		shares = {}
 		if any(flt(limit.max_single_security_pct) for limit in limits.values()):
 			shares = self.get_security_shares(locking)
@@ -254,7 +284,7 @@ class LoanSecurityAssignment(Document):
 
 			if flt(limit.max_exposure_per_security):
 				price = flt(current_prices.get(row.loan_security)) or flt(row.loan_security_price)
-				exposure = (flt(pledged_qty.get(row.loan_security)) + flt(row.qty)) * price
+				exposure = (flt(pledged_qty.get(row.loan_security)) + pledge_qty[row.loan_security]) * price
 				if exposure > flt(limit.max_exposure_per_security):
 					frappe.throw(
 						_(
@@ -360,9 +390,10 @@ class LoanSecurityAssignment(Document):
 		total_security_value_needed = flt(loan_amount, precision)
 
 		total_available_security_value = 0
-		for d in self.get("securities"):
+		# A security can sit on more than one row, but its available value counts once
+		for loan_security in {d.loan_security for d in self.get("securities")}:
 			total_available_security_value += flt(
-				frappe.db.get_value("Loan Security", d.loan_security, "available_security_value"), precision
+				frappe.db.get_value("Loan Security", loan_security, "available_security_value"), precision
 			)
 
 		if total_security_value_needed > total_available_security_value:
@@ -438,6 +469,8 @@ def update_loan_securities_values(
 			ls.utilized_security_value,
 			ls.original_security_value,
 		)
+		# One row per security: a repeated one would replay its old balances over the update just made
+		.distinct()
 		.where(lsa.status == "Pledged")
 		.where(lsa.loan == loan)
 	).run(as_dict=True)
