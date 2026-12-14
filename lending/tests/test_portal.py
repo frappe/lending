@@ -2128,7 +2128,7 @@ class TestPortalMenu(LendingTestSuite):
 		)
 
 	def test_another_portals_rows_are_left_to_it(self):
-		# get_portal_sidebar_items answers for the whole site, ERPNext's portal included.
+		# The portal_menu_items hook is site-wide, so another app's rows can show up in it.
 		routes = {row["nav_route"] for row in nav_items()}
 
 		self.assertNotIn("/orders", routes)
