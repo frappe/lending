@@ -42,6 +42,7 @@ from lending.loan_management.doctype.loan_security_release.loan_security_release
 from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_interest_accrual import (
 	process_loan_interest_accrual_for_loans,
 )
+from lending.loan_management.ltv_basis import validate_payable_at_disbursal
 from lending.loan_management.utils import loan_accounting_enabled
 
 
@@ -201,6 +202,8 @@ class LoanDisbursement(LoanController):
 		self.withheld_security_deposit()
 		self.make_demand_for_disbursement_charges()
 		self.make_gl_entries()
+		# Last, so the loan's amounts and active schedule include this disbursement
+		validate_payable_at_disbursal(self.against_loan)
 
 	def set_status(self):
 		if self.docstatus == 0:

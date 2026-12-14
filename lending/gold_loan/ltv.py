@@ -8,6 +8,11 @@ from frappe.query_builder import functions as fn
 from frappe.utils import cint, flt
 
 from lending.loan_management.doctype.loan_security.loan_security import get_haircut_percentage
+from lending.loan_management.ltv_basis import (
+	PAYABLE_AT_MATURITY,
+	get_ltv_basis,
+	get_scheduled_interest,
+)
 
 METALS = ("Gold", "Silver")
 CLOSED_LOAN_STATUSES = ("Closed", "Settled", "Written Off")
@@ -140,7 +145,7 @@ def validate_credit_assessment(doc):
 	if assessment or not get_metal_lines(lines):
 		return
 
-	total = get_borrower_total(loan_doc, purposes=GOLD_LOAN_PURPOSES) + flt(loan_doc.loan_amount)
+	total = get_borrower_total(loan_doc, purposes=GOLD_LOAN_PURPOSES) + get_sanction_amount(loan_doc)
 	if total > threshold:
 		frappe.throw(
 			_(
@@ -224,7 +229,7 @@ def get_application_cap(doc):
 
 def get_slab_ltv(doc):
 	slabs = GoldLTVSlabs.for_product(doc.loan_product)
-	return slabs.get_ltv(get_borrower_total(doc) + flt(doc.loan_amount)) if slabs else 0
+	return slabs.get_ltv(get_borrower_total(doc) + get_sanction_amount(doc)) if slabs else 0
 
 
 def get_loan_credit_assessment(loan):
@@ -247,7 +252,7 @@ def get_borrower_total(doc, purposes=("Consumption",)):
 		frappe.qb.from_(loan)
 		.inner_join(loan_product)
 		.on(loan.loan_product == loan_product.name)
-		.select(fn.Sum(loan.loan_amount))
+		.select(loan.name, loan.loan_amount, loan.ltv_basis)
 		.where(loan.company == doc.company)
 		.where(loan.applicant_type == doc.applicant_type)
 		.where(loan.applicant == doc.applicant)
@@ -264,7 +269,24 @@ def get_borrower_total(doc, purposes=("Consumption",)):
 	if loan_application:
 		query = query.where(fn.Coalesce(loan.loan_application, "") != loan_application)
 
-	return flt(query.run()[0][0])
+	loans = query.run(as_dict=True)
+	at_maturity = [row.name for row in loans if row.ltv_basis == PAYABLE_AT_MATURITY]
+	return sum(flt(row.loan_amount) for row in loans) + sum(get_scheduled_interest(at_maturity).values())
+
+
+def get_sanction_amount(doc):
+	# A loan on the maturity basis counts its interest too, so it lands in the slab of what it will owe.
+	# A Loan reads its own copy of the basis; an application is not sanctioned yet, so it reads the product's
+	basis = doc.ltv_basis if doc.doctype == "Loan" else get_ltv_basis(doc.loan_product)
+	if basis != PAYABLE_AT_MATURITY:
+		return flt(doc.loan_amount)
+
+	if doc.doctype == "Loan Application":
+		return flt(doc.total_payable_amount) or flt(doc.loan_amount)
+
+	# A loan has no interest to count until its repayment schedule exists
+	interest = get_scheduled_interest([doc.name]).get(doc.name, 0) if doc.name else 0
+	return flt(doc.loan_amount) + interest
 
 
 def get_metal_lines(rows):

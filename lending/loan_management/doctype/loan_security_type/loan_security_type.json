@@ -11,10 +11,12 @@
   "track_lien",
   "column_break_5",
   "loan_to_value_ratio",
+  "disabled",
+  "gold_and_silver_section",
   "metal",
+  "column_break_metal",
   "max_ornament_weight",
-  "max_coin_weight",
-  "disabled"
+  "max_coin_weight"
  ],
  "fields": [
   {
@@ -49,6 +51,15 @@
    "label": "Loan To Value Ratio"
   },
   {
+   "fieldname": "gold_and_silver_section",
+   "fieldtype": "Section Break",
+   "label": "Gold and Silver"
+  },
+  {
+   "fieldname": "column_break_metal",
+   "fieldtype": "Column Break"
+  },
+  {
    "description": "Gold and silver collateral follows the LTV slabs of its gold loan product",
    "fieldname": "metal",
    "fieldtype": "Select",
@@ -78,7 +89,7 @@
   }
  ],
  "links": [],
- "modified": "2026-10-20 16:17:32.000000",
+ "modified": "2026-12-14 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Security Type",

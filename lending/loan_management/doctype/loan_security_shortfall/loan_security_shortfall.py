@@ -11,6 +11,10 @@ from lending.gold_loan.ltv import cap_ltv_map, get_gold_ltv_cap, get_metal_secur
 from lending.loan_management.doctype.loan_security_release.loan_security_release import (
 	get_pledged_security_qty,
 )
+from lending.loan_management.ltv_basis import (
+	get_interest_for_ltv,
+	get_interest_for_ltv_by_applicant,
+)
 
 
 class LoanSecurityShortfall(Document):
@@ -118,6 +122,7 @@ def check_for_ltv_shortfall(process_loan_security_shortfall, loan=None, applican
 		"Loan",
 		fields=[
 			"name",
+			"ltv_basis",
 			"loan_amount",
 			"total_principal_paid",
 			"total_payment",
@@ -149,7 +154,7 @@ def check_for_ltv_shortfall(process_loan_security_shortfall, loan=None, applican
 
 	# Loan-wise shortfall processing
 	for loan in loans:
-		outstanding_amount = get_pending_principal_amount(loan)
+		outstanding_amount = get_pending_principal_amount(loan) + get_interest_for_ltv(loan)
 
 		pledged_securities = get_pledged_security_qty(loan=loan.name)
 		loan_ltv_ratio_map = cap_ltv_map(ltv_ratio_map, loan.gold_ltv_cap, metal_securities)
@@ -176,15 +181,18 @@ def check_for_ltv_shortfall(process_loan_security_shortfall, loan=None, applican
 			update_pending_shortfall(loan_shortfall_map.get(loan.name))
 
 	# Applicant-wise shortfall processing
+	interest_by_applicant = get_interest_for_ltv_by_applicant(applicant)
 	for applicant in applicants:
 		security_value = get_total_pledged_security_value(applicant=applicant, on_shortfall_check=True)
-		pending_principal_amount = get_pending_principal_amount_for_applicant(applicant)
+		ltv_amount = get_pending_principal_amount_for_applicant(applicant) + interest_by_applicant.get(
+			applicant, 0
+		)
 
-		shortfall_amount = security_value - pending_principal_amount
+		shortfall_amount = security_value - ltv_amount
 		if flt(shortfall_amount) < 0:
-			current_ratio = (abs(shortfall_amount)/pending_principal_amount) * 100
+			current_ratio = (abs(shortfall_amount)/ltv_amount) * 100
 			create_loan_security_shortfall(
-				pending_principal_amount,
+				ltv_amount,
 				security_value,
 				abs(shortfall_amount),
 				current_ratio,

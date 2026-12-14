@@ -60,6 +60,7 @@ class LoanProduct(Document):
 		loan_category: DF.Link | None
 		loan_charges: DF.Table[LoanCharges]
 		loan_partners: DF.TableMultiSelect[LoanProductLoanPartner]
+		ltv_basis: DF.Literal["Outstanding Principal", "Principal and Interest Due", "Total Payable at Maturity"]
 		maximum_loan_amount: DF.Currency
 		min_days_bw_disbursement_first_repayment: DF.Int
 		payment_account: DF.Link | None

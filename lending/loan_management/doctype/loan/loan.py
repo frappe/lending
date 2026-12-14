@@ -40,6 +40,7 @@ from lending.loan_management.doctype.loan_limit_change_log.loan_limit_change_log
 from lending.loan_management.doctype.loan_security_release.loan_security_release import (
 	get_pledged_security_qty,
 )
+from lending.loan_management.ltv_basis import get_ltv_basis
 from lending.loan_management.utils import (
 	get_loan_cost_center,
 	loan_accounting_enabled,
@@ -107,6 +108,7 @@ class Loan(LoanController):
 		loan_import_details: DF.Table[LoanImportDetails]
 		loan_partner: DF.Link | None
 		loan_product: DF.Link
+		ltv_basis: DF.Literal["", "Outstanding Principal", "Principal and Interest Due", "Total Payable at Maturity"]
 		loan_restructure_count: DF.Int
 		manual_npa: DF.Check
 		maximum_limit_amount: DF.Currency
@@ -150,6 +152,8 @@ class Loan(LoanController):
 		self.validate_loan_application()
 		self.set_loan_amount()
 		self.validate_loan_amount()
+		# Before the cap, which reads it. Validate runs on submit too, so the loan keeps the sanction-time basis
+		self.ltv_basis = get_ltv_basis(self.loan_product)
 		set_gold_ltv_cap(self)
 		self.set_missing_fields()
 		self.validate_loan_product()

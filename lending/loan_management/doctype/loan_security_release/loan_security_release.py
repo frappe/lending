@@ -16,6 +16,7 @@ from lending.gold_loan.articles import (
 from lending.loan_management.doctype.loan_security_price.loan_security_price import (
 	get_loan_security_price_map,
 )
+from lending.loan_management.ltv_basis import get_interest_for_ltv
 
 
 class LoanSecurityRelease(Document):
@@ -107,6 +108,8 @@ class LoanSecurityRelease(Document):
 				"Loan",
 				self.loan,
 				[
+					"name",
+					"ltv_basis",
 					"total_payment",
 					"debit_adjustment_amount",
 					"credit_adjustment_amount",
@@ -121,7 +124,7 @@ class LoanSecurityRelease(Document):
 				as_dict=1,
 			)
 
-			pending_principal_amount = get_pending_principal_amount(loan_details)
+			ltv_amount = get_pending_principal_amount(loan_details) + get_interest_for_ltv(loan_details)
 
 			security_value = 0
 			allowed_amount = 0
@@ -156,14 +159,14 @@ class LoanSecurityRelease(Document):
 				security_value += value
 				allowed_amount += value * flt(ltv_ratio_map.get(security)) / 100
 
-			if flt(pending_principal_amount, 2) > flt(allowed_amount, 2):
-				self._throw(security_value, pending_principal_amount, allowed_amount)
+			if flt(ltv_amount, 2) > flt(allowed_amount, 2):
+				self._throw(security_value, ltv_amount, allowed_amount)
 
-	def _throw(self, security_value, pending_principal_amount, allowed_amount):
+	def _throw(self, security_value, ltv_amount, allowed_amount):
 		msg = _("Loan Security Value after unpledge is {0}").format(frappe.bold(security_value))
 		msg += "<br>"
-		msg += _("Pending principal amount for loan {0} is {1}").format(
-			frappe.bold(self.loan), frappe.bold(flt(pending_principal_amount, 2))
+		msg += _("Amount owed on loan {0}, as counted for LTV, is {1}").format(
+			frappe.bold(self.loan), frappe.bold(flt(ltv_amount, 2))
 		)
 		msg += "<br>"
 		msg += _("Maximum loan allowed against the remaining securities is {0}").format(

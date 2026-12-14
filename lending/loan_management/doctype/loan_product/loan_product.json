@@ -41,6 +41,7 @@
   "min_days_bw_disbursement_first_repayment",
   "excess_amount_acceptance_limit",
   "sanctioned_amount_tolerance_percentage",
+  "ltv_basis",
   "column_break_wwhp",
   "write_off_amount",
   "grace_period_in_days",
@@ -191,6 +192,14 @@
    "fieldtype": "Int",
    "label": "Cooling Period in Days",
    "non_negative": 1
+  },
+  {
+   "default": "Outstanding Principal",
+   "description": "What a secured loan's LTV counts against the collateral. Use Total Payable at Maturity for loans repaid in one payment, such as gold loans",
+   "fieldname": "ltv_basis",
+   "fieldtype": "Select",
+   "label": "LTV Basis",
+   "options": "Outstanding Principal\nPrincipal and Interest Due\nTotal Payable at Maturity"
   },
   {
    "fieldname": "amended_from",
@@ -619,7 +628,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-27 10:00:00.000000",
+ "modified": "2026-12-14 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Product",
