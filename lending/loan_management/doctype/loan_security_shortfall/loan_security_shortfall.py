@@ -7,11 +7,16 @@ from frappe.model.document import Document
 from frappe.query_builder import functions as fn
 from frappe.utils import flt, get_datetime
 
+from lending.gold_loan.ltv import cap_ltv_map, get_gold_ltv_cap, get_metal_securities
 from lending.loan_management.doctype.loan_security_price.loan_security_price import (
 	get_current_prices,
 )
 from lending.loan_management.doctype.loan_security_release.loan_security_release import (
 	get_pledged_security_qty,
+)
+from lending.loan_management.ltv_basis import (
+	get_interest_for_ltv,
+	get_interest_for_ltv_by_applicant,
 )
 
 
@@ -59,6 +64,8 @@ OUTSTANDING_FIELDS = [
 	"credit_adjustment_amount",
 	"repayment_schedule_type",
 	"status",
+	"ltv_basis",
+	"gold_ltv_cap",
 ]
 
 
@@ -67,8 +74,14 @@ class CollateralValuation:
 		self.price_map = price_map if price_map is not None else get_current_price_map()
 		self.ltv_ratio_map = get_ltv_ratio_map()
 		self.sell_ltv_map = get_ltv_ratio_map(field="sell_ltv")
+		self.metal_securities = get_metal_securities(list(self.ltv_ratio_map))
 
-	def value_loan(self, loan, pledged_qty=None):
+	def value_loan(self, loan, pledged_qty=None, gold_ltv_cap=None):
+		# Gold and silver lend no more than the slab the loan was sanctioned on. Loops pass the cap
+		# they already fetched with OUTSTANDING_FIELDS, so only a single loan costs a query
+		if gold_ltv_cap is None:
+			gold_ltv_cap = get_gold_ltv_cap(loan)
+		ltv_ratio_map = cap_ltv_map(self.ltv_ratio_map, gold_ltv_cap, self.metal_securities)
 		collateral = frappe._dict(
 			pledged_qty=get_pledged_security_qty(loan=loan) if pledged_qty is None else pledged_qty,
 			security_value=0.0,
@@ -85,7 +98,7 @@ class CollateralValuation:
 			value = flt(self.price_map.get(security)) * flt(qty)
 			sell_ltv = flt(self.sell_ltv_map.get(security))
 			collateral.security_value += value
-			collateral.allowed_amount += value * flt(self.ltv_ratio_map.get(security)) / 100
+			collateral.allowed_amount += value * flt(ltv_ratio_map.get(security)) / 100
 			# A security with no sell level never triggers an early sale by itself
 			collateral.sell_amount += value * (sell_ltv or 100) / 100
 			collateral.has_sell_level = collateral.has_sell_level or bool(sell_ltv)
@@ -103,7 +116,8 @@ def get_outstanding_amount(loan):
 		get_pending_principal_amount,
 	)
 
-	return get_pending_principal_amount(loan)
+	# What the loan's LTV counts: principal, plus interest when its LTV Basis says so
+	return get_pending_principal_amount(loan) + get_interest_for_ltv(loan)
 
 
 def get_current_ltv(loan_amount, security_value):
@@ -210,7 +224,7 @@ def check_for_ltv_shortfall(process_loan_security_shortfall, loan=None, applican
 	# Loan-wise shortfall processing
 	for loan in loans:
 		outstanding_amount = get_outstanding_amount(loan)
-		collateral = valuation.value_loan(loan.name)
+		collateral = valuation.value_loan(loan.name, gold_ltv_cap=flt(loan.gold_ltv_cap))
 
 		shortfall_amount = outstanding_amount - collateral.allowed_amount
 		# A security with no current price is valued at 0, so a missing price raises a shortfall
@@ -237,18 +251,21 @@ def check_for_ltv_shortfall(process_loan_security_shortfall, loan=None, applican
 			close_shortfall_without_cover(shortfall)
 
 	# Applicant-wise shortfall processing
+	interest_by_applicant = get_interest_for_ltv_by_applicant(applicant)
 	for applicant in applicants:
 		security_value = get_total_pledged_security_value(applicant=applicant, on_shortfall_check=True)
-		pending_principal_amount = get_pending_principal_amount_for_applicant(applicant)
+		ltv_amount = get_pending_principal_amount_for_applicant(applicant) + interest_by_applicant.get(
+			applicant, 0
+		)
 
-		shortfall_amount = security_value - pending_principal_amount
+		shortfall_amount = security_value - ltv_amount
 		if flt(shortfall_amount) < 0:
 			collateral = get_applicant_collateral(applicant, loan_security_price_map)
 			create_loan_security_shortfall(
-				pending_principal_amount,
+				ltv_amount,
 				security_value,
 				abs(shortfall_amount),
-				get_current_ltv(pending_principal_amount, collateral.security_value),
+				get_current_ltv(ltv_amount, collateral.security_value),
 				process_loan_security_shortfall,
 				applicant=applicant,
 				missing_price=collateral.missing_price,
@@ -318,7 +335,7 @@ def create_loan_security_shortfall(
 	ltv_shortfall.save()
 
 
-def get_ltv_ratio_map(loan_securities=None, field="loan_to_value_ratio"):
+def get_ltv_ratio_map(loan_securities=None, field="loan_to_value_ratio", loan=None, applicant=None):
 	security = frappe.qb.DocType("Loan Security")
 	security_type = frappe.qb.DocType("Loan Security Type")
 
@@ -335,10 +352,15 @@ def get_ltv_ratio_map(loan_securities=None, field="loan_to_value_ratio"):
 	if loan_securities:
 		query = query.where(security.name.isin(loan_securities))
 
-	return {
+	ltv_ratio_map = {
 		row.name: flt(row.security_ratio) or flt(row.type_ratio)
 		for row in query.run(as_dict=True)
 	}
+	# The gold slab caps the lending level only, never the sell level
+	if field == "loan_to_value_ratio" and (loan or applicant):
+		ltv_ratio_map = cap_ltv_map(ltv_ratio_map, get_gold_ltv_cap(loan, applicant))
+
+	return ltv_ratio_map
 
 
 def has_pledged_qty(pledged_securities):

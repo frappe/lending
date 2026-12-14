@@ -28,6 +28,8 @@ from erpnext.accounts.doctype.journal_entry.mapper import get_payment_entry
 from erpnext.accounts.general_ledger import make_reverse_gl_entries
 
 from lending.collateral.mutual_fund.pledge import validate_application_pledge
+from lending.gold_loan.articles import pledge_articles, validate_lien_references
+from lending.gold_loan.ltv import set_gold_ltv_cap
 from lending.loan_management.controllers.loan_controller import LoanController
 from lending.loan_management.doctype.loan_demand.loan_demand import create_loan_demand
 from lending.loan_management.doctype.loan_interest_accrual.loan_interest_accrual import (
@@ -43,6 +45,7 @@ from lending.loan_management.doctype.loan_product.loan_product import (
 from lending.loan_management.doctype.loan_security_release.loan_security_release import (
 	get_pledged_security_qty,
 )
+from lending.loan_management.ltv_basis import get_ltv_basis
 from lending.loan_management.utils import (
 	get_loan_cost_center,
 	loan_accounting_enabled,
@@ -82,6 +85,7 @@ class Loan(LoanController):
 		company: DF.Link
 		cost_center: DF.Link | None
 		credit_adjustment_amount: DF.Currency
+		credit_assessment: DF.Attach | None
 		days_past_due: DF.Int
 		debit_adjustment_amount: DF.Currency
 		disbursed_amount: DF.Currency
@@ -92,6 +96,8 @@ class Loan(LoanController):
 		fldg_triggered: DF.Check
 		freeze_account: DF.Check
 		freeze_date: DF.Date | None
+		gold_loan_purpose: DF.Data | None
+		gold_ltv_cap: DF.Percent
 		interest_income_account: DF.Link | None
 		is_imported: DF.Check
 		is_npa: DF.Check
@@ -107,6 +113,7 @@ class Loan(LoanController):
 		loan_import_details: DF.Table[LoanImportDetails]
 		loan_partner: DF.Link | None
 		loan_product: DF.Link
+		ltv_basis: DF.Literal["", "Outstanding Principal", "Principal and Interest Due", "Total Payable at Maturity"]
 		loan_restructure_count: DF.Int
 		manual_npa: DF.Check
 		maximum_limit_amount: DF.Currency
@@ -150,6 +157,9 @@ class Loan(LoanController):
 		self.validate_loan_application()
 		self.set_loan_amount()
 		self.validate_loan_amount()
+		# Before the cap, which reads it. Validate runs on submit too, so the loan keeps the sanction-time basis
+		self.ltv_basis = get_ltv_basis(self.loan_product)
+		set_gold_ltv_cap(self)
 		self.set_missing_fields()
 		self.validate_loan_product()
 		self.validate_employee()
@@ -703,10 +713,12 @@ class Loan(LoanController):
 			lsa = frappe.get_doc("Loan Security Assignment", lsa_details[0])
 			lsa.validate_securities()
 			lsa.validate_security_limits()
+			validate_lien_references(lsa)
 
 	def link_loan_security_assignment(self):
 		if lsa_details := self.get_requested_loan_security_assignment():
 			lsa, maximum_loan_value = lsa_details
+			assignment = frappe.get_doc("Loan Security Assignment", lsa)
 			frappe.db.set_value(
 				"Loan Security Assignment",
 				lsa,
@@ -716,6 +728,7 @@ class Loan(LoanController):
 					"status": "Pledged",
 				},
 			)
+			pledge_articles(assignment)
 
 			self.db_set("maximum_loan_amount", maximum_loan_value)
 

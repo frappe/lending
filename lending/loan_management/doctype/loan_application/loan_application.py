@@ -12,6 +12,7 @@ from frappe.model.mapper import get_mapped_doc
 from frappe.query_builder import Criterion
 from frappe.utils import cint, flt, fmt_money, get_user_by_email
 
+from lending.gold_loan.ltv import apply_slab_haircut, set_gold_ltv_cap, validate_credit_assessment
 from lending.loan_management.doctype.loan.loan import (
 	get_sanctioned_amount_limit,
 	get_total_loan_amount,
@@ -23,6 +24,7 @@ from lending.loan_management.doctype.loan_repayment_schedule.utils import get_fr
 from lending.loan_management.doctype.loan_security_price.loan_security_price import (
 	get_loan_security_price,
 )
+from lending.loan_management.ltv_basis import PAYABLE_AT_MATURITY, get_ltv_basis
 from lending.portal.accounts import customer_for_email, customer_owning_email, link_portal_user
 
 
@@ -55,7 +57,9 @@ class LoanApplication(Document):
 		city: DF.Data | None
 		co_applicants: DF.Table[LoanCoApplicants]
 		company: DF.Link
+		credit_assessment: DF.Attach | None
 		decision: DF.Link | None
+		gold_ltv_cap: DF.Percent
 		country: DF.Link | None
 		documents: DF.Table[LoanApplicationDocument]
 		esign_reference: DF.Data | None
@@ -85,6 +89,7 @@ class LoanApplication(Document):
 
 	def validate(self):
 		self.set_pledge_amount()
+		apply_slab_haircut(self, "proposed_pledges")
 		self.set_loan_amount()
 		self.validate_loan_amount()
 
@@ -95,6 +100,10 @@ class LoanApplication(Document):
 		self.validate_employee()
 
 		self.get_repayment_details()
+		# Both read the total payable, which the repayment details just worked out
+		self.validate_total_payable_within_security()
+		set_gold_ltv_cap(self)
+		validate_credit_assessment(self)
 		self.check_sanctioned_amount_limit()
 
 	def before_update_after_submit(self):
@@ -219,6 +228,33 @@ class LoanApplication(Document):
 				)
 			)
 
+	def validate_total_payable_within_security(self):
+		if not self.is_secured_loan or not self.maximum_loan_amount:
+			return
+
+		if get_ltv_basis(self.loan_product) != PAYABLE_AT_MATURITY:
+			return
+
+		# A blank amount defaulted to the security's maximum, so shrink it until its interest fits too.
+		# Scaling gets within rounding of the maximum; EMI rounding can leave it a rupee or two over
+		attempts = 10 if self.flags.loan_amount_from_security else 0
+		while attempts and flt(self.total_payable_amount) > flt(self.maximum_loan_amount):
+			scaled = cint(flt(self.maximum_loan_amount) * flt(self.loan_amount) / flt(self.total_payable_amount))
+			self.loan_amount = min(scaled, cint(self.loan_amount) - 1)
+			self.get_repayment_details()
+			attempts -= 1
+
+		if flt(self.total_payable_amount) > flt(self.maximum_loan_amount):
+			frappe.throw(
+				_(
+					"Total Payable Amount of {0}, interest included, exceeds the maximum of {1} as per proposed securities"
+				).format(
+					frappe.format_value(self.total_payable_amount, "Currency"),
+					frappe.format_value(self.maximum_loan_amount, "Currency"),
+				),
+				title=_("Loan To Value ratio breach"),
+			)
+
 	def check_sanctioned_amount_limit(self):
 		sanctioned_amount_limit = get_sanctioned_amount_limit(
 			self.applicant_type, self.applicant, self.company
@@ -339,6 +375,7 @@ class LoanApplication(Document):
 
 		if not self.loan_amount and self.is_secured_loan and self.proposed_pledges:
 			self.loan_amount = self.maximum_loan_amount
+			self.flags.loan_amount_from_security = True
 
 
 def get_instalment_count(repayment_months, repayment_frequency):

@@ -21,6 +21,14 @@
   "lien_request_id",
   "loan_security_details_section",
   "securities",
+  "articles_section",
+  "articles",
+  "assay_section",
+  "ownership_declaration",
+  "borrower_present_at_assay",
+  "column_break_assay",
+  "assayed_by",
+  "certificate_acknowledgement",
   "section_break_10",
   "total_security_value",
   "column_break_11",
@@ -181,6 +189,55 @@
    "options": "Loan Application"
   },
   {
+   "depends_on": "eval:doc.loan || doc.loan_application",
+   "description": "Gold and silver articles. Their lines in Securities are made from this table, one line per purity",
+   "fieldname": "articles_section",
+   "fieldtype": "Section Break",
+   "label": "Articles"
+  },
+  {
+   "fieldname": "articles",
+   "fieldtype": "Table",
+   "label": "Articles",
+   "options": "Pledged Article"
+  },
+  {
+   "depends_on": "eval:doc.articles && doc.articles.length",
+   "fieldname": "assay_section",
+   "fieldtype": "Section Break",
+   "label": "Assay"
+  },
+  {
+   "description": "The applicant's declaration that they own the articles. Required to submit",
+   "fieldname": "ownership_declaration",
+   "fieldtype": "Attach",
+   "label": "Ownership Declaration"
+  },
+  {
+   "default": "0",
+   "description": "Required to submit",
+   "fieldname": "borrower_present_at_assay",
+   "fieldtype": "Check",
+   "label": "Borrower Present at Assay"
+  },
+  {
+   "fieldname": "column_break_assay",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Employee or empanelled assayer",
+   "fieldname": "assayed_by",
+   "fieldtype": "Data",
+   "label": "Assayed By"
+  },
+  {
+   "allow_on_submit": 1,
+   "description": "The assay certificate signed by the borrower",
+   "fieldname": "certificate_acknowledgement",
+   "fieldtype": "Attach",
+   "label": "Certificate Acknowledgement"
+  },
+  {
    "allow_on_submit": 1,
    "depends_on": "lien_status",
    "description": "Lien on the mutual fund units held as a Statement of Account, marked through the registry set in Lending Settings",
@@ -204,7 +261,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-03 16:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Security Assignment",

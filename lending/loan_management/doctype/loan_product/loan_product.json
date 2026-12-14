@@ -41,6 +41,7 @@
   "min_days_bw_disbursement_first_repayment",
   "excess_amount_acceptance_limit",
   "sanctioned_amount_tolerance_percentage",
+  "ltv_basis",
   "column_break_wwhp",
   "write_off_amount",
   "grace_period_in_days",
@@ -87,6 +88,9 @@
   "write_off_recovery_account",
   "co_lending_tab",
   "loan_partners",
+  "gold_loan_tab",
+  "gold_loan_purpose",
+  "gold_ltv_slabs",
   "connections_tab"
  ],
  "fields": [
@@ -188,6 +192,14 @@
    "fieldtype": "Int",
    "label": "Cooling Period in Days",
    "non_negative": 1
+  },
+  {
+   "default": "Outstanding Principal",
+   "description": "What a secured loan's LTV counts against the collateral. Use Total Payable at Maturity for loans repaid in one payment, such as gold loans",
+   "fieldname": "ltv_basis",
+   "fieldtype": "Select",
+   "label": "LTV Basis",
+   "options": "Outstanding Principal\nPrincipal and Interest Due\nTotal Payable at Maturity"
   },
   {
    "fieldname": "amended_from",
@@ -329,6 +341,26 @@
    "fieldtype": "Table MultiSelect",
    "label": "Loan Partners",
    "options": "Loan Product Loan Partner"
+  },
+  {
+   "fieldname": "gold_loan_tab",
+   "fieldtype": "Tab Break",
+   "label": "Gold Loan"
+  },
+  {
+   "description": "Set for a product secured by gold or silver. Only Consumption loans follow the LTV slabs",
+   "fieldname": "gold_loan_purpose",
+   "fieldtype": "Select",
+   "label": "Gold Loan Purpose",
+   "options": "\nConsumption\nIncome Generating"
+  },
+  {
+   "depends_on": "eval:doc.gold_loan_purpose == \"Consumption\"",
+   "description": "Max LTV by the borrower's total consumption gold and silver loans",
+   "fieldname": "gold_ltv_slabs",
+   "fieldtype": "Table",
+   "label": "Gold LTV Slabs",
+   "options": "Gold LTV Slab"
   },
   {
    "fieldname": "product_code",
@@ -601,7 +633,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-10 11:07:56.821585",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Product",

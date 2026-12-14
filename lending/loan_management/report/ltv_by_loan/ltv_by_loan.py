@@ -34,7 +34,9 @@ def get_data(filters):
 	data = []
 	for loan in loans:
 		outstanding_amount = get_outstanding_amount(loan)
-		collateral = valuation.value_loan(loan.name, pledges_by_loan.get(loan.name, {}))
+		collateral = valuation.value_loan(
+			loan.name, pledges_by_loan.get(loan.name, {}), gold_ltv_cap=flt(loan.gold_ltv_cap)
+		)
 		value = collateral.security_value
 		shortfall = shortfall_map.get(loan.name, {})
 

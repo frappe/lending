@@ -8,6 +8,7 @@
  "field_order": [
   "loan_security_type",
   "haircut",
+  "track_lien",
   "column_break_5",
   "loan_to_value_ratio",
   "disabled",
@@ -16,6 +17,11 @@
   "sell_ltv",
   "column_break_sale",
   "price_validity_days",
+  "gold_and_silver_section",
+  "metal",
+  "column_break_metal",
+  "max_ornament_weight",
+  "max_coin_weight",
   "limits_section",
   "max_single_security_pct",
   "column_break_lmts",
@@ -52,6 +58,43 @@
    "fieldname": "loan_to_value_ratio",
    "fieldtype": "Percent",
    "label": "Loan To Value Ratio"
+  },
+  {
+   "fieldname": "gold_and_silver_section",
+   "fieldtype": "Section Break",
+   "label": "Gold and Silver"
+  },
+  {
+   "fieldname": "column_break_metal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Gold and silver collateral follows the LTV slabs of its gold loan product",
+   "fieldname": "metal",
+   "fieldtype": "Select",
+   "label": "Metal",
+   "options": "\nGold\nSilver"
+  },
+  {
+   "default": "0",
+   "description": "Each pledge and release needs a reference that proves the lien, such as the depository pledge number or the gold packet number",
+   "fieldname": "track_lien",
+   "fieldtype": "Check",
+   "label": "Track Lien"
+  },
+  {
+   "depends_on": "eval:doc.metal",
+   "description": "Gross weight in grams that one borrower can pledge. Leave blank for no cap",
+   "fieldname": "max_ornament_weight",
+   "fieldtype": "Float",
+   "label": "Max Ornament Weight (g)"
+  },
+  {
+   "depends_on": "eval:doc.metal",
+   "description": "Gross weight in grams that one borrower can pledge. Leave blank for no cap",
+   "fieldname": "max_coin_weight",
+   "fieldtype": "Float",
+   "label": "Max Coin Weight (g)"
   },
   {
    "fieldname": "section_break_sale",
@@ -108,7 +151,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Security Type",

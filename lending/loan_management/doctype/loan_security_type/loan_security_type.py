@@ -24,10 +24,14 @@ class LoanSecurityType(Document):
 		is_mutual_fund: DF.Check
 		loan_security_type: DF.Data
 		loan_to_value_ratio: DF.Percent
+		max_coin_weight: DF.Float
 		max_exposure_per_security: DF.Currency
+		max_ornament_weight: DF.Float
 		max_single_security_pct: DF.Percent
+		metal: DF.Literal["", "Gold", "Silver"]
 		price_validity_days: DF.Int
 		sell_ltv: DF.Percent
+		track_lien: DF.Check
 	# end: auto-generated types
 
 	def validate(self):

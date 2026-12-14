@@ -36,7 +36,9 @@
   "mutual_fund_section",
   "mutual_fund_registry_adapter",
   "column_break_mutual_fund",
-  "mutual_fund_nav_adapter"
+  "mutual_fund_nav_adapter",
+  "gold_loan_section",
+  "gold_credit_assessment_above"
  ],
  "fields": [
   {
@@ -240,13 +242,25 @@
    "fieldname": "mutual_fund_nav_adapter",
    "fieldtype": "Select",
    "label": "Mutual Fund NAV Adapter"
+  },
+  {
+   "fieldname": "gold_loan_section",
+   "fieldtype": "Section Break",
+   "label": "Gold Loan"
+  },
+  {
+   "default": "250000",
+   "description": "A gold or silver Loan Application needs a Credit Assessment when the applicant's total gold and silver loans, including it, are above this amount. Set 0 to skip the check",
+   "fieldname": "gold_credit_assessment_above",
+   "fieldtype": "Currency",
+   "label": "Credit Assessment Above"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-04 19:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Lending Settings",

@@ -32,6 +32,7 @@ class LendingSettings(Document):
 		enable_borrower_portal: DF.Check
 		enable_margin_call: DF.Check
 		enable_public_apply: DF.Check
+		gold_credit_assessment_above: DF.Currency
 		margin_cure_days: DF.Int
 		mutual_fund_nav_adapter: DF.Literal[None]
 		mutual_fund_registry_adapter: DF.Literal[None]
