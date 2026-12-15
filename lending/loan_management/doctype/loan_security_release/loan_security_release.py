@@ -14,6 +14,7 @@ from lending.collateral.mutual_fund.folio import (
 	split_by_folio,
 	validate_folio_units,
 )
+from lending.collateral.mutual_fund.registry import validate_lien_revoked
 from lending.loan_management.doctype.loan_security_price.loan_security_price import (
 	get_loan_security_price_map,
 )
@@ -214,6 +215,7 @@ class LoanSecurityRelease(Document):
 			if self.loan:
 				frappe.db.get_value("Loan", self.loan, "name", for_update=True)
 			self.validate_unpledge_qty(for_update=bool(self.loan))
+			validate_lien_revoked(self)
 
 		self.validate_qty_still_pledged()
 

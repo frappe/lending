@@ -5,6 +5,7 @@ from frappe.utils import add_days, date_diff, flt, getdate
 
 from lending.loan_management.doctype.loan_demand.loan_demand import create_loan_demand
 from lending.loan_management.doctype.loan_interest_accrual.loan_interest_accrual import (
+	make_loan_interest_accrual_entry,
 	process_interest_accrual_batch,
 )
 from lending.loan_management.doctype.loan_repayment.loan_repayment import calculate_amounts
@@ -14,6 +15,7 @@ from lending.loan_management.doctype.process_loan_demand.process_loan_demand imp
 from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_interest_accrual import (
 	process_loan_interest_accrual_for_loans,
 )
+from lending.patches.v16_0 import set_interest_type_on_v15_accruals as v15_accruals_patch
 from lending.tests.test_utils import (
 	create_loan,
 	create_repayment_entry,
@@ -539,3 +541,96 @@ class TestLocNoInterestTillMonthEnd(LendingTestSuite):
 			fields=["name", "posting_date"],
 		)
 		self.assertEqual(len(accruals_b), 0)
+
+
+class TestVersion15Accruals(LendingTestSuite):
+	@classmethod
+	def make_class_data(cls):
+		"""A loan migrated from version 15 with its first installment accrued and demanded there.
+		Version 15 accruals have GL but no interest type."""
+		set_loan_accrual_frequency("Daily")
+
+		loan = create_loan(
+			"_Test Customer 1",
+			"Term Loan Product 4",
+			120000,
+			"Repay Over Number of Periods",
+			12,
+			repayment_start_date="2024-12-05",
+			posting_date="2024-11-05",
+			rate_of_interest=12,
+			applicant_type="Customer",
+		)
+		loan.submit()
+		make_loan_disbursement_entry(
+			loan.name, loan.loan_amount, disbursement_date="2024-11-05", repayment_start_date="2024-12-05"
+		)
+
+		cls.loan = loan.name
+		schedule = frappe.get_doc("Loan Repayment Schedule", {"loan": loan.name, "docstatus": 1})
+		cls.row = next(row for row in schedule.repayment_schedule if row.principal_amount)
+
+		make_loan_interest_accrual_entry(
+			loan.name,
+			loan.loan_amount,
+			cls.row.interest_amount,
+			None,
+			"2024-11-05",
+			cls.row.payment_date,
+			"Regular",
+			"Normal Interest",
+			12,
+		)
+		cls.v15_accrual = frappe.db.get_value("Loan Interest Accrual", {"loan": loan.name, "docstatus": 1})
+		frappe.db.set_value("Loan Interest Accrual", cls.v15_accrual, {"interest_type": None, "start_date": None})
+
+		frappe.db.set_value("Repayment Schedule", cls.row.name, "demand_generated", 1)
+		for subtype, amount in (("Interest", cls.row.interest_amount), ("Principal", cls.row.principal_amount)):
+			create_loan_demand(
+				loan.name,
+				cls.row.payment_date,
+				"EMI",
+				subtype,
+				amount,
+				loan_repayment_schedule=schedule.name,
+				loan_disbursement=schedule.loan_disbursement,
+				repayment_schedule_detail=cls.row.name,
+				is_imported=True,
+			)
+
+		# The second run must not change anything
+		v15_accruals_patch.execute()
+		v15_accruals_patch.execute()
+
+	def test_interest_after_v15_accrual_is_accrued_once(self):
+		self.assertEqual(
+			frappe.db.get_value("Loan Interest Accrual", self.v15_accrual, ["interest_type", "is_imported"]),
+			("Normal Interest", 1),
+		)
+
+		posting_date = add_days(self.row.payment_date, 3)
+		process_loan_interest_accrual_for_loans(posting_date=posting_date, loan=self.loan, company="_Test Company")
+
+		accruals = frappe.get_all(
+			"Loan Interest Accrual",
+			filters={"loan": self.loan, "docstatus": 1, "interest_type": "Normal Interest", "is_imported": 0},
+			fields=["start_date", "posting_date", "interest_amount"],
+			order_by="posting_date",
+		)
+		self.assertEqual(getdate(accruals[0].start_date), add_days(self.row.payment_date, 1))
+
+		# Version 15 already booked its interest as due, so only the new accruals are unbooked
+		dues = calculate_amounts(self.loan, posting_date, payment_type="Loan Closure")
+		unbooked = sum(a.interest_amount for a in accruals if getdate(a.posting_date) < getdate(posting_date))
+		self.assertEqual(flt(dues["unbooked_interest"], 2), flt(unbooked, 2))
+
+	def test_cancel_of_v15_accrual_reverses_its_gl(self):
+		filters = {"voucher_type": "Loan Interest Accrual", "voucher_no": self.v15_accrual, "is_cancelled": 0}
+		self.assertTrue(frappe.db.exists("GL Entry", filters))
+
+		frappe.get_doc("Loan Interest Accrual", self.v15_accrual).cancel()
+
+		balance = {}
+		for gle in frappe.get_all("GL Entry", filters=filters, fields=["account", "debit", "credit"]):
+			balance[gle.account] = flt(balance.get(gle.account, 0) + gle.debit - gle.credit, 2)
+		self.assertFalse(any(balance.values()))

@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils import flt, getdate
 
 import erpnext
+from erpnext.accounts.general_ledger import make_reverse_gl_entries
 
 from lending.loan_management.controllers.loan_controller import LoanController
 from lending.loan_management.doctype.loan_repayment.loan_repayment import get_net_paid_amount
@@ -63,7 +64,19 @@ class LoanRefund(LoanController):
 	def on_cancel(self):
 		self.update_outstanding_amount(cancel=1)
 		self.ignore_linked_doctypes = ["GL Entry", "Payment Ledger Entry"]
-		self.make_gl_entries(cancel=1)
+		if self.loan_product:
+			self.make_gl_entries(cancel=1)
+		else:
+			self.cancel_v15_refund()
+
+	def cancel_v15_refund(self):
+		"""A version 15 refund has no loan product to get the accounts from, so its own ledger entries
+		are reversed. It is in the loan's debit adjustment since migrate, so it is taken out of there"""
+		debit_adjustment_amount = frappe.db.get_value("Loan", self.loan, "debit_adjustment_amount")
+		frappe.db.set_value(
+			"Loan", self.loan, "debit_adjustment_amount", flt(debit_adjustment_amount) - self.refund_amount
+		)
+		make_reverse_gl_entries(voucher_type=self.doctype, voucher_no=self.name)
 
 	def update_outstanding_amount(self, cancel=0):
 		security_deposit_available_amount = 0

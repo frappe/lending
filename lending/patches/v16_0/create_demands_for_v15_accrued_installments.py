@@ -1,3 +1,5 @@
+from collections import defaultdict
+
 import frappe
 from frappe.query_builder.functions import Max
 from frappe.utils import flt
@@ -113,21 +115,23 @@ def get_v15_payments(loan, accruals):
 	)
 
 
-def make_demands_for_loan(loan, accruals):
+def make_demands_for_loan(loan, accruals, demand_type="EMI"):
 	"""One loan at a time, so a bad loan is logged and does not stop the others"""
 	frappe.db.savepoint("v15_demands")
 
 	try:
-		payments = get_v15_payments(loan, [row.name for row in accruals])
+		payments = defaultdict(list)
+		for payment in get_v15_payments(loan, [row.name for row in accruals]):
+			payments[payment.loan_interest_accrual].append(payment)
 
 		for row in accruals:
-			row_payments = [p for p in payments if p.loan_interest_accrual == row.name]
+			row_payments = payments[row.name]
 			demands = {
-				subtype: make_demand(row, subtype, row_payments)
+				subtype: make_demand(row, subtype, row_payments, demand_type)
 				for subtype in COMPONENTS
 				if flt(row.get(COMPONENTS[subtype][0]))
 			}
-			link_payments_to_demands(row_payments, demands)
+			link_payments_to_demands(row_payments, demands, demand_type)
 
 		update_installment_counts(loan)
 	except Exception:
@@ -139,7 +143,7 @@ def make_demands_for_loan(loan, accruals):
 		)
 
 
-def make_demand(row, demand_subtype, payments):
+def make_demand(row, demand_subtype, payments, demand_type):
 	"""Imported, as version 15 already posted the GL. Paid amounts come from submitted repayments,
 	as version 15 could leave a stale paid amount on the accrual after a cancel."""
 	precision = frappe.get_precision("Loan Demand", "demand_amount")
@@ -149,10 +153,10 @@ def make_demand(row, demand_subtype, payments):
 	waived = min(sum_paid(payments, paid_field, waiver=True), amount)
 	paid = min(sum_paid(payments, paid_field, waiver=False), amount - waived)
 
-	create_loan_demand(
+	demand = create_loan_demand(
 		row.loan,
 		row.payment_date,
-		"EMI",
+		demand_type,
 		demand_subtype,
 		amount,
 		loan_repayment_schedule=row.schedule,
@@ -160,12 +164,6 @@ def make_demand(row, demand_subtype, payments):
 		repayment_schedule_detail=row.schedule_row,
 		paid_amount=paid,
 		is_imported=True,
-	)
-
-	demand = frappe.db.get_value(
-		"Loan Demand",
-		{"repayment_schedule_detail": row.schedule_row, "demand_subtype": demand_subtype, "docstatus": 1},
-		"name",
 	)
 
 	if waived:
@@ -184,7 +182,7 @@ def sum_paid(payments, paid_field, waiver):
 	)
 
 
-def link_payments_to_demands(payments, demands):
+def link_payments_to_demands(payments, demands, demand_type):
 	"""A version 15 row paid interest and principal together, version 16 needs one row per demand"""
 	for payment in payments:
 		parts = [
@@ -197,12 +195,12 @@ def link_payments_to_demands(payments, demands):
 			values = {
 				"loan_demand": demands[subtype],
 				"paid_amount": paid_amount,
-				"demand_type": "EMI",
+				"demand_type": demand_type,
 				"demand_subtype": subtype,
 			}
 
 			if idx == 0:
-				frappe.db.set_value("Loan Repayment Detail", payment.name, values)
+				frappe.db.set_value("Loan Repayment Detail", payment.name, values, update_modified=False)
 			else:
 				add_repayment_detail(payment.parent, values)
 

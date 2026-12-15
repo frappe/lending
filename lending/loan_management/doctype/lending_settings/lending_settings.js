@@ -39,6 +39,7 @@ frappe.ui.form.on("Lending Settings", {
 			portal: frm.doc.enable_borrower_portal,
 			apply: frm.doc.enable_borrower_portal && frm.doc.enable_public_apply,
 		};
+		load_mutual_fund_adapters(frm);
 		load_swatches(frm);
 		sync_preview_button(frm);
 		// A save that publishes or unpublishes pages must reload an open preview.
@@ -335,4 +336,24 @@ function watch_portal_styles(doc) {
 
 	silence();
 	new MutationObserver(silence).observe(doc.body, { childList: true, subtree: true });
+}
+
+function load_mutual_fund_adapters(frm) {
+	frappe.call({
+		method: "lending.collateral.mutual_fund.registry.adapter_choices",
+		type: "GET",
+		callback(r) {
+			Object.entries(r.message || {}).forEach(([fieldname, keys]) => {
+				// The empty choice turns the integration off
+				const choices = ["", ...keys];
+
+				// Keeps a saved adapter whose app is gone, so the form still shows what is set
+				if (frm.doc[fieldname] && !choices.includes(frm.doc[fieldname])) {
+					choices.push(frm.doc[fieldname]);
+				}
+
+				frm.set_df_property(fieldname, "options", choices.join("\n"));
+			});
+		},
+	});
 }

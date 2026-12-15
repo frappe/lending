@@ -9,6 +9,7 @@ from frappe.website.serve import get_response
 
 from lending.portal.login import (
 	DEFAULT_REDIRECT,
+	PortalLoginRedirect,
 	get_login_page,
 	portal_redirect,
 	send_login_code,
@@ -115,6 +116,11 @@ class TestPortalLogin(LendingTestSuite):
 		)
 
 		self.assertEqual(login_response("/login?redirect-to=/desk").status_code, 200)
+
+	def test_print_renders_without_a_request(self):
+		frappe.local.request = None
+		self.assertFalse(PortalLoginRedirect("printview").can_render())
+		self.assertFalse(PortalLoginRedirect("login").can_render())
 
 	def test_google_shows_only_when_configured(self):
 		# A site may have Google set up; the per-test rollback turns it back on.

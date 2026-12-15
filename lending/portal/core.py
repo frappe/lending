@@ -5,8 +5,7 @@ from contextlib import contextmanager
 
 import frappe
 from frappe import _
-from frappe.utils import flt, fmt_money, formatdate, getdate, nowdate
-from frappe.website.utils import get_portal_sidebar_items
+from frappe.utils import flt, fmt_money, formatdate, get_email_address, getdate, nowdate
 
 from lending.portal.brand import brand_style
 from lending.portal.presets import resolve
@@ -187,7 +186,7 @@ def is_current(item: dict, route: str) -> bool:
 
 
 def nav_items() -> list[dict]:
-	# get_portal_sidebar_items also returns other apps' rows (ERPNext Orders, Invoices).
+	# Frappe no longer reads this hook, so the menu comes from it directly; other apps may declare it too.
 	route = current_route()
 
 	return [
@@ -197,7 +196,7 @@ def nav_items() -> list[dict]:
 			# Bound to aria-current, hence "page"/"false" rather than a bool.
 			"nav_current": "page" if is_current(item, route) else "false",
 		}
-		for item in get_portal_sidebar_items()
+		for item in frappe.get_hooks("portal_menu_items")
 		if (item.get("route") or "").startswith(PORTAL_ROUTE_PREFIX)
 	]
 
@@ -786,13 +785,12 @@ def application_stage(application: dict, needs_borrower: bool, loan: dict | None
 
 def leads_for_login() -> list[dict]:
 	"""Joined on the session email, never a request value: a Loan Lead has no Customer yet."""
-	user = frappe.session.user
-	if user == "Guest":
+	if frappe.session.user == "Guest":
 		frappe.throw(_("Please log in to view your account."), frappe.PermissionError)
 
 	return frappe.get_all(
 		"Loan Lead",
-		filters={"email": user, "docstatus": ["<", 2]},
+		filters={"email": get_email_address(), "docstatus": ["<", 2]},
 		fields=[
 			"name",
 			"applicant_name",

@@ -704,7 +704,7 @@ class LoanDisbursement(LoanController):
 					total_payment += flt(data.total_payment, precision)
 					total_interest_payable += flt(data.interest_amount, precision)
 		else:
-			total_payment = self.disbursed_amount
+			total_payment = disbursed_amount
 
 		if disbursed_amount > loan_details.loan_amount:
 			topup_amount = disbursed_amount - loan_details.loan_amount
