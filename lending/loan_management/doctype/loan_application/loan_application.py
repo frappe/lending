@@ -23,7 +23,15 @@ from lending.loan_management.doctype.loan_repayment_schedule.utils import get_fr
 from lending.loan_management.doctype.loan_security_price.loan_security_price import (
 	get_loan_security_price,
 )
+from lending.loan_origination.doctype.sourcing_channel.sourcing_channel import (
+	validate_sourcing_channel,
+)
 from lending.portal.accounts import customer_for_email, customer_owning_email, link_portal_user
+from lending.vehicle_finance.loan_hooks import (
+	get_fixed_security_value,
+	validate_loan_application,
+	validate_loan_application_approval,
+)
 
 
 class LoanApplication(Document):
@@ -58,6 +66,7 @@ class LoanApplication(Document):
 		decision: DF.Link | None
 		country: DF.Link | None
 		documents: DF.Table[LoanApplicationDocument]
+		dsa: DF.Link | None
 		esign_reference: DF.Data | None
 		is_secured_loan: DF.Check
 		is_term_loan: DF.Check
@@ -76,6 +85,8 @@ class LoanApplication(Document):
 		repayment_periods: DF.Int
 		sanction_letter: DF.Attach | None
 		signed_on: DF.Datetime | None
+		sourced_by_partner: DF.Check
+		sourcing_channel: DF.Link | None
 		state: DF.Data | None
 		status: DF.Literal["Open", "Approved", "Rejected"]
 		total_payable_amount: DF.Currency
@@ -84,6 +95,8 @@ class LoanApplication(Document):
 	# end: auto-generated types
 
 	def validate(self):
+		validate_loan_application(self)
+		validate_sourcing_channel(self)
 		self.set_pledge_amount()
 		self.set_loan_amount()
 		self.validate_loan_amount()
@@ -95,6 +108,7 @@ class LoanApplication(Document):
 		self.validate_employee()
 
 		self.get_repayment_details()
+		validate_loan_application_approval(self)
 		self.check_sanctioned_amount_limit()
 
 	def before_update_after_submit(self):
@@ -247,7 +261,9 @@ class LoanApplication(Document):
 				frappe.throw(_("Qty is mandatory for loan security!"))
 
 			if not proposed_pledge.loan_security_price:
-				loan_security_price = get_loan_security_price(proposed_pledge.loan_security)
+				loan_security_price = get_loan_security_price(
+					proposed_pledge.loan_security
+				) or get_fixed_security_value(proposed_pledge.loan_security)
 
 				if loan_security_price:
 					proposed_pledge.loan_security_price = loan_security_price

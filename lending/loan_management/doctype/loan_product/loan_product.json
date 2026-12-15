@@ -87,6 +87,19 @@
   "write_off_recovery_account",
   "co_lending_tab",
   "loan_partners",
+  "vehicle_finance_tab",
+  "max_vehicles_per_loan",
+  "column_break_vfin",
+  "valuation_validity_days",
+  "vehicle_accounts_section",
+  "dealer_payable_account",
+  "margin_money_account",
+  "column_break_vacc",
+  "subvention_account",
+  "vehicle_ltv_section",
+  "vehicle_ltv_rules",
+  "pdd_section",
+  "pdd_requirements",
   "connections_tab"
  ],
  "fields": [
@@ -329,6 +342,80 @@
    "fieldtype": "Table MultiSelect",
    "label": "Loan Partners",
    "options": "Loan Product Loan Partner"
+  },
+  {
+   "fieldname": "vehicle_finance_tab",
+   "fieldtype": "Tab Break",
+   "label": "Vehicle Finance"
+  },
+  {
+   "default": "1",
+   "fieldname": "max_vehicles_per_loan",
+   "fieldtype": "Int",
+   "label": "Max Vehicles per Loan"
+  },
+  {
+   "fieldname": "column_break_vfin",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "90",
+   "description": "A Used or Refinance vehicle needs a valuation at most this old when the application is approved",
+   "fieldname": "valuation_validity_days",
+   "fieldtype": "Int",
+   "label": "Valuation Validity (Days)"
+  },
+  {
+   "fieldname": "vehicle_accounts_section",
+   "fieldtype": "Section Break",
+   "label": "Accounts"
+  },
+  {
+   "description": "A disbursement paid to a dealer is credited here, with the dealer as party, until a Payment Entry pays the dealer",
+   "fieldname": "dealer_payable_account",
+   "fieldtype": "Link",
+   "label": "Dealer Payable Account",
+   "options": "Account"
+  },
+  {
+   "description": "When the lender collects the margin money, the borrower pays it into this receivable account with a Payment Entry, and the disbursement passes it on to the dealer",
+   "fieldname": "margin_money_account",
+   "fieldtype": "Link",
+   "label": "Margin Money Account",
+   "options": "Account"
+  },
+  {
+   "fieldname": "column_break_vacc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Unearned subvention income: dealer subvention deducted from the dealer's payment, and OEM subvention billed to the manufacturer, wait here until it is earned over the loan",
+   "fieldname": "subvention_account",
+   "fieldtype": "Link",
+   "label": "Unearned Subvention Account",
+   "options": "Account"
+  },
+  {
+   "fieldname": "vehicle_ltv_section",
+   "fieldtype": "Section Break",
+   "label": "LTV and Age Rules"
+  },
+  {
+   "fieldname": "vehicle_ltv_rules",
+   "fieldtype": "Table",
+   "label": "Vehicle LTV Rules",
+   "options": "Vehicle LTV Rule"
+  },
+  {
+   "fieldname": "pdd_section",
+   "fieldtype": "Section Break",
+   "label": "Post Disbursal Documents"
+  },
+  {
+   "fieldname": "pdd_requirements",
+   "fieldtype": "Table",
+   "label": "PDD Requirements",
+   "options": "PDD Requirement"
   },
   {
    "fieldname": "product_code",
@@ -601,7 +688,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-10 11:07:56.821585",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Product",

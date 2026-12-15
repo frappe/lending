@@ -13,6 +13,8 @@ def get_data():
 					"Loan Repayment Schedule",
 					"Loan Disbursement",
 					"Loan Demand",
+					"Vehicle Delivery Order",
+					"Post Disbursal Document",
 				],
 			},
 			{
@@ -31,6 +33,7 @@ def get_data():
 					"Loan Security Shortfall",
 					"Loan Security Deposit",
 					"Loan Security Release",
+					"Vehicle Repossession",
 				],
 			},
 			{

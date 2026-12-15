@@ -16,7 +16,7 @@ from lending.loan_origination.doctype.decision_strategy.test_decision_strategy i
 	make_strategy,
 	rule,
 )
-from lending.loan_origination.doctype.loan_lead.loan_lead import PORTAL_LEAD_SOURCE
+from lending.loan_origination.doctype.loan_lead.loan_lead import PORTAL_SOURCING_CHANNEL
 from lending.tests.utils import LendingTestSuite
 
 TEST_LOAN_PRODUCT = "Personal Loan"
@@ -53,7 +53,7 @@ def make_lead(income=60000, employment_type="Salaried", date_of_birth="1992-01-0
 
 
 def make_portal_lead():
-	return make_lead(pan=TEST_PAN, applicant_country="India", lead_source=PORTAL_LEAD_SOURCE)
+	return make_lead(pan=TEST_PAN, applicant_country="India", sourcing_channel=PORTAL_SOURCING_CHANNEL)
 
 
 def make_application(loan_lead=None, **overrides):

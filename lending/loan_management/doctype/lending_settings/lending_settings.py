@@ -13,6 +13,21 @@ APPLY_ROUTE = "/apply"
 # Pages a visitor uses to become a borrower, published only with the public form.
 PUBLIC_APPLY_ROUTES = (APPLY_ROUTE, "/register")
 
+# A borrower must get at least this much notice before the vehicle is taken (Supreme Court, 2026)
+MIN_REPOSSESSION_NOTICE_DAYS = 7
+DEFAULT_FINAL_NOTICE_DAYS = 7
+
+
+def get_repossession_notice_days():
+	# A site that never saved the field reads 0, so the floor also applies when reading
+	days = cint(frappe.db.get_single_value("Lending Settings", "repossession_notice_days"))
+	return max(days, MIN_REPOSSESSION_NOTICE_DAYS)
+
+
+def get_final_notice_days():
+	# A site that never saved the field reads 0, which is unset, not a sale without a final chance
+	return cint(frappe.db.get_single_value("Lending Settings", "final_notice_days")) or DEFAULT_FINAL_NOTICE_DAYS
+
 
 class LendingSettings(Document):
 	# begin: auto-generated types
@@ -32,6 +47,7 @@ class LendingSettings(Document):
 		enable_borrower_portal: DF.Check
 		enable_margin_call: DF.Check
 		enable_public_apply: DF.Check
+		final_notice_days: DF.Int
 		margin_cure_days: DF.Int
 		mutual_fund_nav_adapter: DF.Literal[None]
 		mutual_fund_registry_adapter: DF.Literal[None]
@@ -58,10 +74,22 @@ class LendingSettings(Document):
 			"Graphite",
 			"Custom",
 		]
+		repossession_notice_days: DF.Int
 		sale_charge: DF.Link | None
 	# end: auto-generated types
 
 	def validate(self):
+		# A site from before this field reads 0; that is unset, not a request to skip the notice
+		if not cint(self.repossession_notice_days):
+			self.repossession_notice_days = MIN_REPOSSESSION_NOTICE_DAYS
+		elif cint(self.repossession_notice_days) < MIN_REPOSSESSION_NOTICE_DAYS:
+			frappe.throw(
+				_("Repossession Notice Days cannot be fewer than {0}").format(MIN_REPOSSESSION_NOTICE_DAYS),
+				title=_("Notice Too Short"),
+			)
+		if not cint(self.final_notice_days):
+			self.final_notice_days = DEFAULT_FINAL_NOTICE_DAYS
+
 		# Sites from before this field read it as 0, which would escalate a margin call on the day after its notice
 		if self.enable_margin_call and cint(self.margin_cure_days) < 1:
 			frappe.throw(

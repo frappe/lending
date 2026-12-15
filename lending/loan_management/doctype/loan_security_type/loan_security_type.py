@@ -32,6 +32,8 @@ class LoanSecurityType(Document):
 
 	def validate(self):
 		validate_sell_ltv(self)
+		if self.is_vehicle and self.valuation_method != "Fixed Valuation":
+			frappe.throw(_("A vehicle security type must use Fixed Valuation"))
 
 	def on_update(self):
 		update_securities(self)

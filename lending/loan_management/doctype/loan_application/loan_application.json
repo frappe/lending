@@ -14,6 +14,9 @@
   "applicant_type",
   "applicant",
   "applicant_name",
+  "sourcing_channel",
+  "sourced_by_partner",
+  "dsa",
   "column_break_2",
   "company",
   "posting_date",
@@ -93,6 +96,34 @@
    "fieldtype": "Date",
    "label": "Application Date",
    "reqd": 1
+  },
+  {
+   "fetch_from": "loan_lead.sourcing_channel",
+   "fetch_if_empty": 1,
+   "fieldname": "sourcing_channel",
+   "fieldtype": "Link",
+   "label": "Sourcing Channel",
+   "options": "Sourcing Channel"
+  },
+  {
+   "default": "0",
+   "fetch_from": "sourcing_channel.sourced_by_partner",
+   "fieldname": "sourced_by_partner",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Sourced by a Partner",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.sourced_by_partner",
+   "description": "The DSA or connector who brought the borrower, paid a commission by Process DSA Payout",
+   "fetch_from": "loan_lead.dsa",
+   "fetch_if_empty": 1,
+   "fieldname": "dsa",
+   "fieldtype": "Link",
+   "label": "Sourcing Partner",
+   "mandatory_depends_on": "eval:doc.sourced_by_partner",
+   "options": "Supplier"
   },
   {
    "fieldname": "loan_lead",
@@ -256,7 +287,6 @@
    "label": "Is Secured Loan"
   },
   {
-   "depends_on": "eval:doc.is_secured_loan == 1",
    "fieldname": "loan_security_details_section",
    "fieldtype": "Section Break",
    "label": "Loan Security Details"
@@ -280,6 +310,7 @@
    "fetch_from": "loan_product.is_term_loan",
    "fieldname": "is_term_loan",
    "fieldtype": "Check",
+   "hidden": 1,
    "label": "Is Term Loan",
    "read_only": 1
   },
@@ -453,7 +484,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-03 16:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Application",

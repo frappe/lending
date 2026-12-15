@@ -16,6 +16,7 @@ from lending.loan_management.doctype.loan_security_shortfall.loan_security_short
 	get_current_ltv,
 	get_outstanding_amount,
 )
+from lending.vehicle_finance.loan_hooks import get_fixed_securities_by_loan
 
 
 def execute(filters=None):
@@ -30,11 +31,14 @@ def get_data(filters):
 
 	loans = get_loans(filters)
 	pledges_by_loan = get_current_pledges_by_loan([loan.name for loan in loans])
+	fixed_by_loan = get_fixed_securities_by_loan(pledges_by_loan)
 
 	data = []
 	for loan in loans:
 		outstanding_amount = get_outstanding_amount(loan)
-		collateral = valuation.value_loan(loan.name, pledges_by_loan.get(loan.name, {}))
+		collateral = valuation.value_loan(
+			loan.name, pledges_by_loan.get(loan.name, {}), fixed_by_loan.get(loan.name, {})
+		)
 		value = collateral.security_value
 		shortfall = shortfall_map.get(loan.name, {})
 

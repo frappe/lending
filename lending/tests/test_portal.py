@@ -531,14 +531,14 @@ class TestPortalGuestEndpoints(LendingTestSuite):
 		lead = frappe.db.get_value(
 			"Loan Lead",
 			result["reference"],
-			["mobile_number", "mobile_verification_status", "lead_source", "docstatus", "pan"],
+			["mobile_number", "mobile_verification_status", "sourcing_channel", "docstatus", "pan"],
 			as_dict=True,
 		)
 
 		self.assertEqual(lead.mobile_number, f"+91{MOBILE}")
 		# validate resets this on every save, so mark_mobile_verified must write after it.
 		self.assertEqual(lead.mobile_verification_status, "Verified")
-		self.assertEqual(lead.lead_source, "Portal")
+		self.assertEqual(lead.sourcing_channel, "Portal")
 		self.assertEqual(lead.pan, "ABCDE1234F")
 		# A submitted lead would skip every rule step in the Loan Lead Workflow.
 		self.assertEqual(lead.docstatus, 0)

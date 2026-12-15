@@ -7,7 +7,7 @@ from frappe.model.workflow import apply_workflow, get_workflow_name
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, flt, getdate, strip_html, today
 
-from lending.loan_origination.doctype.loan_lead.loan_lead import PORTAL_LEAD_SOURCE
+from lending.loan_origination.doctype.loan_lead.loan_lead import PORTAL_SOURCING_CHANNEL
 from lending.portal import login, preview
 from lending.portal.accounts import CUSTOMER_TYPES, customer_for_applicant, link_portal_user
 from lending.portal.core import (
@@ -400,7 +400,7 @@ def submit_lead() -> dict:
 	mobile = verified_mobile(token)
 
 	lead = frappe.new_doc("Loan Lead")
-	lead.update({**data, "mobile_number": mobile, "lead_source": PORTAL_LEAD_SOURCE})
+	lead.update({**data, "mobile_number": mobile, "sourcing_channel": PORTAL_SOURCING_CHANNEL})
 	lead.insert(ignore_permissions=True)
 	spend_token(token)
 
@@ -660,7 +660,7 @@ def create_customer_lead() -> dict:
 
 	# Loan Lead grants create to System Manager only.
 	lead = frappe.new_doc("Loan Lead")
-	lead.update({**data, **applicant, "customer": customer, "lead_source": PORTAL_LEAD_SOURCE})
+	lead.update({**data, **applicant, "customer": customer, "sourcing_channel": PORTAL_SOURCING_CHANNEL})
 	lead.insert(ignore_permissions=True)
 
 	settle_lead(lead.name, applicant["mobile_number"])

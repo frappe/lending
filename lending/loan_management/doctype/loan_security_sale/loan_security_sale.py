@@ -31,6 +31,14 @@ from lending.loan_management.doctype.loan_security_shortfall.loan_security_short
 	get_ltv_ratio_map,
 	recheck_loan_shortfall,
 )
+from lending.vehicle_finance.doctype.vehicle_repossession.vehicle_repossession import (
+	mark_vehicles_sold,
+	unmark_vehicles_sold,
+	validate_repossession_costs,
+	validate_sale_cancel,
+	validate_vehicle_sale,
+)
+from lending.vehicle_finance.loan_hooks import get_fixed_security_values
 
 SALE_QTY_FIELDS = ("qty", "sold_qty")
 
@@ -84,10 +92,12 @@ class LoanSecuritySale(Document):
 			self.applicant_email = get_applicant_email(self.applicant_type, self.applicant)
 		self.validate_shortfall_loan()
 		self.validate_items()
+		validate_vehicle_sale(self)
 		self.set_proceeds()
 
 	def before_submit(self):
 		self.validate_sold_items()
+		validate_repossession_costs(self)
 		validate_redemption(self)
 		# Checked at submit, because a draft can carry deductions before the sold qty is entered
 		if flt(self.net_proceeds) < 0:
@@ -98,6 +108,7 @@ class LoanSecuritySale(Document):
 
 	def on_submit(self):
 		self.db_set("status", "Sold")
+		mark_vehicles_sold(self)
 		self.update_assignment_status()
 		update_sanctioned_loan_amount_for_applicant(self.applicant, self.applicant_type)
 		if self.loan_security_shortfall:
@@ -106,12 +117,15 @@ class LoanSecuritySale(Document):
 		recheck_loan_shortfall(self.loan)
 
 	def on_cancel(self):
+		validate_sale_cancel(self)
 		self.db_set("status", "Cancelled")
 		# The submitted sale links to its repayments and charge, so none can be cancelled before it
 		for row in reversed(self.repayments):
 			self.cancel_linked("Loan Repayment", row.loan_repayment)
 		self.cancel_linked(self.charge_voucher_type, self.charge_voucher)
 		self.update_assignment_status()
+		# After the assignment status, which a cancel sets back to Pledged though the vehicle is still taken
+		unmark_vehicles_sold(self)
 		update_sanctioned_loan_amount_for_applicant(self.applicant, self.applicant_type)
 		self.reopen_cured_shortfall()
 		recheck_loan_shortfall(self.loan)
@@ -138,7 +152,12 @@ class LoanSecuritySale(Document):
 	def prefill_items(self):
 		self.set_amount_to_recover()
 		pledged_qty_map = get_pledged_security_qty(loan=self.loan)
-		price_map = get_loan_security_price_map(list(pledged_qty_map))
+		# A vehicle is sold only after it is repossessed, so staff add it by hand; a fall in the
+		# price of other collateral never picks it
+		fixed_values = get_fixed_security_values(list(pledged_qty_map))
+		price_map = get_loan_security_price_map(
+			[security for security in pledged_qty_map if security not in fixed_values]
+		)
 		cover_map = self.get_cover_per_unit(price_map)
 
 		holdings = sorted(
@@ -252,7 +271,10 @@ class LoanSecuritySale(Document):
 		split_by_folio(self, "items", SALE_QTY_FIELDS, folio_balances)
 		self.set_pledged_qty(pledged_qty_map, folio_balances)
 
-		price_map = get_loan_security_price_map([row.loan_security for row in self.items])
+		securities = [row.loan_security for row in self.items]
+		price_map = get_loan_security_price_map(securities)
+		# A vehicle has no market price: its pledged value is what the sale is expected to fetch
+		price_map.update(get_fixed_security_values(securities))
 		listed = set()
 		sell_qty = {}
 		for row in self.items:

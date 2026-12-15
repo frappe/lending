@@ -1,0 +1,75 @@
+{
+ "actions": [],
+ "creation": "2026-11-29 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "vehicle",
+  "vehicle_model",
+  "chassis_number",
+  "invoice_value",
+  "finance_amount",
+  "margin_money"
+ ],
+ "fields": [
+  {
+   "fieldname": "vehicle",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Vehicle",
+   "options": "Loan Vehicle",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fetch_from": "vehicle.vehicle_model",
+   "fieldname": "vehicle_model",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Vehicle Model",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "vehicle.chassis_number",
+   "fieldname": "chassis_number",
+   "fieldtype": "Data",
+   "label": "Chassis Number",
+   "read_only": 1
+  },
+  {
+   "fieldname": "invoice_value",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Invoice Value"
+  },
+  {
+   "description": "What the lender pays the dealer for this vehicle",
+   "fieldname": "finance_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Finance Amount"
+  },
+  {
+   "description": "Invoice value less finance amount, collected from the borrower before delivery",
+   "fieldname": "margin_money",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Margin Money",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 1,
+ "links": [],
+ "modified": "2026-11-29 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Vehicle Finance",
+ "name": "Vehicle Delivery Order Item",
+ "owner": "Administrator",
+ "permissions": [],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
