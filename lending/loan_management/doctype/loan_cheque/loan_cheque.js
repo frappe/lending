@@ -36,7 +36,13 @@ frappe.ui.form.on('Loan Cheque', {
 			frm.add_custom_button(__('Bounced'), () => {
 				frappe.prompt(
 					[
-						{ fieldname: 'bounce_reason', fieldtype: 'Link', options: 'Bounce Reason', label: __('Bounce Reason') },
+						{
+							fieldname: 'bounce_reason',
+							fieldtype: 'Link',
+							options: 'Bounce Reason',
+							label: __('Bounce Reason'),
+							get_query: () => ({ filters: { rail: 'Cheque' } }),
+						},
 						{ fieldname: 'levy_charge', fieldtype: 'Check', label: __('Levy Bounce Charge') },
 					],
 					(values) => run('mark_bounced', values),

@@ -8,6 +8,9 @@ from frappe.utils import cint, flt, getdate, today
 
 from lending.loan_management.bounce import raise_bounce_charge
 
+# Bounce Reasons of this channel are for cheques. Mandate debits use the mandate type, such as NACH.
+CHEQUE_RAIL = "Cheque"
+
 # The way a cheque can move. Anything else is refused.
 NEXT_STATUSES = {
 	"Held": ("Deposited", "Returned", "Cancelled"),
@@ -69,6 +72,21 @@ class LoanCheque(Document):
 
 		loan = frappe.db.get_value("Loan", self.loan, ["company", "applicant_type", "applicant"], as_dict=True)
 		self.update(loan)
+
+		self.validate_bounce_reason()
+
+	def validate_bounce_reason(self):
+		if not self.bounce_reason:
+			return
+
+		rail = frappe.db.get_value("Bounce Reason", self.bounce_reason, "rail")
+		if rail != CHEQUE_RAIL:
+			frappe.throw(
+				_("Bounce Reason {0} is for {1}, not cheques. Pick one with Channel {2}.").format(
+					frappe.bold(self.bounce_reason), rail, CHEQUE_RAIL
+				),
+				title=_("Not a Cheque Bounce Reason"),
+			)
 
 	def move_to(self, status: str):
 		if status not in NEXT_STATUSES[self.status]:

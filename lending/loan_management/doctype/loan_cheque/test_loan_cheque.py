@@ -65,3 +65,26 @@ class TestLoanCheque(LendingTestSuite):
 		cheque.mark_cleared()
 		with self.assertRaises(frappe.ValidationError):
 			cheque.return_to_customer()
+
+	def test_bounced_cheque_takes_only_a_cheque_bounce_reason(self):
+		cheque_reason = make_bounce_reason("Cheque", "TC01")
+		debit_reason = make_bounce_reason("TestRail", "TC01")
+
+		cheque = self.make_cheque(cheque_no="000124")
+		cheque.deposit()
+		with self.assertRaises(frappe.ValidationError):
+			cheque.mark_bounced(bounce_reason=debit_reason)
+
+		cheque.reload()
+		cheque.mark_bounced(bounce_reason=cheque_reason)
+		self.assertEqual((cheque.status, cheque.bounce_reason), ("Bounced", cheque_reason))
+
+
+def make_bounce_reason(rail: str, code: str) -> str:
+	name = f"{rail}-{code}"
+	if not frappe.db.exists("Bounce Reason", name):
+		frappe.get_doc(
+			{"doctype": "Bounce Reason", "rail": rail, "reason_code": code, "reason_name": "Funds Insufficient"}
+		).insert()
+
+	return name
