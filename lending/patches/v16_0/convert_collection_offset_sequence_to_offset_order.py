@@ -6,14 +6,23 @@ EMI_ORDER = (
 	["EMI (Principal + Interest)", "Additional Interest", "Penalty", "Charges"],
 )
 
+# Settlement and write off pay the remaining principal through the Principal row
+SETTLEMENT_ORDER = (
+	"Settlement Offset Order",
+	["Interest", "Principal", "Penalty", "Additional Interest", "Charges"],
+)
+
 FIELD_ORDER = {
 	"collection_offset_sequence_for_standard_asset": EMI_ORDER,
 	"collection_offset_sequence_for_sub_standard_asset": EMI_ORDER,
+	"collection_offset_sequence_for_written_off_asset": SETTLEMENT_ORDER,
+	"collection_offset_sequence_for_settlement_collection": SETTLEMENT_ORDER,
 }
 
 
 def execute():
-	make_offset_order(*EMI_ORDER)
+	for title, components in (EMI_ORDER, SETTLEMENT_ORDER):
+		make_offset_order(title, components)
 
 	for fieldname, (title, _) in FIELD_ORDER.items():
 		make_field_a_link(fieldname)
@@ -43,8 +52,13 @@ def make_field_a_link(fieldname):
 
 
 def set_order_on_companies(fieldname, title):
-	for company in frappe.get_all("Company", pluck="name"):
-		current = frappe.db.get_value("Company", company, fieldname)
-		# replace old text or empty value, keep a real order name
-		if not frappe.db.exists("Loan Demand Offset Order", current or ""):
-			frappe.db.set_value("Company", company, fieldname, title, update_modified=False)
+	# replace old text or empty value, keep a real order name
+	Company = frappe.qb.DocType("Company")
+	OffsetOrder = frappe.qb.DocType("Loan Demand Offset Order")
+	field = Company[fieldname]
+	(
+		frappe.qb.update(Company)
+		.set(field, title)
+		.where(field.isnull() | field.notin(frappe.qb.from_(OffsetOrder).select(OffsetOrder.name)))
+		.run()
+	)
