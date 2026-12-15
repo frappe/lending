@@ -20,6 +20,8 @@
   "col_13",
   "collected_on",
   "last_synced_on",
+  "customer_notified_on",
+  "notice_error",
   "sec_16",
   "loan_repayment",
   "posting_error",
@@ -157,6 +159,21 @@
    "no_copy": 1
   },
   {
+   "fieldname": "customer_notified_on",
+   "fieldtype": "Datetime",
+   "label": "Customer Notified On",
+   "read_only": 1,
+   "description": "When the provider told the customer about this debit. Some mandate types need this notice before the debit can run.",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "notice_error",
+   "fieldtype": "Small Text",
+   "label": "Debit Notice Error",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
    "fieldtype": "Section Break",
    "label": "Result",
    "fieldname": "sec_16"
@@ -234,7 +251,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-05 09:40:36.281052",
+ "modified": "2026-12-15 11:52:48.986391",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Mandate Presentation",

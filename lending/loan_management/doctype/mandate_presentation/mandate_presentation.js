@@ -50,6 +50,10 @@ frappe.ui.form.on('Mandate Presentation', {
 			}
 		}
 
+		if (frm.doc.notice_error && frm.doc.status === 'Sent') {
+			frm.set_intro(__('The customer could not be told about this debit, so the bank may not run it: {0}', [frm.doc.notice_error]), 'red');
+		}
+
 		if (frm.doc.posting_error && !frm.doc.loan_repayment) {
 			frm.set_intro(__('Collected, but the repayment is not posted yet: {0}', [frm.doc.posting_error]), 'orange');
 		}
