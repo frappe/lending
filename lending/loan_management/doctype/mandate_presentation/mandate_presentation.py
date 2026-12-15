@@ -15,7 +15,16 @@ from lending.loan_management.mandate_collection import get_collection_provider
 OPEN_STATUSES = ("Draft", "Sent")
 FINAL_STATUSES = ("Collected", "Failed", "Not Sent", "Cancelled")
 
-PROVIDER_FIELDS = ("provider_plan_id", "provider_txn_id", "utr", "failure_code", "failure_reason", "due_date")
+PROVIDER_FIELDS = (
+	"provider_plan_id",
+	"provider_txn_id",
+	"utr",
+	"failure_code",
+	"failure_reason",
+	"due_date",
+	"customer_notified_on",
+	"notice_error",
+)
 
 # With no demand raised yet, a collected amount waits this long for the demand job before it is
 # posted as it is.
@@ -38,6 +47,7 @@ class MandatePresentation(Document):
 		collected_on: DF.Datetime | None
 		company: DF.Link | None
 		crn: DF.Data | None
+		customer_notified_on: DF.Datetime | None
 		due_date: DF.Date
 		failure_code: DF.Data | None
 		failure_reason: DF.SmallText | None
@@ -46,6 +56,7 @@ class MandatePresentation(Document):
 		loan_mandate: DF.Link
 		loan_repayment: DF.Link | None
 		mandate_type: DF.Data | None
+		notice_error: DF.SmallText | None
 		posting_error: DF.SmallText | None
 		provider_plan_id: DF.Data | None
 		provider_txn_id: DF.Data | None

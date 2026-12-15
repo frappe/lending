@@ -158,6 +158,16 @@ class TestMandatePresentation(LendingTestSuite):
 		self.assertEqual(presentation.provider_txn_id, "NPT1")
 		self.assertEqual(FakeCollectAdapter.calls[0][1]["umrn"], "UMRN1")
 
+	def test_debit_notice_is_kept_and_the_debit_stays_open(self):
+		presentation = self.sent()
+		presentation.apply_provider_update({"customer_notified_on": "2026-11-26 11:57:00"})
+		presentation.apply_provider_update({"notice_error": "Customer could not be told"})
+
+		presentation.reload()
+		self.assertEqual(presentation.status, "Sent")
+		self.assertEqual(str(presentation.customer_notified_on), "2026-11-26 11:57:00")
+		self.assertEqual(presentation.notice_error, "Customer could not be told")
+
 	def test_cancel_a_sent_debit_before_its_date(self):
 		presentation = self.sent()
 		FakeCollectAdapter.responses["cancel_debit"] = {"external_id": "NPT1", "update": {"status": "Cancelled"}}
