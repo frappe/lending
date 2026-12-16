@@ -918,7 +918,7 @@ class LoanRepayment(LoanController):
 			validate_date_after_migrated_penalty,
 		)
 
-		validate_date_after_migrated_penalty(self.against_loan, self.value_date)
+		validate_date_after_migrated_penalty(self.against_loan, self.value_date, self.loan_disbursement)
 
 	def validate_value_date_after_restructure(self):
 		from lending.loan_management.doctype.loan_repayment_repost.loan_repayment_repost import (
