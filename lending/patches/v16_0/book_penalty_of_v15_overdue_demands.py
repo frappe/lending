@@ -1,8 +1,7 @@
 from pypika.terms import ExistsCriterion
 
 import frappe
-from frappe.query_builder.functions import Round
-from frappe.utils import add_days, cint, getdate
+from frappe.utils import add_days, getdate
 
 from lending.loan_management.doctype.loan_interest_accrual.loan_interest_accrual import (
 	calculate_penal_interest_for_loans,
@@ -20,7 +19,11 @@ def execute():
 		return
 
 	posting_date = add_days(getdate(), -1)
-	for loan in get_v15_overdue_loans(posting_date):
+	loans = get_v15_overdue_loans(posting_date)
+	if loans:
+		frappe.db.set_default("migrated_penalty_booked_till", posting_date)
+
+	for loan in loans:
 		# a loan that fails, like on a setup error, is left to the night run
 		frappe.db.savepoint("v15_penalty")
 		try:
@@ -38,7 +41,6 @@ def execute():
 
 def get_v15_overdue_loans(posting_date):
 	"""Open loans with unpaid version 15 installments and no penalty booked yet"""
-	precision = cint(frappe.db.get_default("currency_precision")) or 2
 	Loan = frappe.qb.DocType("Loan")
 	LoanDemand = frappe.qb.DocType("Loan Demand")
 	LoanInterestAccrual = frappe.qb.DocType("Loan Interest Accrual")
@@ -74,7 +76,7 @@ def get_v15_overdue_loans(posting_date):
 		.where(LoanDemand.is_imported == 1)
 		.where(LoanDemand.demand_type == "EMI")
 		.where(LoanDemand.demand_date <= posting_date)
-		.where(Round(LoanDemand.outstanding_amount, precision) > 0)
+		.where(LoanDemand.outstanding_amount > 0)
 		.where(ExistsCriterion(penal_accruals).negate())
 		.orderby(Loan.name)
 		.run(as_dict=True)
