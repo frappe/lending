@@ -51,7 +51,7 @@ class LoanRepaymentRepost(Document):
 	def validate(self):
 		self.get_repayment_entries()
 		self.validate_repost_date_after_restructure()
-		validate_date_after_migrated_penalty(self.loan, self.repost_date)
+		validate_date_after_migrated_penalty(self.loan, self.repost_date, self.loan_disbursement)
 
 	def validate_repost_date_after_restructure(self):
 		restructure = get_last_restructure(self.loan)
