@@ -811,6 +811,32 @@ def calculate_penal_interest_for_loans(
 		return total_penal_interest
 
 
+def validate_date_after_migrated_penalty(loan, date):
+	"""Penalty of overdue installments is booked as one entry per installment while migrating,
+	so an entry dated inside it would cancel or miss the whole penalty."""
+	booked_till = frappe.db.get_default("migrated_penalty_booked_till")
+	date = getdate(date)
+	if not booked_till or date > getdate(booked_till):
+		return
+
+	if frappe.db.exists(
+		"Loan Interest Accrual",
+		{
+			"loan": loan,
+			"docstatus": 1,
+			"interest_type": "Penal Interest",
+			"start_date": ("<", date),
+			"posting_date": (">=", date),
+		},
+	):
+		frappe.throw(
+			_("Penalty of loan {0} till {1} was booked as one entry while migrating, so the date must be after {1}.").format(
+				frappe.bold(loan), frappe.bold(getdate(booked_till))
+			),
+			title=_("Date Before Migration"),
+		)
+
+
 def make_penal_interest_entries(
 	loan,
 	demand,
