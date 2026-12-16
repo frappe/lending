@@ -625,14 +625,15 @@ def calculate_penal_interest_for_loans(
 	accrual_type=None,
 	is_future_accrual=0,
 	loan_disbursement=None,
+	one_entry_per_demand=False,
 ):
+	"""With one_entry_per_demand, all days of a demand are booked as one entry, not one per day."""
 	from lending.loan_management.doctype.loan_repayment.loan_repayment import get_unpaid_demands
 
 	precision = cint(frappe.db.get_default("currency_precision")) or 2
 
 	loan_product = loan.loan_product
 	freeze_date = loan.freeze_date
-	loan_status = loan.status
 	penal_interest_rate = loan.penalty_charges_rate
 
 	if not penal_interest_rate:
@@ -751,6 +752,7 @@ def calculate_penal_interest_for_loans(
 			pending_amount = flt(demand.pending_amount)
 
 			per_day_interest_cache = {}
+			combined_amounts = frappe._dict(penal_interest=0, penalty=0, additional_interest=0)
 
 			for current_date in daterange(getdate(from_date), getdate(posting_date)):
 
@@ -771,50 +773,98 @@ def calculate_penal_interest_for_loans(
 						)
 						per_day_interest_cache[year] = per_day_interest
 					additional_interest = flt(per_day_interest, precision)
+					penalty_amount = max(penal_interest_amount - additional_interest, 0)
 
-					if not is_future_accrual:
-						if flt(penal_interest_amount, precision) > 0:
-							make_loan_interest_accrual_entry(
-								loan.name,
-								demand.pending_amount,
-								penal_interest_amount,
-								process_loan_interest,
-								current_date,
-								current_date,
-								accrual_type,
-								"Penal Interest",
-								penal_interest_rate,
-								loan_demand=demand.name,
-								additional_interest=additional_interest,
-								loan_disbursement=demand.loan_disbursement,
-								loan_repayment_schedule_detail=demand.repayment_schedule_detail,
-							)
+					if one_entry_per_demand:
+						combined_amounts.penal_interest += flt(penal_interest_amount, precision)
+						combined_amounts.penalty += flt(penalty_amount, precision)
+						combined_amounts.additional_interest += additional_interest
+					elif not is_future_accrual:
+						make_penal_interest_entries(
+							loan,
+							demand,
+							penal_interest_amount,
+							penalty_amount,
+							additional_interest,
+							penal_interest_rate,
+							current_date,
+							current_date,
+							process_loan_interest,
+							accrual_type,
+						)
 
-						if loan_status != "Written Off":
-							if penal_interest_amount > additional_interest:
-								create_loan_demand(
-									loan.name,
-									add_days(current_date, 1),
-									"Penalty",
-									"Penalty",
-									penal_interest_amount - additional_interest,
-									loan_repayment_schedule=demand.loan_repayment_schedule,
-									loan_disbursement=demand.loan_disbursement,
-								)
-
-							if flt(additional_interest, precision) > 0:
-								create_loan_demand(
-									loan.name,
-									add_days(current_date, 1),
-									"Additional Interest",
-									"Additional Interest",
-									additional_interest,
-									loan_repayment_schedule=demand.loan_repayment_schedule,
-									loan_disbursement=demand.loan_disbursement,
-								)
+			if one_entry_per_demand and combined_amounts.penal_interest:
+				make_penal_interest_entries(
+					loan,
+					demand,
+					combined_amounts.penal_interest,
+					combined_amounts.penalty,
+					combined_amounts.additional_interest,
+					penal_interest_rate,
+					from_date,
+					posting_date,
+					process_loan_interest,
+					accrual_type,
+				)
 
 	if is_future_accrual:
 		return total_penal_interest
+
+
+def make_penal_interest_entries(
+	loan,
+	demand,
+	penal_interest_amount,
+	penalty_amount,
+	additional_interest,
+	penal_interest_rate,
+	start_date,
+	posting_date,
+	process_loan_interest,
+	accrual_type,
+):
+	precision = cint(frappe.db.get_default("currency_precision")) or 2
+
+	make_loan_interest_accrual_entry(
+		loan.name,
+		demand.pending_amount,
+		penal_interest_amount,
+		process_loan_interest,
+		start_date,
+		posting_date,
+		accrual_type,
+		"Penal Interest",
+		penal_interest_rate,
+		loan_demand=demand.name,
+		additional_interest=additional_interest,
+		loan_disbursement=demand.loan_disbursement,
+		loan_repayment_schedule_detail=demand.repayment_schedule_detail,
+	)
+
+	if loan.status == "Written Off":
+		return
+
+	if penalty_amount > 0:
+		create_loan_demand(
+			loan.name,
+			add_days(posting_date, 1),
+			"Penalty",
+			"Penalty",
+			penalty_amount,
+			loan_repayment_schedule=demand.loan_repayment_schedule,
+			loan_disbursement=demand.loan_disbursement,
+		)
+
+	if flt(additional_interest, precision) > 0:
+		create_loan_demand(
+			loan.name,
+			add_days(posting_date, 1),
+			"Additional Interest",
+			"Additional Interest",
+			additional_interest,
+			loan_repayment_schedule=demand.loan_repayment_schedule,
+			loan_disbursement=demand.loan_disbursement,
+		)
 
 
 def make_accrual_interest_entry_for_loans(
