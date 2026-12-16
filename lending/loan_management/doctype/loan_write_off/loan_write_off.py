@@ -11,6 +11,7 @@ from frappe.utils import cint, flt, get_datetime, getdate
 import erpnext
 
 from lending.loan_management.controllers.loan_controller import LoanController
+from lending.loan_management.doctype.loan_product.loan_product import get_loan_product_accounts
 from lending.loan_management.doctype.loan_repayment.loan_repayment import (
 	get_pending_principal_amount,
 )
@@ -186,12 +187,20 @@ class LoanWriteOff(LoanController):
 			doc.cancel()
 
 	def update_outstanding_amount_and_status(self, cancel=0):
-		written_off_amount = frappe.db.get_value("Loan", self.loan, "written_off_amount")
+		loan = frappe.db.get_value(
+			"Loan", self.loan, ["written_off_amount", "credit_adjustment_amount"], as_dict=1
+		)
+		written_off_amount = loan.written_off_amount
 		write_off_count = frappe.db.count("Loan Write Off", {"loan": self.loan, "docstatus": 1})
 
 		if cancel:
 			written_off_amount -= self.write_off_amount
 			update_values = {"written_off_amount": written_off_amount}
+
+			if not self.loan_product:
+				# A version 15 write off is in the credit adjustment since migrate
+				credit_adjustment_amount = loan.credit_adjustment_amount - self.write_off_amount
+				update_values["credit_adjustment_amount"] = credit_adjustment_amount
 
 			if write_off_count > 0:
 				update_values["status"] = "Written Off"
@@ -355,8 +364,7 @@ def write_off_suspense_entries(
 	if is_settled and not on_payment_allocation:
 		is_write_off = 1
 
-	accounts = frappe.get_cached_value(
-		"Loan Product",
+	accounts = get_loan_product_accounts(
 		loan_product,
 		[
 			"suspense_interest_income",
@@ -369,7 +377,6 @@ def write_off_suspense_entries(
 			"additional_interest_income",
 			"additional_interest_waiver",
 		],
-		as_dict=1,
 	)
 
 	GL = DocType("GL Entry")
@@ -429,6 +436,8 @@ def write_off_suspense_entries(
 				credit_account,
 				is_reverse=is_reverse,
 			)
+			# Additional interest sharing this suspense account sees the balance after this move
+			amounts[accounts.suspense_interest_income] += amount if is_reverse else -amount
 
 	if amounts.get(accounts.penalty_suspense_account, 0) > 0:
 		if penalty_amount and (
