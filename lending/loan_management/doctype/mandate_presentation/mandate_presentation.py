@@ -9,6 +9,7 @@ from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetim
 from lending.loan_integrations import collection
 from lending.loan_integrations.api import run_integration
 from lending.loan_management.bounce import raise_bounce_charge
+from lending.loan_management.collections import get_applicant_email
 from lending.loan_management.doctype.bounce_reason.bounce_reason import get_bounce_reason
 from lending.loan_management.mandate_collection import get_collection_provider
 
@@ -41,6 +42,7 @@ class MandatePresentation(Document):
 		from frappe.types import DF
 
 		amount: DF.Currency
+		applicant_email: DF.Data | None
 		attempt_no: DF.Int
 		bounce_charge_invoice: DF.Link | None
 		bounce_reason: DF.Link | None
@@ -124,6 +126,10 @@ class MandatePresentation(Document):
 			)
 
 		if status and self.status not in FINAL_STATUSES:
+			if status != self.status:
+				# The debit result notifications send to this.
+				applicant = frappe.db.get_value("Loan", self.loan, ["applicant_type", "applicant"]) or (None, None)
+				self.applicant_email = get_applicant_email(*applicant)
 			self.status = status
 
 		for fieldname in PROVIDER_FIELDS:

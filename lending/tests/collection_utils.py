@@ -109,3 +109,23 @@ def make_mandate(loan, **overrides):
 	values.update(overrides)
 
 	return frappe.get_doc(values).insert(ignore_permissions=True)
+
+
+def turn_on_notification(test, name, applicant):
+	"""Standard notifications ship off. Turned on without a save, which would export the file."""
+	from frappe.email.doctype.notification.notification import clear_notification_cache
+
+	frappe.db.set_value("Notification", name, "enabled", 1)
+	frappe.db.set_value("Customer", applicant, "email_id", "borrower@example.com")
+	clear_notification_cache()
+	test.addCleanup(clear_notification_cache)
+
+
+def queued_emails(doctype, name):
+	"""The queued mail is quoted-printable, which wraps long lines."""
+	import quopri
+
+	messages = frappe.get_all(
+		"Email Queue", filters={"reference_doctype": doctype, "reference_name": name}, pluck="message"
+	)
+	return [quopri.decodestring(message.encode()).decode() for message in messages]
