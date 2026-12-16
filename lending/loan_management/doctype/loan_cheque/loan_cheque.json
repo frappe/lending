@@ -7,6 +7,7 @@
   "loan",
   "applicant_type",
   "applicant",
+  "applicant_email",
   "company",
   "col_4",
   "cheque_type",
@@ -53,6 +54,15 @@
    "options": "applicant_type",
    "read_only": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "applicant_email",
+   "fieldtype": "Data",
+   "label": "Applicant Email",
+   "options": "Email",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Where the debit and cheque emails go. Taken from the applicant when the status changes."
   },
   {
    "fieldname": "company",
@@ -189,7 +199,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-03 10:00:00.000000",
+ "modified": "2026-12-16 14:21:40.423921",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Cheque",

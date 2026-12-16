@@ -7,6 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import cint, flt, getdate, today
 
 from lending.loan_management.bounce import raise_bounce_charge
+from lending.loan_management.collections import get_applicant_email
 
 # Bounce Reasons of this channel are for cheques. Mandate debits use the mandate type, such as NACH.
 CHEQUE_RAIL = "Cheque"
@@ -34,6 +35,7 @@ class LoanCheque(Document):
 		account_number: DF.Data | None
 		amount: DF.Currency
 		applicant: DF.DynamicLink | None
+		applicant_email: DF.Data | None
 		applicant_type: DF.Data | None
 		bank_branch_code: DF.Data | None
 		bounce_charge_invoice: DF.Link | None
@@ -149,6 +151,8 @@ class LoanCheque(Document):
 
 		self.move_to("Bounced")
 		self.bounce_reason = bounce_reason
+		# The Loan Cheque Bounced notification sends to this.
+		self.applicant_email = get_applicant_email(self.applicant_type, self.applicant)
 		self.save()
 
 		reason_allows_charge = not bounce_reason or frappe.db.get_value("Bounce Reason", bounce_reason, "levy_charge")

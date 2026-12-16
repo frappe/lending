@@ -7,6 +7,7 @@
   "loan_mandate",
   "loan",
   "company",
+  "applicant_email",
   "mandate_type",
   "col_4",
   "status",
@@ -63,6 +64,15 @@
    "options": "Company",
    "read_only": 1,
    "fetch_from": "loan_mandate.company"
+  },
+  {
+   "fieldname": "applicant_email",
+   "fieldtype": "Data",
+   "label": "Applicant Email",
+   "options": "Email",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Where the debit and cheque emails go. Taken from the applicant when the status changes."
   },
   {
    "fieldname": "mandate_type",
@@ -251,7 +261,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-15 11:52:48.986391",
+ "modified": "2026-12-16 14:21:40.423921",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Mandate Presentation",

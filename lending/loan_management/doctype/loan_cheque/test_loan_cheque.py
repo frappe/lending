@@ -4,7 +4,11 @@
 import frappe
 from frappe.utils import add_days, nowdate
 
-from lending.tests.collection_utils import create_disbursed_loan
+from lending.tests.collection_utils import (
+	create_disbursed_loan,
+	queued_emails,
+	turn_on_notification,
+)
 from lending.tests.utils import LendingTestSuite
 
 
@@ -78,6 +82,20 @@ class TestLoanCheque(LendingTestSuite):
 		cheque.reload()
 		cheque.mark_bounced(bounce_reason=cheque_reason)
 		self.assertEqual((cheque.status, cheque.bounce_reason), ("Bounced", cheque_reason))
+
+	def test_bounced_cheque_is_emailed_to_the_borrower(self):
+		turn_on_notification(self, "Loan Cheque Bounced", self.loan.applicant)
+		reason = make_bounce_reason("Cheque", "TC02")
+
+		cheque = self.make_cheque(cheque_no="000125")
+		cheque.deposit()
+		cheque.mark_bounced(bounce_reason=reason)
+
+		self.assertEqual(cheque.applicant_email, "borrower@example.com")
+		[message] = queued_emails("Loan Cheque", cheque.name)
+		self.assertIn("000125", message)
+		self.assertIn("has bounced", message)
+		self.assertIn("Reason given by the bank: Funds Insufficient", message)
 
 
 def make_bounce_reason(rail: str, code: str) -> str:
