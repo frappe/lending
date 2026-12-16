@@ -122,10 +122,17 @@ def turn_on_notification(test, name, applicant):
 
 
 def queued_emails(doctype, name):
-	"""The queued mail is quoted-printable, which wraps long lines."""
-	import quopri
+	"""The text of each queued mail. The stored mail is MIME, with its parts encoded."""
+	from email import message_from_string
 
 	messages = frappe.get_all(
 		"Email Queue", filters={"reference_doctype": doctype, "reference_name": name}, pluck="message"
 	)
-	return [quopri.decodestring(message.encode()).decode() for message in messages]
+	return [
+		"\n".join(
+			part.get_payload(decode=True).decode(part.get_content_charset() or "utf-8")
+			for part in message_from_string(message).walk()
+			if part.get_content_maintype() == "text"
+		)
+		for message in messages
+	]
