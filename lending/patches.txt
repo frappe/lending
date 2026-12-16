@@ -68,3 +68,4 @@ lending.patches.v16_0.move_v15_write_offs_and_refunds_to_adjustments
 lending.patches.v16_0.create_demands_for_v15_demand_loan_interest
 lending.patches.v16_0.set_total_payment_on_v15_demand_loans
 lending.patches.v16_0.set_available_amount_on_v15_security_deposits
+lending.patches.v16_0.book_penalty_of_v15_overdue_demands

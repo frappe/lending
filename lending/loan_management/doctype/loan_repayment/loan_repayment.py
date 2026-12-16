@@ -145,6 +145,7 @@ class LoanRepayment(LoanController):
 			self.validate_open_disbursement()
 		self.no_repayments_during_moratorium()
 		self.validate_value_date_after_restructure()
+		self.validate_value_date_after_migrated_penalty()
 		self.check_future_entries()
 		self.set_partner_payment_ratio()
 
@@ -911,6 +912,13 @@ class LoanRepayment(LoanController):
 			)
 			if self.loan_disbursement not in disbursements:
 				frappe.throw(_("Invalid Loan Disbursement linked for payment"))
+
+	def validate_value_date_after_migrated_penalty(self):
+		from lending.loan_management.doctype.loan_interest_accrual.loan_interest_accrual import (
+			validate_date_after_migrated_penalty,
+		)
+
+		validate_date_after_migrated_penalty(self.against_loan, self.value_date, self.loan_disbursement)
 
 	def validate_value_date_after_restructure(self):
 		from lending.loan_management.doctype.loan_repayment_repost.loan_repayment_repost import (
