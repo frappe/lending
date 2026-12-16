@@ -12,6 +12,8 @@ from lending.tests.collection_utils import (
 	create_disbursed_loan,
 	install_fake_adapter,
 	make_mandate,
+	queued_emails,
+	turn_on_notification,
 )
 from lending.tests.utils import LendingTestSuite
 
@@ -221,6 +223,35 @@ class TestMandatePresentation(LendingTestSuite):
 			presentation.apply_provider_update({"status": "Collected", "utr": "LATE"})
 
 		self.assertIn("collected after", log_error.call_args.kwargs["title"])
+
+	def test_debit_result_is_emailed_to_the_borrower(self):
+		turn_on_notification(self, "Mandate Debit Failed", self.loan.applicant)
+		turn_on_notification(self, "Mandate Debit Collected", self.loan.applicant)
+		frappe.get_doc(
+			{"doctype": "Bounce Reason", "rail": "TestRail", "reason_code": "05", "reason_name": "Account Closed"}
+		).insert(ignore_permissions=True)
+
+		failed = self.sent()
+		failed.apply_provider_update({"status": "Failed", "failure_code": "05"})
+		self.assertEqual(failed.applicant_email, "borrower@example.com")
+		[message] = queued_emails("Mandate Presentation", failed.name)
+		self.assertIn("could not be collected", message)
+		self.assertIn("Reason given by the bank: Account Closed", message)
+
+		# a repeat of the same result sends nothing more
+		failed.apply_provider_update({"status": "Failed", "failure_code": "05"})
+		self.assertEqual(len(queued_emails("Mandate Presentation", failed.name)), 1)
+
+		collected = self.sent(txn="NPT2")
+		collected.apply_provider_update({"status": "Collected", "utr": "UTR2"})
+		[message] = queued_emails("Mandate Presentation", collected.name)
+		self.assertIn("We have received", message)
+
+	def test_no_debit_email_while_the_notifications_are_off(self):
+		frappe.db.set_value("Customer", self.loan.applicant, "email_id", "borrower@example.com")
+		presentation = self.sent()
+		presentation.apply_provider_update({"status": "Collected", "utr": "UTR1"})
+		self.assertEqual(queued_emails("Mandate Presentation", presentation.name), [])
 
 	def test_failed_debit_keeps_the_reason_and_cannot_turn_into_collected(self):
 		frappe.get_doc(

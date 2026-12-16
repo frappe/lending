@@ -1,0 +1,32 @@
+{
+ "attach_print": 0,
+ "channel": "Email",
+ "condition": "doc.status == \"Failed\"",
+ "condition_type": "Python",
+ "creation": "2026-12-16 14:21:40.423921",
+ "days_in_advance": 0,
+ "docstatus": 0,
+ "doctype": "Notification",
+ "document_type": "Mandate Presentation",
+ "enabled": 0,
+ "event": "Value Change",
+ "idx": 0,
+ "is_standard": 1,
+ "message": "<p>Dear Customer,</p>\n\n<p>We could not collect <strong>{{ doc.get_formatted(\"amount\") }}</strong> for your loan <strong>{{ doc.loan }}</strong> from your bank account on {{ frappe.utils.formatdate(doc.due_date) }}.{% if reason %} Reason given by the bank: {{ reason }}.{% endif %}</p>\n\n<p>Please pay this amount at the earliest to avoid further charges.</p>\n\n<p>Thank you.</p>",
+ "message_type": "HTML",
+ "minutes_offset": 0,
+ "modified": "2026-12-16 14:24:37.240767",
+ "modified_by": "Administrator",
+ "module": "Loan Management",
+ "name": "Mandate Debit Failed",
+ "owner": "Administrator",
+ "recipients": [
+  {
+   "receiver_by_document_field": "applicant_email"
+  }
+ ],
+ "send_system_notification": 0,
+ "send_to_all_assignees": 0,
+ "subject": "Payment for your loan {{ doc.loan }} could not be collected",
+ "value_changed": "status"
+}
