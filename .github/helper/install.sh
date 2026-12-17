@@ -41,7 +41,20 @@ if [ "$INSTALL_STAGE" = "all" ] || [ "$INSTALL_STAGE" = "bench" ]; then
     install_whktml &
     wkhtml_pid=$!
 
-    if [ "${BENCH_HIT:-false}" != "true" ] || [ ! -x "$HOME/pilot/bin/pilot" ]; then
+    bench_dir="$HOME/pilot/benches/frappe-bench"
+    if [ "${BENCH_HIT:-false}" = "true" ] && [ -d "$bench_dir/env" ] && [ -d "$bench_dir/apps/lending" ]; then
+        cd "$bench_dir" || exit 1
+        git -C apps/lending fetch --no-tags --depth 1 "${GITHUB_WORKSPACE}" HEAD
+        git -C apps/lending checkout -f FETCH_HEAD
+        git -C apps/lending clean -fdx
+        missing_pkgs=()
+        command -v redis-server >/dev/null 2>&1 || missing_pkgs+=(redis-server)
+        command -v mariadb >/dev/null 2>&1 || missing_pkgs+=(mariadb-client)
+        ldconfig -p | grep -q libmariadb.so.3 || missing_pkgs+=(libmariadb3)
+        if [ "${#missing_pkgs[@]}" -gt 0 ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends "${missing_pkgs[@]}"
+        fi
+    else
         curl -fsSL https://raw.githubusercontent.com/frappe/pilot/develop/install.sh | sh -s -- --ci
 
         pilot new frappe-bench --frappe-branch "$FRAPPE_BRANCH"
@@ -55,27 +68,21 @@ if [ "$INSTALL_STAGE" = "all" ] || [ "$INSTALL_STAGE" = "bench" ]; then
         pilot -b frappe-bench set-bench-config mariadb_password root
         pilot -b frappe-bench init --skip-frontend
 
-        cd "$HOME/pilot/benches/frappe-bench" || exit 1
+        cd "$bench_dir" || exit 1
         uv pip install --python env/bin/python -e "apps/frappe[test]"
         pilot get-app https://github.com/frappe/payments --skip-assets
         pilot get-app https://github.com/frappe/erpnext --branch "$ERPNEXT_BRANCH" --skip-assets
-    else
-        if ! command -v mariadb >/dev/null 2>&1 || ! command -v redis-server >/dev/null 2>&1; then
-            sudo apt-get update -qq && sudo apt-get install -y -qq mariadb-client redis-server
-        fi
+        pilot get-app "${GITHUB_WORKSPACE}" --branch "$GITHUB_SHA" --skip-assets
     fi
 
     printf '[client]\nskip-ssl\n' > ~/.my.cnf
-    mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
-    mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
+    mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'; SET GLOBAL collation_server = 'utf8mb4_unicode_ci'; SET GLOBAL innodb_snapshot_isolation = OFF; SET GLOBAL innodb_flush_log_at_trx_commit = 0; SET GLOBAL sync_binlog = 0; SET GLOBAL innodb_buffer_pool_size = 536870912; SET GLOBAL table_open_cache = 4000; SET GLOBAL innodb_adaptive_hash_index = OFF; SET GLOBAL innodb_stats_on_metadata = OFF"
 
     wait "$wkhtml_pid"
     [ "$INSTALL_STAGE" = "bench" ] && exit 0
 fi
 
 cd "$HOME/pilot/benches/frappe-bench" || exit 1
-rm -rf apps/lending
-pilot get-app "${GITHUB_WORKSPACE}" --branch "$GITHUB_SHA" --skip-assets
 mkdir -p sites/assets && [ -f sites/assets/assets.json ] || echo '{}' > sites/assets/assets.json
 
 jq '. + {root_login: "root", root_password: "root"}' \
