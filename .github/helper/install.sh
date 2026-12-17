@@ -41,10 +41,6 @@ if [ "$INSTALL_STAGE" = "all" ] || [ "$INSTALL_STAGE" = "bench" ]; then
     install_whktml &
     wkhtml_pid=$!
 
-    printf '[client]\nskip-ssl\n' > ~/.my.cnf
-    mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
-    mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
-
     if [ "${BENCH_HIT:-false}" != "true" ] || [ ! -x "$HOME/pilot/bin/pilot" ]; then
         curl -fsSL https://raw.githubusercontent.com/frappe/pilot/develop/install.sh | sh -s -- --ci
 
@@ -63,7 +59,15 @@ if [ "$INSTALL_STAGE" = "all" ] || [ "$INSTALL_STAGE" = "bench" ]; then
         uv pip install --python env/bin/python -e "apps/frappe[test]"
         pilot get-app https://github.com/frappe/payments --skip-assets
         pilot get-app https://github.com/frappe/erpnext --branch "$ERPNEXT_BRANCH" --skip-assets
+    else
+        if ! command -v mariadb >/dev/null 2>&1 || ! command -v redis-server >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq mariadb-client redis-server
+        fi
     fi
+
+    printf '[client]\nskip-ssl\n' > ~/.my.cnf
+    mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
+    mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
     wait "$wkhtml_pid"
     [ "$INSTALL_STAGE" = "bench" ] && exit 0
