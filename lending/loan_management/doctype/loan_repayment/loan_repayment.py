@@ -1733,7 +1733,7 @@ class LoanRepayment(LoanController):
 						amount_paid -= pending_interest
 
 			unbooked_penalty = flt(amounts.get("unbooked_penalty"))
-			if unbooked_penalty > 0 and self.repayment_type != "Interest Waiver":
+			if unbooked_penalty > 0 and self.repayment_type not in ("Interest Waiver", "Interest Carry Forward"):
 				if unbooked_penalty > amount_paid:
 					self.total_penalty_paid += amount_paid
 					self.unbooked_penalty_paid += amount_paid
@@ -1757,7 +1757,8 @@ class LoanRepayment(LoanController):
 
 			if self.repayment_type not in (
 				"Interest Waiver", "Penalty Waiver", "Charges Waiver",
-				"Penalty Capitalization", "Interest Capitalization", "Charges Capitalization"
+				"Penalty Capitalization", "Interest Capitalization", "Charges Capitalization",
+				"Interest Carry Forward"
 			) and not (
 				# Partial Settlement doesn't auto-waive leftover interest/penalty like
 				# Full Settlement/Write Off flows do, so any amount that couldn't be
@@ -1770,7 +1771,7 @@ class LoanRepayment(LoanController):
 			elif self.repayment_type in ("Penalty Waiver", "Penalty Capitalization"):
 				self.total_penalty_paid += amount_paid
 				amount_paid = 0
-			elif self.repayment_type in ("Interest Waiver", "Interest Capitalization"):
+			elif self.repayment_type in ("Interest Waiver", "Interest Capitalization", "Interest Carry Forward"):
 				self.total_interest_paid += amount_paid
 				amount_paid = 0
 
@@ -2581,6 +2582,7 @@ class LoanRepayment(LoanController):
 			"Loan Closure": "payment_account",
 			"Principal Adjustment": "loan_account",
 			"Interest Adjustment": "security_deposit_account",
+			"Interest Carry Forward": "interest_income_account",
 			"Security Deposit Adjustment": "security_deposit_account",
 			"Subsidy Adjustments": "subsidy_adjustment_account",
 			"Interest Capitalization": "loan_account",
@@ -2935,7 +2937,7 @@ def get_demand_type(payment_type):
 	demand_type = None
 	demand_subtype = None
 
-	if payment_type in ("Interest Waiver", "Interest Capitalization"):
+	if payment_type in ("Interest Waiver", "Interest Capitalization", "Interest Carry Forward"):
 		demand_type = "EMI"
 		demand_subtype = "Interest"
 	elif payment_type in ("Penalty Waiver", "Penalty Capitalization"):
