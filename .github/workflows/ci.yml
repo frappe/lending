@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        container: [1, 2, 3, 4, 5]
+        container: [1, 2, 3]
 
     name: Python Unit Tests - ${{ matrix.container }}
 
@@ -103,17 +103,43 @@ jobs:
         env:
           BRANCH_TO_CLONE: ${{ env.LENDING_BRANCH }}
 
+      - name: Restore test timings
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/test-timings.json
+          key: lending-test-timings-${{ github.run_id }}
+          restore-keys: lending-test-timings-
+
       - name: Run Tests
-        run: cd ~/pilot/benches/frappe-bench/sites && ~/pilot/benches/frappe-bench/env/bin/python ../apps/lending/.github/helper/run_parallel_tests.py test_site ${{ matrix.container }} ${{ strategy.job-total }}
+        run: |
+          pilot -b frappe-bench frappe set-config -g root_login root
+          pilot -b frappe-bench frappe set-config -g root_password root
+          pilot -b frappe-bench frappe --site test_site run-tests \
+            --app lending \
+            --lightmode \
+            --workers 3 \
+            --shard "${{ matrix.container }}/${{ strategy.job-total }}" \
+            --retries 1 \
+            --coverage \
+            --timings-path "$RUNNER_TEMP/test-timings.json" \
+            --write-timings "$RUNNER_TEMP/test-timings-${{ matrix.container }}.json"
         env:
           TYPE: server
-          CAPTURE_COVERAGE: True
 
       - name: Show Pilot logs on failure
         if: ${{ failure() }}
         run: |
           cat "$RUNNER_TEMP/pilot.log" || true
           cat ~/pilot/benches/frappe-bench/logs/*.log || true
+
+      - name: Upload test timings
+        uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: timings-${{ matrix.container }}
+          path: ${{ runner.temp }}/test-timings-${{ matrix.container }}.json
+          if-no-files-found: ignore
+          retention-days: 1
 
       - name: Upload coverage data
         uses: actions/upload-artifact@v4
@@ -135,6 +161,27 @@ jobs:
 
       - name: Download artifacts
         uses: actions/download-artifact@v4
+
+      - name: Merge test timings
+        if: github.event_name != 'pull_request'
+        run: |
+          python3 -c '
+          import glob, json, os
+          merged = {}
+          for p in sorted(glob.glob("timings-*/test-timings-*.json")):
+              merged.update(json.load(open(p)))
+          if merged:
+              out = os.path.join(os.environ["RUNNER_TEMP"], "test-timings.json")
+              json.dump(dict(sorted(merged.items())), open(out, "w"), indent=2)
+          '
+
+      - name: Save test timings cache
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/test-timings.json
+          key: lending-test-timings-${{ github.run_id }}
 
       - name: Upload coverage data
         uses: codecov/codecov-action@v7
