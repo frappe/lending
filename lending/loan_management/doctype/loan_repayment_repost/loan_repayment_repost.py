@@ -311,13 +311,14 @@ class LoanRepaymentRepost(Document):
 				},
 			)
 
-			if self.loan_disbursement:
+			loan_disbursement = self.loan_disbursement or repayment_doc.loan_disbursement
+			if loan_disbursement:
 				total_principal_paid = (
 					frappe.qb.from_(LoanRepayment)
 					.select(fn.Sum(LoanRepayment.principal_amount_paid))
 					.where(
 						(LoanRepayment.against_loan == self.loan)
-						& (LoanRepayment.loan_disbursement == self.loan_disbursement)
+						& (LoanRepayment.loan_disbursement == loan_disbursement)
 						& (LoanRepayment.docstatus == 1)
 						& (LoanRepayment.value_date < self.repost_date)
 					)
@@ -325,7 +326,7 @@ class LoanRepaymentRepost(Document):
 
 				frappe.db.set_value(
 					"Loan Disbursement",
-					self.loan_disbursement,
+					loan_disbursement,
 					"principal_amount_paid",
 					flt(total_principal_paid),
 				)
