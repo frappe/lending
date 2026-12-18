@@ -1,0 +1,132 @@
+{
+ "actions": [],
+ "creation": "2026-11-03 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "rail",
+  "reason_code",
+  "reason_name",
+  "col_3",
+  "reason_type",
+  "can_represent",
+  "monthly_limit",
+  "levy_charge",
+  "sec_8",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "rail",
+   "fieldtype": "Data",
+   "label": "Channel",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "For example NACH, UPI or Cheque. Set by the app that supplies the codes."
+  },
+  {
+   "fieldname": "reason_code",
+   "fieldtype": "Data",
+   "label": "Reason Code",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reason_name",
+   "fieldtype": "Data",
+   "label": "Reason Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldtype": "Column Break",
+   "fieldname": "col_3"
+  },
+  {
+   "fieldname": "reason_type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Return\nReject\nOther",
+   "default": "Return",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "can_represent",
+   "fieldtype": "Check",
+   "label": "Can Be Presented Again",
+   "default": "0"
+  },
+  {
+   "fieldname": "monthly_limit",
+   "fieldtype": "Int",
+   "label": "Presentations Allowed Per Month",
+   "depends_on": "can_represent",
+   "description": "As set by the bank network. 0 means no limit is known."
+  },
+  {
+   "fieldname": "levy_charge",
+   "fieldtype": "Check",
+   "label": "Levy Bounce Charge",
+   "default": "1"
+  },
+  {
+   "fieldtype": "Section Break",
+   "label": "Notes",
+   "fieldname": "sec_8"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-03 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Loan Management",
+ "name": "Bounce Reason",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "System Manager"
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "Loan Manager"
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Loan Reporter"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "format:{rail}-{reason_code}",
+ "title_field": "reason_name",
+ "search_fields": "reason_code,reason_name"
+}
