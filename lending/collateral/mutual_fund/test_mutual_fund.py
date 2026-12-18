@@ -434,12 +434,27 @@ class TestMutualFundType(LendingTestSuite):
 
 	def test_marking_a_type_updates_its_securities(self):
 		security_type = frappe.get_doc("Loan Security Type", MF_TYPE)
-		security_type.is_mutual_fund = 0
+		security_type.collateral_type = "Shares"
 		security_type.save()
+		self.assertIsNone(security_type.fund_type)
 		self.assertEqual(frappe.db.get_value("Loan Security", FLEXI_CAP, "is_mutual_fund"), 0)
 
-		security_type.is_mutual_fund = 1
+		security_type.collateral_type = "Mutual Fund"
+		security_type.fund_type = "Equity"
 		security_type.save()
+		self.assertEqual(frappe.db.get_value("Loan Security", FLEXI_CAP, "is_mutual_fund"), 1)
+
+	def test_a_type_saved_before_collateral_type_stays_a_mutual_fund(self):
+		frappe.db.set_value(
+			"Loan Security Type", MF_TYPE, {"collateral_type": None, "fund_type": None, "is_mutual_fund": 1}
+		)
+		security_type = frappe.get_doc("Loan Security Type", MF_TYPE)
+		self.assertRaises(frappe.MandatoryError, security_type.save)
+
+		security_type.reload()
+		security_type.fund_type = "Hybrid"
+		security_type.save()
+		self.assertEqual(security_type.collateral_type, "Mutual Fund")
 		self.assertEqual(frappe.db.get_value("Loan Security", FLEXI_CAP, "is_mutual_fund"), 1)
 
 	def test_a_scheme_keeps_its_own_haircut(self):
@@ -474,7 +489,8 @@ def make_mutual_fund_securities():
 				"loan_security_type": MF_TYPE,
 				"haircut": 50,
 				"loan_to_value_ratio": 50,
-				"is_mutual_fund": 1,
+				"collateral_type": "Mutual Fund",
+				"fund_type": "Equity",
 			}
 		).insert(ignore_permissions=True)
 
