@@ -4,7 +4,9 @@
 from unittest.mock import patch
 
 import frappe
+from frappe.utils import add_days, nowdate
 
+from lending.loan_management import mandate_collection
 from lending.tests.collection_utils import (
 	FakeCollectAdapter,
 	create_disbursed_loan,
@@ -51,6 +53,28 @@ class TestLoanMandate(LendingTestSuite):
 			"output",
 		)
 		self.assertEqual(frappe.parse_json(output)["response"]["status"], "register_success")
+
+	def test_the_daily_job_reads_a_mandate_still_waiting_on_the_bank(self):
+		waiting = make_mandate(self.loan.name)
+		waiting.db_set(
+			{"provider": FakeCollectAdapter.key, "provider_mandate_id": "ENA-W1", "status": "Pending Registration"}
+		)
+		too_old = make_mandate(self.loan.name)
+		too_old.db_set(
+			{
+				"provider": FakeCollectAdapter.key,
+				"provider_mandate_id": "ENA-W2",
+				"status": "Pending Registration",
+				"creation": add_days(nowdate(), -(mandate_collection.MANDATE_READ_DAYS + 1)),
+			}
+		)
+		FakeCollectAdapter.responses["get_mandate"] = {"update": {"status": "Active", "umrn": "UMRN-W1"}}
+
+		with patch.object(mandate_collection.time, "sleep"):
+			mandate_collection.sync_pending_mandates()
+
+		self.assertEqual(frappe.db.get_value("Loan Mandate", waiting.name, ["status", "umrn"]), ("Active", "UMRN-W1"))
+		self.assertEqual(FakeCollectAdapter.calls, [("get_mandate", {"id": "ENA-W1"})])
 
 	def test_bad_terms_are_refused(self):
 		with self.assertRaises(frappe.ValidationError):

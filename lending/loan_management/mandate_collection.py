@@ -15,6 +15,10 @@ MAX_READS_PER_RUN = 200
 # each day for this long.
 SETTLEMENT_READ_DAYS = 7
 
+# A mandate still waiting on the customer or the bank is read again each day for this long.
+MANDATE_READ_DAYS = 30
+PENDING_MANDATE_STATUSES = ("Pending Authorisation", "Pending Registration")
+
 
 def get_collection_provider(required: bool = False) -> str | None:
 	provider = frappe.db.get_single_value("Lending Settings", "collection_provider")
@@ -57,8 +61,9 @@ def get_collectible_amount(loan: str, debit_date) -> float:
 
 
 def run_daily_collection():
-	"""Order matters: settle what has finished first, then ask for new debits. Settlements go last,
-	so a provider pausing calls after failed reads never holds back the day's debits."""
+	"""Order matters: settle what has finished first, then ask for new debits. The mandate and
+	settlement reads go last, so a provider pausing calls after failed reads never holds back the
+	day's debits."""
 	if not get_collection_provider():
 		return
 
@@ -66,6 +71,7 @@ def run_daily_collection():
 	sync_open_presentations()
 	retry_unsent_presentations()
 	create_due_presentations()
+	sync_pending_mandates()
 	sync_open_settlements()
 
 
@@ -103,6 +109,31 @@ def sync_open_presentations():
 		except Exception:
 			frappe.db.rollback()
 			frappe.log_error(title=f"Could not read the debit result for {name}", message=frappe.get_traceback())
+
+		time.sleep(READ_PAUSE_SECONDS)
+
+
+def sync_pending_mandates():
+	"""Read again each recent mandate still waiting on the customer or the bank. A missed webhook
+	is caught here, and so is an approval link that ran out."""
+	for name in frappe.get_all(
+		"Loan Mandate",
+		filters={
+			"provider": get_collection_provider(required=True),
+			"status": ["in", list(PENDING_MANDATE_STATUSES)],
+			"provider_mandate_id": ["is", "set"],
+			"creation": [">=", add_days(today(), -MANDATE_READ_DAYS)],
+		},
+		order_by="creation",
+		limit=MAX_READS_PER_RUN,
+		pluck="name",
+	):
+		try:
+			frappe.get_doc("Loan Mandate", name).refresh_from_provider()
+			frappe.db.commit()  # nosemgrep
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error(title=f"Could not read the mandate status for {name}", message=frappe.get_traceback())
 
 		time.sleep(READ_PAUSE_SECONDS)
 
