@@ -47,6 +47,7 @@ class MandatePresentation(Document):
 		bounce_charge_invoice: DF.Link | None
 		bounce_reason: DF.Link | None
 		collected_on: DF.Datetime | None
+		collection_settlement: DF.Link | None
 		company: DF.Link | None
 		crn: DF.Data | None
 		customer_notified_on: DF.Datetime | None
