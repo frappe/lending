@@ -47,6 +47,9 @@ class FakeCollectAdapter(CollectionAdapter):
 	def get_debit(self, provider_txn_id):
 		return self.record("get_debit", {"id": provider_txn_id})
 
+	def get_settlement(self, provider_settlement_id):
+		return self.record("get_settlement", {"id": provider_settlement_id})
+
 
 def install_fake_adapter(responses=None):
 	FakeCollectAdapter.responses = responses or {}

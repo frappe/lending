@@ -15,6 +15,7 @@ CREATE_DEBIT = "Create Debit"
 CANCEL_DEBIT = "Cancel Debit"
 GET_MANDATE = "Get Mandate"
 GET_DEBIT = "Get Debit"
+GET_SETTLEMENT = "Get Settlement"
 
 OPERATIONS = (CREATE_MANDATE, CANCEL_MANDATE, CREATE_DEBIT, CANCEL_DEBIT)
 
@@ -27,12 +28,16 @@ def throw_keeping_log(message: str):
 
 
 def read_from_provider(provider: str, reference_doc, operation: str, provider_id: str) -> dict:
-	"""Ask the provider for the current state of a mandate or debit and log what it answered.
-	A read can be repeated, so unlike run_integration it never stops at an earlier call."""
+	"""Ask the provider for the current state of a mandate, debit or settlement and log what it
+	answered. A read can be repeated, so unlike run_integration it never stops at an earlier call."""
 	from lending.loan_integrations.adapters import get_adapter
 
 	adapter = get_adapter(provider)
-	read = {GET_MANDATE: adapter.get_mandate, GET_DEBIT: adapter.get_debit}[operation]
+	read = {
+		GET_MANDATE: adapter.get_mandate,
+		GET_DEBIT: adapter.get_debit,
+		GET_SETTLEMENT: adapter.get_settlement,
+	}[operation]
 	request = log.start(
 		service=provider,
 		operation=operation,
@@ -110,4 +115,10 @@ class CollectionAdapter(BaseAdapter):
 		raise NotImplementedError
 
 	def get_debit(self, provider_txn_id: str) -> dict:
+		raise NotImplementedError
+
+	def get_settlement(self, provider_settlement_id: str) -> dict:
+		"""Read one payout to the lender. Returns {"update": {...}} in the vocabulary of Collection
+		Settlement, and "debits": [{"provider_txn_id": ..., "amount": ...}] once the provider lists
+		them, the amount in the lender's currency."""
 		raise NotImplementedError
