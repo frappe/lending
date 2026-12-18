@@ -18,6 +18,7 @@
   "provider_plan_id",
   "provider_txn_id",
   "utr",
+  "collection_settlement",
   "col_13",
   "collected_on",
   "last_synced_on",
@@ -151,6 +152,15 @@
    "no_copy": 1
   },
   {
+   "fieldname": "collection_settlement",
+   "fieldtype": "Link",
+   "label": "Settlement",
+   "options": "Collection Settlement",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "The provider's payout to the lender that holds this debit."
+  },
+  {
    "fieldtype": "Column Break",
    "fieldname": "col_13"
   },
@@ -261,7 +271,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-16 14:21:40.423921",
+ "modified": "2026-12-18 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Mandate Presentation",

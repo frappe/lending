@@ -1,0 +1,225 @@
+{
+ "actions": [],
+ "creation": "2026-12-18 15:00:00.000000",
+ "description": "One payout from a collection provider to the lender's bank account, with the mandate debits it holds. Made and updated by the provider's events and the daily collection job.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "provider_settlement_id",
+  "provider",
+  "company",
+  "col_3",
+  "status",
+  "match_status",
+  "settled_on",
+  "last_synced_on",
+  "sec_8",
+  "bank_utr",
+  "paid_to_account",
+  "paid_to_ifsc",
+  "col_12",
+  "gross_amount",
+  "fees",
+  "taxes",
+  "net_amount",
+  "sec_17",
+  "debits",
+  "debits_amount",
+  "difference",
+  "match_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "provider_settlement_id",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Settlement Id",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Data",
+   "label": "Provider",
+   "read_only": 1
+  },
+  {
+   "description": "Taken from the debits in this settlement.",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Created",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Created\nInitiated\nSettled",
+   "read_only": 1
+  },
+  {
+   "default": "Pending",
+   "description": "Pending until the provider lists the debits in this settlement.",
+   "fieldname": "match_status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Match Status",
+   "options": "Pending\nMatched\nNeeds Review",
+   "read_only": 1
+  },
+  {
+   "fieldname": "settled_on",
+   "fieldtype": "Datetime",
+   "label": "Settled On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_synced_on",
+   "fieldtype": "Datetime",
+   "label": "Last Synced On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_8",
+   "fieldtype": "Section Break",
+   "label": "Payout"
+  },
+  {
+   "fieldname": "bank_utr",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Bank UTR",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "paid_to_account",
+   "fieldtype": "Data",
+   "label": "Paid To Account",
+   "read_only": 1
+  },
+  {
+   "fieldname": "paid_to_ifsc",
+   "fieldtype": "Data",
+   "label": "Paid To Bank Code",
+   "read_only": 1
+  },
+  {
+   "fieldname": "col_12",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "gross_amount",
+   "fieldtype": "Currency",
+   "label": "Total Collected",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fees",
+   "fieldtype": "Currency",
+   "label": "Provider Fees",
+   "read_only": 1
+  },
+  {
+   "fieldname": "taxes",
+   "fieldtype": "Currency",
+   "label": "Taxes on Fees",
+   "read_only": 1
+  },
+  {
+   "fieldname": "net_amount",
+   "fieldtype": "Currency",
+   "in_list_view": 1,
+   "label": "Amount Paid Out",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sec_17",
+   "fieldtype": "Section Break",
+   "label": "Debits"
+  },
+  {
+   "fieldname": "debits",
+   "fieldtype": "Table",
+   "label": "Debits",
+   "options": "Collection Settlement Debit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "debits_amount",
+   "fieldtype": "Currency",
+   "label": "Total of Debits",
+   "read_only": 1
+  },
+  {
+   "description": "Total Collected less the Total of Debits.",
+   "fieldname": "difference",
+   "fieldtype": "Currency",
+   "label": "Difference",
+   "read_only": 1
+  },
+  {
+   "fieldname": "match_note",
+   "fieldtype": "Small Text",
+   "label": "Match Note",
+   "read_only": 1
+  }
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-12-18 15:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Loan Management",
+ "name": "Collection Settlement",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "System Manager"
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "share": 1,
+   "write": 1,
+   "role": "Loan Manager"
+  },
+  {
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Loan Reporter"
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "LCS-.#####",
+ "search_fields": "provider_settlement_id,bank_utr",
+ "track_changes": 1
+}

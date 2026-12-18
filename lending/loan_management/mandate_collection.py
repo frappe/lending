@@ -11,6 +11,10 @@ from frappe.utils import add_days, cint, flt, getdate, today
 READ_PAUSE_SECONDS = 0.2
 MAX_READS_PER_RUN = 200
 
+# A settlement the provider has not finished, or whose debits are not known yet, is read again
+# each day for this long.
+SETTLEMENT_READ_DAYS = 7
+
 
 def get_collection_provider(required: bool = False) -> str | None:
 	provider = frappe.db.get_single_value("Lending Settings", "collection_provider")
@@ -53,7 +57,8 @@ def get_collectible_amount(loan: str, debit_date) -> float:
 
 
 def run_daily_collection():
-	"""Order matters: settle what has finished first, then ask for new debits."""
+	"""Order matters: settle what has finished first, then ask for new debits. Settlements go last,
+	so a provider pausing calls after failed reads never holds back the day's debits."""
 	if not get_collection_provider():
 		return
 
@@ -61,6 +66,7 @@ def run_daily_collection():
 	sync_open_presentations()
 	retry_unsent_presentations()
 	create_due_presentations()
+	sync_open_settlements()
 
 
 def post_pending_repayments():
@@ -98,6 +104,27 @@ def sync_open_presentations():
 			frappe.db.rollback()
 			frappe.log_error(title=f"Could not read the debit result for {name}", message=frappe.get_traceback())
 
+		time.sleep(READ_PAUSE_SECONDS)
+
+
+def sync_open_settlements():
+	"""Read again each recent settlement that is not paid out or not matched yet. A failed read,
+	or a provider event that never came, is caught here."""
+	filters = {
+		"provider": get_collection_provider(required=True),
+		"creation": [">=", add_days(today(), -SETTLEMENT_READ_DAYS)],
+	}
+
+	for name in frappe.get_all(
+		"Collection Settlement",
+		filters=filters,
+		or_filters={"status": ["!=", "Settled"], "match_status": "Pending"},
+		order_by="creation",
+		limit=MAX_READS_PER_RUN,
+		pluck="name",
+	):
+		frappe.get_doc("Collection Settlement", name).sync_debits()
+		frappe.db.commit()  # nosemgrep
 		time.sleep(READ_PAUSE_SECONDS)
 
 
