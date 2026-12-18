@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        container: [1, 2, 3, 4, 5]
+        container: [1, 2, 3]
 
     name: Python Unit Tests - ${{ matrix.container }}
 
@@ -45,75 +45,136 @@ jobs:
           MARIADB_ROOT_PASSWORD: 'root'
         ports:
           - 3306:3306
-        options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
+        options: --tmpfs /var/lib/mysql:rw,size=2g --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
 
     steps:
       - name: Clone
         uses: actions/checkout@v6
 
-      - name: Setup Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.14'
+      - parallel:
+          - name: Setup Python
+            uses: actions/setup-python@v6
+            with:
+              python-version: '3.14'
 
-      - name: Setup Node
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          check-latest: true
+          - name: Add to Hosts
+            run: echo "127.0.0.1 test_site" | sudo tee -a /etc/hosts
 
-      - name: Add to Hosts
-        run: echo "127.0.0.1 test_site" | sudo tee -a /etc/hosts
+          - name: Compute cache keys
+            id: cache-keys
+            env:
+              BRANCH_TO_CLONE: ${{ env.LENDING_BRANCH }}
+            run: |
+              branch="${BRANCH_TO_CLONE:-develop}"
+              if [[ "$branch" == "version-1" || "$branch" == "version-1-hotfix" ]]; then
+                target="version-15"
+              elif [[ "$branch" == "version-16" || "$branch" == "version-16-beta" || "$branch" == "version-16-hotfix" ]]; then
+                target="version-16"
+              else
+                target="develop"
+              fi
+              f_sha=$(git ls-remote https://github.com/frappe/frappe "refs/heads/$target" 2>/dev/null | awk '{print substr($1,1,12)}')
+              e_sha=$(git ls-remote https://github.com/frappe/erpnext "refs/heads/$target" 2>/dev/null | awk '{print substr($1,1,12)}')
+              p_sha=$(git ls-remote https://github.com/frappe/payments HEAD 2>/dev/null | awk '{print substr($1,1,12)}')
+              deps_hash=$(sha256sum pyproject.toml | awk '{print substr($1,1,16)}')
+              schema_hash=$(git ls-files -s -- 'lending/**/doctype/**/*.json' 'lending/patches.txt' 'lending/hooks.py' 'lending/install.py' | sha256sum | awk '{print substr($1,1,16)}')
+              echo "bench_key=lending-bench-v3-${{ runner.os }}-py3.14-${f_sha}-${e_sha}-${p_sha}-${deps_hash}" >> "$GITHUB_OUTPUT"
+              echo "site_key=lending-site-v1-${{ runner.os }}-${f_sha}-${e_sha}-${p_sha}-${schema_hash}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache pip
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pip
-          key: ${{ runner.os }}-pip-${{ hashFiles('**/*requirements.txt') }}
-          restore-keys: |
-            ${{ runner.os }}-pip-
-            ${{ runner.os }}-
-      - name: Cache node modules
-        uses: actions/cache@v4
+      - parallel:
+          - name: Restore Pilot bench cache
+            id: bench-cache
+            uses: actions/cache/restore@v4
+            with:
+              path: |
+                /home/runner/pilot
+                ~/.local/share/uv/python
+                ~/.local/bin/uv
+              key: ${{ steps.cache-keys.outputs.bench_key }}
+
+          - name: Cache uv and pip
+            uses: actions/cache@v4
+            with:
+              path: |
+                ~/.cache/pip
+                ~/.cache/uv
+              key: ${{ runner.os }}-uv-pip-${{ hashFiles('**/*requirements.txt', '**/pyproject.toml') }}
+              restore-keys: |
+                ${{ runner.os }}-uv-pip-
+
+          - name: Restore site snapshot cache
+            id: site-cache
+            uses: actions/cache/restore@v4
+            with:
+              path: /home/runner/.cache/lending-mariadb-site
+              key: ${{ steps.cache-keys.outputs.site_key }}
+
+          - name: Restore test timings
+            uses: actions/cache/restore@v4
+            with:
+              path: ${{ runner.temp }}/test-timings.json
+              key: lending-test-timings-${{ github.run_id }}
+              restore-keys: lending-test-timings-
+
+      - name: Prepare Pilot bench
+        run: bash ${GITHUB_WORKSPACE}/.github/helper/install.sh
         env:
-          cache-name: cache-node-modules
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-build-${{ env.cache-name }}-
-            ${{ runner.os }}-build-
-            ${{ runner.os }}-
-
-      - name: Get yarn cache directory path
-        id: yarn-cache-dir-path
-        run: echo "::set-output name=dir::$(yarn cache dir)"
-
-      - uses: actions/cache@v4
-        id: yarn-cache
-        with:
-          path: ${{ steps.yarn-cache-dir-path.outputs.dir }}
-          key: ${{ runner.os }}-yarn-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-yarn-
-
-      - name: Install
-        run: |
-          bash ${GITHUB_WORKSPACE}/.github/helper/install.sh
-        env:
+          INSTALL_STAGE: bench
           BRANCH_TO_CLONE: ${{ env.LENDING_BRANCH }}
+          BENCH_HIT: ${{ steps.bench-cache.outputs.cache-hit }}
+
+      - name: Save Pilot bench cache
+        if: matrix.container == 1 && steps.bench-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            /home/runner/pilot
+            ~/.local/share/uv/python
+            ~/.local/bin/uv
+          key: ${{ steps.cache-keys.outputs.bench_key }}
+
+      - name: Install app and create site
+        run: bash ${GITHUB_WORKSPACE}/.github/helper/install.sh
+        env:
+          INSTALL_STAGE: site
+          BRANCH_TO_CLONE: ${{ env.LENDING_BRANCH }}
+          SITE_HIT: ${{ steps.site-cache.outputs.cache-hit }}
+
+      - name: Save site snapshot cache
+        if: matrix.container == 1 && steps.site-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: /home/runner/.cache/lending-mariadb-site
+          key: ${{ steps.cache-keys.outputs.site_key }}
 
       - name: Run Tests
-        run: cd ~/pilot/benches/frappe-bench/sites && ~/pilot/benches/frappe-bench/env/bin/python ../apps/lending/.github/helper/run_parallel_tests.py test_site ${{ matrix.container }} ${{ strategy.job-total }}
+        run: |
+          pilot -b frappe-bench frappe --site test_site run-tests \
+            --app lending \
+            --lightmode \
+            --workers 3 \
+            --shard "${{ matrix.container }}/${{ strategy.job-total }}" \
+            --retries 1 \
+            --coverage \
+            --timings-path "$RUNNER_TEMP/test-timings.json" \
+            --write-timings "$RUNNER_TEMP/test-timings-${{ matrix.container }}.json"
         env:
           TYPE: server
-          CAPTURE_COVERAGE: True
 
       - name: Show Pilot logs on failure
         if: ${{ failure() }}
         run: |
           cat "$RUNNER_TEMP/pilot.log" || true
           cat ~/pilot/benches/frappe-bench/logs/*.log || true
+
+      - name: Upload test timings
+        uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: timings-${{ matrix.container }}
+          path: ${{ runner.temp }}/test-timings-${{ matrix.container }}.json
+          if-no-files-found: ignore
+          retention-days: 1
 
       - name: Upload coverage data
         uses: actions/upload-artifact@v4
@@ -136,10 +197,30 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@v4
 
+      - name: Merge test timings
+        if: github.event_name != 'pull_request'
+        run: |
+          python3 -c '
+          import glob, json, os
+          merged = {}
+          for p in sorted(glob.glob("timings-*/test-timings-*.json")):
+              merged.update(json.load(open(p)))
+          if merged:
+              out = os.path.join(os.environ["RUNNER_TEMP"], "test-timings.json")
+              json.dump(dict(sorted(merged.items())), open(out, "w"), indent=2)
+          '
+
+      - name: Save test timings cache
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/test-timings.json
+          key: lending-test-timings-${{ github.run_id }}
+
       - name: Upload coverage data
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: true
           verbose: true
-
