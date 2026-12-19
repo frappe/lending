@@ -119,11 +119,12 @@
    "label": "Portal Theme Swatches"
   },
   {
+   "default": "Frappe",
    "fieldname": "portal_theme",
    "fieldtype": "Select",
    "hidden": 1,
    "label": "Portal Theme",
-   "options": "\nOcean\nNavy & Teal\nForest\nTeal & Orange\nRoyal\nPlum\nIndigo\nGraphite\nCustom"
+   "options": "\nFrappe\nOcean\nNavy & Teal\nForest\nTeal & Orange\nRoyal\nPlum\nIndigo\nGraphite\nCustom"
   },
   {
    "default": "System",
@@ -246,7 +247,7 @@
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-12-04 19:00:00.000000",
+ "modified": "2026-12-11 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Lending Settings",

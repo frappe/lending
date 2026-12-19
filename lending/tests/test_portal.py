@@ -100,7 +100,7 @@ from lending.portal.notifications import (
 	read_keys,
 	row_key,
 )
-from lending.portal.presets import PRESETS, resolve
+from lending.portal.presets import FRAPPE, PRESETS, resolve
 from lending.portal.preview import HOLDER as PREVIEW_HOLDER
 from lending.portal.preview import PARAM as PREVIEW_PARAM
 from lending.portal.print_formats import FORMATS, STATEMENT_FORMAT
@@ -1744,15 +1744,22 @@ class TestPortalBranding(LendingTestSuite):
 
 		self.assertIn("--portal-primary: #004c8f;", brand_payload()["brand_style"])
 
-	def test_the_theme_options_in_desk_are_the_presets_then_custom(self):
-		options = frappe.get_meta("Lending Settings").get_field("portal_theme").options.split("\n")
+	def test_the_theme_options_in_desk_are_frappe_the_presets_then_custom(self):
+		field = frappe.get_meta("Lending Settings").get_field("portal_theme")
 
-		self.assertEqual(options, ["", *PRESETS, "Custom"])
+		self.assertEqual(field.options.split("\n"), ["", FRAPPE, *PRESETS, "Custom"])
+		self.assertEqual(field.default, FRAPPE)
+
+	def test_frappe_paints_no_brand_colours_over_the_colour_fields(self):
+		set_branding(portal_theme=FRAPPE, portal_primary_color="#004c8f", portal_secondary_color="#ed232a")
+
+		self.assertEqual(brand_payload()["brand_style"], "")
+		self.assertEqual(get_theme_preview(FRAPPE, "#004c8f", "#ed232a"), "")
 
 	def test_the_custom_swatch_shows_the_button_the_portal_will_paint(self):
 		swatches = get_theme_swatches("#004b8e", "#ef6f21")
 
-		self.assertEqual(list(swatches), [*PRESETS, "Custom"])
+		self.assertEqual(list(swatches), [FRAPPE, *PRESETS, "Custom"])
 		self.assertEqual(swatches["Custom"]["light"]["button"], "#bd5618")
 		self.assertEqual(swatches["Forest"]["dark"]["band"], dark_tokens(*PRESETS["Forest"])["--portal-primary-soft"])
 
