@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Lending VERSION\n"
 "Report-Msgid-Bugs-To: contact@frappe.io\n"
-"POT-Creation-Date: 2026-12-14 01:12+0000\n"
-"PO-Revision-Date: 2026-12-14 01:12+0000\n"
+"POT-Creation-Date: 2026-12-20 15:22+0000\n"
+"PO-Revision-Date: 2026-12-20 15:22+0000\n"
 "Last-Translator: contact@frappe.io\n"
 "Language-Team: contact@frappe.io\n"
 "MIME-Version: 1.0\n"
@@ -30,7 +30,7 @@ msgstr ""
 msgid "% Of Total Portfolio"
 msgstr ""
 
-#: lending/portal/core.py:263 lending/portal/switcher.py:34
+#: lending/portal/core.py:262 lending/portal/switcher.py:34
 msgid "1 account"
 msgstr ""
 
@@ -43,7 +43,7 @@ msgstr ""
 msgid "1 entry from {1} to {2}"
 msgstr ""
 
-#: lending/portal/core.py:334 lending/portal/preview.py:308
+#: lending/portal/core.py:333 lending/portal/preview.py:308
 msgid "1 thing waiting on you"
 msgstr ""
 
@@ -186,7 +186,7 @@ msgid "Account Info"
 msgstr ""
 
 #: lending/loan_management/doctype/lending_settings/lending_settings.js:25
-#: lending/portal/core.py:270 lending/portal/core.py:306
+#: lending/portal/core.py:269 lending/portal/core.py:305
 #: lending/portal/preview.py:293
 msgid "Account overview"
 msgstr ""
@@ -279,7 +279,7 @@ msgstr ""
 msgid "Across 1 account"
 msgstr ""
 
-#: lending/portal/core.py:701
+#: lending/portal/core.py:700
 msgid "Across 1 live account"
 msgstr ""
 
@@ -288,7 +288,7 @@ msgstr ""
 msgid "Across {0} accounts"
 msgstr ""
 
-#: lending/portal/core.py:703
+#: lending/portal/core.py:702
 #, python-brace-format
 msgid "Across {0} live accounts"
 msgstr ""
@@ -298,7 +298,7 @@ msgstr ""
 msgid "Across {0} profiles"
 msgstr ""
 
-#: lending/portal/core.py:777 lending/portal/preview.py:219
+#: lending/portal/core.py:776 lending/portal/preview.py:219
 msgid "Action required"
 msgstr ""
 
@@ -377,7 +377,7 @@ msgstr ""
 msgid "Add your mutual funds"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2338
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2347
 msgid "Addition Interest Waiver Account is mandatory"
 msgstr ""
 
@@ -414,7 +414,7 @@ msgstr ""
 msgid "Additional Interest Income"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2354
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2363
 msgid "Additional Interest Income Account is mandatory"
 msgstr ""
 
@@ -424,7 +424,7 @@ msgstr ""
 msgid "Additional Interest Receivable"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2348
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2357
 msgid "Additional Interest Receivable Account is mandatory"
 msgstr ""
 
@@ -446,7 +446,7 @@ msgstr ""
 msgid "Additional Interest Waiver"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2357
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2366
 msgid "Additional Interest Waiver Account is mandatory"
 msgstr ""
 
@@ -564,7 +564,7 @@ msgstr ""
 msgid "After the Skip"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2428
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2437
 msgid "Against Account is mandatory"
 msgstr ""
 
@@ -613,7 +613,7 @@ msgstr ""
 msgid "All Loans"
 msgstr ""
 
-#: lending/portal/core.py:758
+#: lending/portal/core.py:757
 msgid "All accounts regular"
 msgstr ""
 
@@ -699,7 +699,7 @@ msgstr ""
 msgid "Amount Paid"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:440
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:441
 msgid "Amount Paid must equal the sum of Principal, Interest, Penalty, Charges, Unbooked Interest, and Unbooked Penalty."
 msgstr ""
 
@@ -721,20 +721,20 @@ msgstr ""
 msgid "Amount on which interest is calculated"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:985
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:993
 #, python-brace-format
 msgid "Amount paid ({0}) cannot be greater than available security deposit ({1})"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1098
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1106
 msgid "Amount paid cannot be greater than payable amount"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1106
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1114
 msgid "Amount paid cannot be less than payable amount for loan closure"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1089
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1097
 msgid "Amount paid cannot be zero"
 msgstr ""
 
@@ -1040,12 +1040,12 @@ msgstr ""
 msgid "Application Date"
 msgstr ""
 
-#: lending/portal/applications.py:286 lending/portal/core.py:1018
+#: lending/portal/applications.py:286 lending/portal/core.py:1017
 #: lending/portal/preview.py:272
 msgid "Application started"
 msgstr ""
 
-#: lending/portal/core.py:1030
+#: lending/portal/core.py:1029
 msgid "Application submitted"
 msgstr ""
 
@@ -1077,14 +1077,6 @@ msgstr ""
 
 #: lending/portal/applications.py:125
 msgid "Apply for a loan and you can follow it here."
-msgstr ""
-
-#. Option for the 'Outcome' (Select) field in DocType 'Decision Rule'
-#. Option for the 'Decision' (Select) field in DocType 'Loan Decision'
-#: lending/loan_management/doctype/loan_installment_skip_request/loan_installment_skip_request.js:45
-#: lending/loan_origination/doctype/decision_rule/decision_rule.json:65
-#: lending/loan_origination/doctype/loan_decision/loan_decision.json:118
-msgid "Approve"
 msgstr ""
 
 #. Label of the portal_loan_approval (Select) field in DocType 'Lending
@@ -1369,12 +1361,12 @@ msgstr ""
 msgid "Bank Account Verification Adapter"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3572
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3582
 #, python-brace-format
 msgid "Bank Transaction {0} is already fully reconciled"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3600
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3610
 #, python-brace-format
 msgid "Bank Transaction {0} is from {1} {2}, not from the applicant of Loan {3}"
 msgstr ""
@@ -1672,7 +1664,7 @@ msgstr ""
 msgid "Cannot cancel Loan Repayment Schedule {0} while Loan Restructure {1} is submitted. Cancel the Loan Restructure first."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:737
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:738
 #, python-brace-format
 msgid "Cannot cancel a payment dated on or before {0}, the date of Normal Restructure {1}. Cancel the Loan Restructure first."
 msgstr ""
@@ -1700,7 +1692,7 @@ msgstr ""
 msgid "Cannot create loan until application is approved"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2712
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2722
 #, python-brace-format
 msgid "Cannot make Advance or Pre Payments during moratorium period. (Moratorium End Date: {}, Posting Date: {})"
 msgstr ""
@@ -1822,7 +1814,7 @@ msgstr ""
 msgid "Charge Payment"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3611
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3621
 msgid "Charge Payment needs the charges to pay against. Use Edit in Full Page to select them before submitting."
 msgstr ""
 
@@ -2258,11 +2250,6 @@ msgstr ""
 msgid "Completed Tenure"
 msgstr ""
 
-#. Label of the components (Table) field in DocType 'Loan Demand Offset Order'
-#: lending/loan_management/doctype/loan_demand_offset_order/loan_demand_offset_order.json:22
-msgid "Components"
-msgstr ""
-
 #: lending/loan_management/doctype/loan_security_assignment/loan_security_assignment.js:116
 #: lending/loan_management/doctype/loan_security_assignment/loan_security_assignment.js:304
 msgid "Confirm Lien"
@@ -2319,7 +2306,7 @@ msgid "Contact details and address can be corrected. Name and tax id come from y
 msgstr ""
 
 #: lending/portal/applications.py:73 lending/portal/applications.py:148
-#: lending/portal/core.py:493 lending/portal/preview.py:402
+#: lending/portal/core.py:492 lending/portal/preview.py:402
 #: lending/portal/preview.py:553 lending/portal/profile.py:50
 msgid "Contact us"
 msgstr ""
@@ -2338,7 +2325,7 @@ msgstr ""
 msgid "Copied from the report so a later pull cannot rewrite this decision."
 msgstr ""
 
-#: lending/portal/core.py:473
+#: lending/portal/core.py:472
 #, python-brace-format
 msgid "Copyright © {0} {1}. All rights reserved."
 msgstr ""
@@ -2368,7 +2355,7 @@ msgstr ""
 msgid "Cost Center"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3628
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3638
 #, python-brace-format
 msgid "Cost Center {0} does not belong to company {1}"
 msgstr ""
@@ -2418,7 +2405,7 @@ msgstr ""
 msgid "Credit Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2486
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2495
 msgid "Credit Account is mandatory"
 msgstr ""
 
@@ -2589,7 +2576,7 @@ msgstr ""
 msgid "Customer Refund Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2376
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2385
 msgid "Customer Refund Account is mandatory"
 msgstr ""
 
@@ -2603,6 +2590,10 @@ msgstr ""
 #: lending/loan_management/sidebar/lending/lending.json:205
 #: lending/workspace_sidebar/lending.json:193
 msgid "DPD Log"
+msgstr ""
+
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:837
+msgid "Date Before Migration"
 msgstr ""
 
 #. Label of the date_of_birth (Date) field in DocType 'Loan Lead'
@@ -3065,16 +3056,16 @@ msgstr ""
 msgid "Download {0} certificate"
 msgstr ""
 
-#: lending/portal/core.py:733 lending/portal/preview.py:298
+#: lending/portal/core.py:732 lending/portal/preview.py:298
 #, python-brace-format
 msgid "Due in {0} days"
 msgstr ""
 
-#: lending/portal/core.py:731
+#: lending/portal/core.py:730
 msgid "Due today"
 msgstr ""
 
-#: lending/portal/core.py:697
+#: lending/portal/core.py:696
 #, python-brace-format
 msgid "Due {0}"
 msgstr ""
@@ -3688,12 +3679,12 @@ msgstr ""
 msgid "Full Settlement Job"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1047
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1055
 #, python-brace-format
 msgid "Full Settlement cannot be backdated. The value date {0} cannot be earlier than the last repayment value date {1} ({2})."
 msgstr ""
 
-#: lending/portal/core.py:693 lending/portal/core.py:721
+#: lending/portal/core.py:692 lending/portal/core.py:720
 msgid "Fully drawn"
 msgstr ""
 
@@ -3914,7 +3905,7 @@ msgstr ""
 msgid "Income Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1083
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1091
 msgid "Incorrect repayment type, please write off the loan first"
 msgstr ""
 
@@ -3972,11 +3963,11 @@ msgstr ""
 #: lending/loan_management/doctype/loan_repayment_schedule/loan_repayment_schedule.json:128
 #: lending/loan_management/doctype/loan_restructure/loan_restructure.json:289
 #: lending/loan_origination/doctype/loan_lead/loan_lead.json:203
-#: lending/portal/core.py:357 lending/portal/preview.py:314
+#: lending/portal/core.py:356 lending/portal/preview.py:314
 msgid "Initiated"
 msgstr ""
 
-#: lending/portal/core.py:860 lending/portal/preview.py:217
+#: lending/portal/core.py:859 lending/portal/preview.py:217
 #, python-brace-format
 msgid "Initiated on {0}"
 msgstr ""
@@ -4139,7 +4130,7 @@ msgstr ""
 msgid "Interest Income Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2294
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2303
 msgid "Interest Income Account is mandatory"
 msgstr ""
 
@@ -4168,7 +4159,7 @@ msgstr ""
 msgid "Interest Receivable Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2289
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2298
 msgid "Interest Receivable Account is mandatory"
 msgstr ""
 
@@ -4196,7 +4187,7 @@ msgstr ""
 msgid "Interest Waiver Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2371
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2380
 msgid "Interest Waiver Account is mandatory"
 msgstr ""
 
@@ -4226,7 +4217,7 @@ msgstr ""
 msgid "Interest rate"
 msgstr ""
 
-#: lending/portal/core.py:653 lending/portal/preview.py:173
+#: lending/portal/core.py:652 lending/portal/preview.py:173
 #, python-brace-format
 msgid "Interest {0}"
 msgstr ""
@@ -4248,7 +4239,7 @@ msgstr ""
 msgid "Internal: JSON list of [doctype, name] pairs for cancelled source docs whose reversal this voucher captured. Used on cancel to reopen exactly those docs, not every cancelled doc in the period."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:913
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:914
 msgid "Invalid Loan Disbursement linked for payment"
 msgstr ""
 
@@ -4511,7 +4502,7 @@ msgstr ""
 msgid "LTV by Loan"
 msgstr ""
 
-#: lending/portal/core.py:268 lending/portal/preview.py:291
+#: lending/portal/core.py:267 lending/portal/preview.py:291
 msgid "Last 60 days"
 msgstr ""
 
@@ -4817,9 +4808,9 @@ msgstr ""
 msgid "Loan Account and Payment Account cannot be same"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2285
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2315
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2343
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2294
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2324
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2352
 msgid "Loan Account is mandatory"
 msgstr ""
 
@@ -4829,7 +4820,7 @@ msgstr ""
 msgid "Loan Accounts"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:1245
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:1322
 #, python-brace-format
 msgid "Loan Accrual Frequency not set for company {0}"
 msgstr ""
@@ -5173,7 +5164,7 @@ msgstr ""
 msgid "Loan Disbursement ID"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3619
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3629
 #, python-brace-format
 msgid "Loan Disbursement {0} is not a submitted disbursement of Loan {1}"
 msgstr ""
@@ -5274,7 +5265,7 @@ msgid "Loan Management"
 msgstr ""
 
 #. Name of a role
-#: lending/collateral/doctype/mutual_fund_holding/mutual_fund_holding.json:216
+#: lending/collateral/doctype/mutual_fund_holding/mutual_fund_holding.json:214
 #: lending/loan_management/doctype/collection_case/collection_case.json:216
 #: lending/loan_management/doctype/collection_case_log/collection_case_log.json:109
 #: lending/loan_management/doctype/days_past_due_log/days_past_due_log.json:85
@@ -5669,12 +5660,12 @@ msgstr ""
 msgid "Loan Repayment and Closure"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3569
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3579
 msgid "Loan Repayment can only be created against a deposit"
 msgstr ""
 
 #. Name of a role
-#: lending/collateral/doctype/mutual_fund_holding/mutual_fund_holding.json:226
+#: lending/collateral/doctype/mutual_fund_holding/mutual_fund_holding.json:224
 #: lending/loan_management/doctype/days_past_due_log/days_past_due_log.json:95
 #: lending/loan_management/doctype/loan/loan.json:805
 #: lending/loan_management/doctype/loan_application/loan_application.json:484
@@ -6186,11 +6177,11 @@ msgstr ""
 msgid "Loan amount is mandatory"
 msgstr ""
 
-#: lending/portal/core.py:952 lending/portal/preview.py:191
+#: lending/portal/core.py:951 lending/portal/preview.py:191
 msgid "Loan amount received"
 msgstr ""
 
-#: lending/portal/core.py:399
+#: lending/portal/core.py:398
 msgid "Loan application"
 msgstr ""
 
@@ -6207,7 +6198,7 @@ msgstr ""
 msgid "Loan product"
 msgstr ""
 
-#: lending/portal/core.py:780 lending/portal/core.py:1043
+#: lending/portal/core.py:779 lending/portal/core.py:1042
 msgid "Loan sanctioned"
 msgstr ""
 
@@ -6216,12 +6207,12 @@ msgstr ""
 msgid "Loan {0} closed"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3592
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3602
 #, python-brace-format
 msgid "Loan {0} does not belong to the company of Bank Account {1}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3585
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3595
 #, python-brace-format
 msgid "Loan {0} does not exist"
 msgstr ""
@@ -6241,12 +6232,12 @@ msgstr ""
 msgid "Loan {0} is in moratorium until {1}. The proceeds exceed the dues of {2} but do not close the loan, so apply them with a Proceeds Date after the moratorium ends"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3588
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3598
 #, python-brace-format
 msgid "Loan {0} must be submitted"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1071
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1079
 #, python-brace-format
 msgid "Loan {0}: Cannot post {1} after Full Settlement. Only Interest, Penalty, or Charges Waiver can be posted after a Full Settlement."
 msgstr ""
@@ -6540,7 +6531,7 @@ msgstr ""
 msgid "Mode Of Payment"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3625
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3635
 #, python-brace-format
 msgid "Mode of Payment {0} does not exist"
 msgstr ""
@@ -6804,16 +6795,16 @@ msgstr ""
 msgid "Next Action Date"
 msgstr ""
 
-#: lending/portal/core.py:568 lending/portal/preview.py:243
+#: lending/portal/core.py:567 lending/portal/preview.py:243
 #, python-brace-format
 msgid "Next due {0} · {1}"
 msgstr ""
 
-#: lending/portal/core.py:266 lending/portal/preview.py:289
+#: lending/portal/core.py:265 lending/portal/preview.py:289
 msgid "Next four instalments"
 msgstr ""
 
-#: lending/portal/core.py:400
+#: lending/portal/core.py:399
 msgid "Next repayment"
 msgstr ""
 
@@ -6860,7 +6851,7 @@ msgstr ""
 msgid "No active repayment schedule found for Loan {0}"
 msgstr ""
 
-#: lending/portal/core.py:292
+#: lending/portal/core.py:291
 msgid "No activity"
 msgstr ""
 
@@ -6912,7 +6903,7 @@ msgstr ""
 msgid "No line holds mutual fund units as a Statement of Account"
 msgstr ""
 
-#: lending/portal/core.py:297 lending/portal/core.py:739
+#: lending/portal/core.py:296 lending/portal/core.py:738
 msgid "No live accounts"
 msgstr ""
 
@@ -7032,7 +7023,7 @@ msgstr ""
 msgid "Not permitted to read {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3095
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3105
 msgid "Not permitted to view one or more of the selected loans"
 msgstr ""
 
@@ -7045,7 +7036,7 @@ msgid "Not stated"
 msgstr ""
 
 #: lending/portal/applications.py:189 lending/portal/apply.py:853
-#: lending/portal/core.py:825
+#: lending/portal/core.py:824
 msgid "Not taken forward"
 msgstr ""
 
@@ -7067,8 +7058,8 @@ msgstr ""
 msgid "Nothing below has been saved. No Loan Decision was created and {0} was not touched."
 msgstr ""
 
-#: lending/portal/core.py:291 lending/portal/core.py:294
-#: lending/portal/core.py:697 lending/portal/loans.py:228
+#: lending/portal/core.py:290 lending/portal/core.py:293
+#: lending/portal/core.py:696 lending/portal/loans.py:228
 msgid "Nothing due"
 msgstr ""
 
@@ -7076,7 +7067,7 @@ msgstr ""
 msgid "Nothing has happened yet"
 msgstr ""
 
-#: lending/portal/core.py:345
+#: lending/portal/core.py:344
 msgid "Nothing in progress"
 msgstr ""
 
@@ -7568,7 +7559,7 @@ msgstr ""
 msgid "Partner Interest Share"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2490
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2499
 msgid "Partner Interest Share is mandatory"
 msgstr ""
 
@@ -7646,7 +7637,7 @@ msgstr ""
 msgid "Payable Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2488
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2497
 msgid "Payable Account is mandatory"
 msgstr ""
 
@@ -7677,9 +7668,9 @@ msgstr ""
 msgid "Payment Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2296
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2465
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2605
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2305
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2474
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2615
 msgid "Payment Account is mandatory"
 msgstr ""
 
@@ -7713,11 +7704,11 @@ msgstr ""
 msgid "Payment Type"
 msgstr ""
 
-#: lending/portal/core.py:932 lending/portal/preview.py:201
+#: lending/portal/core.py:931 lending/portal/preview.py:201
 msgid "Payment made"
 msgstr ""
 
-#: lending/portal/core.py:752
+#: lending/portal/core.py:751
 msgid "Payment overdue"
 msgstr ""
 
@@ -7786,7 +7777,7 @@ msgstr ""
 msgid "Penalty Income Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2325
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2334
 msgid "Penalty Income Account is mandatory"
 msgstr ""
 
@@ -7812,7 +7803,7 @@ msgstr ""
 msgid "Penalty Receivable Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2319
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2328
 msgid "Penalty Receivable Account is mandatory"
 msgstr ""
 
@@ -7836,6 +7827,11 @@ msgstr ""
 
 #: lending/loan_management/doctype/loan_restructure/loan_restructure.py:488
 msgid "Penalty Waiver cannot be greater than overdue penalty interest"
+msgstr ""
+
+#: lending/loan_management/doctype/loan_interest_accrual/loan_interest_accrual.py:834
+#, python-brace-format
+msgid "Penalty of loan {0} till {1} was booked as one entry while migrating, so the date must be after {1}."
 msgstr ""
 
 #: lending/loan_management/report/loan_statement_of_account/loan_statement_of_account.py:295
@@ -8042,7 +8038,7 @@ msgstr ""
 msgid "Please leave us at least an email address or a mobile number."
 msgstr ""
 
-#: lending/portal/core.py:84 lending/portal/core.py:790
+#: lending/portal/core.py:83 lending/portal/core.py:789
 msgid "Please log in to view your account."
 msgstr ""
 
@@ -8080,7 +8076,7 @@ msgstr ""
 msgid "Please select Company."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:904
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:905
 msgid "Please select Loan Disbursement for Line of Credit repayment"
 msgstr ""
 
@@ -8139,7 +8135,7 @@ msgstr ""
 msgid "Please set Broken Period Interest Recovery Account for the Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2380
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2389
 #, python-brace-format
 msgid "Please set Customer Refund Account in Loan Product {0}"
 msgstr ""
@@ -8164,7 +8160,7 @@ msgstr ""
 msgid "Please set Payment Account for the Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:886
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:887
 msgid "Please set Payroll Payable Account in Loan Repayment"
 msgstr ""
 
@@ -8178,7 +8174,7 @@ msgstr ""
 msgid "Please set Penalty Income Account in Loan Product {0}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:642
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:643
 #, python-brace-format
 msgid "Please set Write Off Recovery Account in Loan Product {0}"
 msgstr ""
@@ -8207,7 +8203,7 @@ msgstr ""
 msgid "Please set {0} in Loan Product {1} to move the overdue interest of NPA loans to suspense"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2656
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2666
 #, python-brace-format
 msgid "Please set {0} in either Company or Loan Product"
 msgstr ""
@@ -8471,7 +8467,7 @@ msgstr ""
 msgid "Posting Date (End Date)"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3637
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3647
 msgid "Posting Date and Reference Date must be valid dates"
 msgstr ""
 
@@ -8536,7 +8532,7 @@ msgstr ""
 msgid "Pre-qualified"
 msgstr ""
 
-#: lending/portal/core.py:828
+#: lending/portal/core.py:827
 msgid "Pre-qualified, awaiting your application"
 msgstr ""
 
@@ -8714,12 +8710,12 @@ msgstr ""
 msgid "Principal Overdue"
 msgstr ""
 
-#: lending/portal/core.py:652 lending/portal/preview.py:172
+#: lending/portal/core.py:651 lending/portal/preview.py:172
 #, python-brace-format
 msgid "Principal {0}"
 msgstr ""
 
-#: lending/portal/core.py:649 lending/portal/preview.py:171
+#: lending/portal/core.py:648 lending/portal/preview.py:171
 #, python-brace-format
 msgid "Principal {0} · Interest {1}"
 msgstr ""
@@ -9239,7 +9235,7 @@ msgstr ""
 msgid "Reference Number"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3631
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3641
 msgid "Reference Number cannot be longer than 140 characters"
 msgstr ""
 
@@ -9589,12 +9585,12 @@ msgstr ""
 msgid "Repayment Type"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3606
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3616
 #, python-brace-format
 msgid "Repayment Type {0} cannot be created from a Bank Transaction"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1025
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1033
 msgid "Repayment cannot be made for closed loan"
 msgstr ""
 
@@ -9602,7 +9598,7 @@ msgstr ""
 msgid "Repayment periods is mandatory for term loans"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1080
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1088
 msgid "Repayment type can only be Write Off Recovery or Write Off Settlement"
 msgstr ""
 
@@ -9637,7 +9633,7 @@ msgstr ""
 msgid "Repost Date"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:57
+#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:61
 #, python-brace-format
 msgid "Repost Date must be after {0}, the date of Normal Restructure {1}. Payments made before a restructure cannot be posted again on the new schedule."
 msgstr ""
@@ -9760,7 +9756,7 @@ msgstr ""
 msgid "Revoke Lien"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2467
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2476
 msgid "Round Off Account is mandatory"
 msgstr ""
 
@@ -10594,11 +10590,11 @@ msgstr ""
 msgid "Strategy Type"
 msgstr ""
 
-#: lending/portal/core.py:882
+#: lending/portal/core.py:881
 msgid "Submit to start the review"
 msgstr ""
 
-#: lending/portal/core.py:880 lending/portal/preview.py:223
+#: lending/portal/core.py:879 lending/portal/preview.py:223
 #, python-brace-format
 msgid "Submit to start the review · {0} documents attached"
 msgstr ""
@@ -10768,7 +10764,7 @@ msgstr ""
 msgid "The Loan Demand or Sales Invoice that charges the borrower. Cancelling the sale cancels it"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1129
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1137
 #, python-brace-format
 msgid "The Loan Disbursement {0} has been closed."
 msgstr ""
@@ -10779,7 +10775,7 @@ msgstr ""
 msgid "The account statement the folio details come from"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1011
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1019
 #, python-brace-format
 msgid "The amount paid ({0}) cannot be greater than the payable amount ({1}) for Security Deposit Adjustment repayments."
 msgstr ""
@@ -10863,12 +10859,12 @@ msgstr ""
 msgid "The folio these units are sold from. Left empty, it is filled from the folios pledged against the loan, oldest pledge first"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3714
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3724
 #, python-brace-format
 msgid "The following disbursements do not exist or are not submitted: {}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3700
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:3710
 #, python-brace-format
 msgid "The following loans do not exist: {}"
 msgstr ""
@@ -10970,7 +10966,7 @@ msgstr ""
 msgid "The registry's reference for the redemption of the pledged mutual fund units"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:595
+#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:600
 msgid "The repost did not finish and has been reset to Draft:"
 msgstr ""
 
@@ -11070,11 +11066,11 @@ msgstr ""
 msgid "This loan is not open for a disbursement."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:99
+#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:103
 msgid "This repost covers more than 6 months and has been enqueued as a background job. Track its progress on the Status field. If it fails while processing, the system adds a comment with the error."
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:90
+#: lending/loan_management/doctype/loan_repayment_repost/loan_repayment_repost.py:94
 #, python-brace-format
 msgid "This repost is already {0}. Wait for it to finish before submitting again."
 msgstr ""
@@ -11263,7 +11259,7 @@ msgstr ""
 msgid "Total net payable amount is {0} and total adjustment amount is {1}. For Manual or Internal Foreclosure, shortfall {2} exceeds the allowed write-off limit of {3} as per the Loan Product Auto Write Off Amount."
 msgstr ""
 
-#: lending/portal/core.py:401
+#: lending/portal/core.py:400
 msgid "Total outstanding"
 msgstr ""
 
@@ -11276,16 +11272,16 @@ msgstr ""
 msgid "Total payable"
 msgstr ""
 
-#: lending/portal/core.py:402
+#: lending/portal/core.py:401
 msgid "Total sanctioned"
 msgstr ""
 
-#: lending/portal/core.py:721
+#: lending/portal/core.py:720
 #, python-brace-format
 msgid "Total sanctioned {0} · {1}"
 msgstr ""
 
-#: lending/portal/core.py:716
+#: lending/portal/core.py:715
 #, python-brace-format
 msgid "Total sanctioned {0} · {1} undrawn"
 msgstr ""
@@ -11595,7 +11591,7 @@ msgstr ""
 msgid "Value Date"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:938
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:946
 #, python-brace-format
 msgid "Value Date must be after {0}, the date of Normal Restructure {1}."
 msgstr ""
@@ -11643,8 +11639,8 @@ msgstr ""
 msgid "View a personalized offer before you decide anything."
 msgstr ""
 
-#: lending/portal/core.py:270 lending/portal/core.py:306
-#: lending/portal/core.py:389 lending/portal/preview.py:293
+#: lending/portal/core.py:269 lending/portal/core.py:305
+#: lending/portal/core.py:388 lending/portal/preview.py:293
 msgid "View payment details"
 msgstr ""
 
@@ -11680,7 +11676,7 @@ msgstr ""
 msgid "Waived amount {0} cannot be greater than outstanding amount {1}"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1113
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:1121
 #, python-brace-format
 msgid "Waived {0} amount {1} cannot be greater than overdue amount {2}"
 msgstr ""
@@ -11690,7 +11686,7 @@ msgstr ""
 msgid "Waiver Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2616
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2626
 #, python-brace-format
 msgid "Waiver account not set for charge {0} in Loan Product {1}"
 msgstr ""
@@ -11913,7 +11909,7 @@ msgstr ""
 msgid "Will do a deduplication check and auto create a customer when a lead is converted to applicaiton  "
 msgstr ""
 
-#: lending/portal/applications.py:248 lending/portal/core.py:830
+#: lending/portal/applications.py:248 lending/portal/core.py:829
 msgid "With our team"
 msgstr ""
 
@@ -11972,7 +11968,7 @@ msgstr ""
 msgid "Write Off Recovery Account"
 msgstr ""
 
-#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2406
+#: lending/loan_management/doctype/loan_repayment/loan_repayment.py:2415
 msgid "Write Off Recovery Account is mandatory"
 msgstr ""
 
@@ -12062,7 +12058,7 @@ msgstr ""
 msgid "You have to be at least {0} to apply."
 msgstr ""
 
-#: lending/portal/core.py:1019 lending/portal/preview.py:273
+#: lending/portal/core.py:1018 lending/portal/preview.py:273
 msgid "You started a new loan application."
 msgstr ""
 
@@ -12083,7 +12079,7 @@ msgstr ""
 msgid "Your application"
 msgstr ""
 
-#: lending/portal/core.py:1031
+#: lending/portal/core.py:1030
 msgid "Your application has been submitted."
 msgstr ""
 
@@ -12111,7 +12107,7 @@ msgstr ""
 msgid "Your indicative offer"
 msgstr ""
 
-#: lending/portal/core.py:380
+#: lending/portal/core.py:379
 msgid "Your loan application process has started"
 msgstr ""
 
@@ -12119,7 +12115,7 @@ msgstr ""
 msgid "Your loan has been approved. We will get in touch with you about the disbursal."
 msgstr ""
 
-#: lending/portal/core.py:1044
+#: lending/portal/core.py:1043
 msgid "Your loan has been sanctioned."
 msgstr ""
 
@@ -12307,7 +12303,7 @@ msgstr ""
 msgid "{0} (coming soon)"
 msgstr ""
 
-#: lending/portal/core.py:263 lending/portal/preview.py:287
+#: lending/portal/core.py:262 lending/portal/preview.py:287
 #: lending/portal/switcher.py:34
 #, python-brace-format
 msgid "{0} accounts"
@@ -12373,7 +12369,7 @@ msgstr ""
 msgid "{0} has changed since this decision was drafted. Save the decision again so it is made on what you are approving."
 msgstr ""
 
-#: lending/portal/core.py:265 lending/portal/core.py:361
+#: lending/portal/core.py:264 lending/portal/core.py:360
 #: lending/portal/preview.py:288
 #, python-brace-format
 msgid "{0} in progress"
@@ -12476,7 +12472,7 @@ msgstr ""
 msgid "{0} of {1} found · add a word to narrow it"
 msgstr ""
 
-#: lending/portal/core.py:719
+#: lending/portal/core.py:718
 #, python-brace-format
 msgid "{0} of {1} principal repaid"
 msgstr ""
@@ -12512,12 +12508,12 @@ msgstr ""
 msgid "{0} should be between 1 and 99"
 msgstr ""
 
-#: lending/portal/core.py:334
+#: lending/portal/core.py:333
 #, python-brace-format
 msgid "{0} things waiting on you"
 msgstr ""
 
-#: lending/portal/core.py:576 lending/portal/core.py:693
+#: lending/portal/core.py:575 lending/portal/core.py:692
 #: lending/portal/preview.py:246
 #, python-brace-format
 msgid "{0} undrawn"
@@ -12553,12 +12549,12 @@ msgstr ""
 msgid "{0} {1} mandatory when Loan Accounting is enabled for {2}"
 msgstr ""
 
-#: lending/portal/core.py:411 lending/portal/preview.py:257
+#: lending/portal/core.py:410 lending/portal/preview.py:257
 #, python-brace-format
 msgid "{0} · figures as on {1}"
 msgstr ""
 
-#: lending/portal/core.py:665 lending/portal/notifications.py:130
+#: lending/portal/core.py:664 lending/portal/notifications.py:130
 #, python-brace-format
 msgid "{0} · {1}"
 msgstr ""
