@@ -1219,6 +1219,22 @@ def get_per_day_interest(
 	return flt((principal_amount * rate_of_interest) / (year_divisor * 100))
 
 
+def get_interest_days(no_of_days, posting_date, convention):
+	"""Count interest days in a calendar interval ending on posting_date (inclusive)."""
+	if no_of_days <= 0:
+		return 0
+	if convention not in ("30/360", "30/365"):
+		return no_of_days
+
+	def days_through(date):
+		# The 31st adds no interest. February's last day completes the 30-day month.
+		day = 30 if date == get_last_day(date) else date.day
+		return date.year * 360 + (date.month - 1) * 30 + day
+
+	end = getdate(posting_date)
+	return days_through(end) - days_through(add_days(end, -no_of_days))
+
+
 def get_interest_amount(
 	no_of_days,
 	principal_amount=None,
@@ -1236,8 +1252,7 @@ def get_interest_amount(
 			principal_amount, rate_of_interest, company, posting_date, interest_day_count_convention
 		)
 
-	if interest_day_count_convention == "30/365" or interest_day_count_convention == "30/360":
-		no_of_days = 30
+	no_of_days = get_interest_days(no_of_days, posting_date, interest_day_count_convention)
 
 	return interest_per_day * no_of_days
 
