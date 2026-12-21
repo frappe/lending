@@ -1550,6 +1550,7 @@ class LoanRepayment(LoanController):
 			"Security Deposit Adjustment",
 			"Interest Waiver",
 			"Penalty Waiver",
+			"Charge Payment",
 		):
 			loan = frappe.qb.DocType("Loan")
 
