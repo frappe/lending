@@ -154,6 +154,10 @@ class TestLoanDisbursement(LendingTestSuite):
 		self.assertEqual(flt(get_not_reflected(yesterday) - not_reflected_before), -net_amount)
 		self.assertIsNone(get_uncleared_entry(nowdate()))
 
+		# not counted once this bank is not its Disbursement Account
+		disbursement.db_set("disbursement_account", "Payment Account - _TC")
+		self.assertEqual(get_not_reflected(yesterday), not_reflected_before)
+
 	def test_bank_reconciliation_for_disbursement_posted_on_disbursement_date(self):
 		loan = create_loan(
 			"_Test Customer 1",
