@@ -309,11 +309,15 @@ def get_amounts_not_reflected_in_system_for_bank_reconciliation_statement(filter
 
 
 def get_loan_bank_gl_query(doctype, account):
-	"""Bank GL rows of submitted loan entries, with their posting date and net amount."""
+	"""Bank GL rows of submitted loan entries that the bank screens list, with posting date and net amount."""
 	loan_doc = frappe.qb.DocType(doctype)
 	gl_entry = frappe.qb.DocType("GL Entry")
+	if doctype == "Loan Disbursement":
+		account_field = loan_doc.disbursement_account
+	else:
+		account_field = loan_doc.payment_account
 
-	return (
+	query = (
 		frappe.qb.from_(gl_entry)
 		.inner_join(loan_doc)
 		.on(loan_doc.name == gl_entry.voucher_no)
@@ -321,7 +325,13 @@ def get_loan_bank_gl_query(doctype, account):
 		.where(gl_entry.account == account)
 		.where(gl_entry.is_cancelled == 0)
 		.where(loan_doc.docstatus == 1)
+		.where(account_field == account)
 	)
+
+	if doctype == "Loan Repayment" and frappe.db.has_column("Loan Repayment", "repay_from_salary"):
+		query = query.where(loan_doc.repay_from_salary == 0)
+
+	return query
 
 
 def get_ld_bank_amount(loan_disbursement, account):
