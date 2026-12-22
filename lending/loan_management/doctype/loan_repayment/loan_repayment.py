@@ -1041,6 +1041,9 @@ class LoanRepayment(LoanController):
 		]:
 			frappe.throw(_("Repayment cannot be made for closed loan"))
 
+		if self.repayment_type == "Principal Capitalization" and not self.loan_restructure:
+			frappe.throw(_("Principal Capitalization can only be done through Loan Restructure"))
+
 		if self.repayment_type == "Full Settlement":
 			filters = {
 				"against_loan": self.against_loan,
