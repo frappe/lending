@@ -1,12 +1,7 @@
 import frappe
 from frappe.query_builder.custom import ConstantColumn
-<<<<<<< HEAD
-from frappe.query_builder.functions import Coalesce, Sum
-from frappe.utils import flt, getdate
-=======
 from frappe.query_builder.functions import Coalesce, Date, Max, Min, Sum
 from frappe.utils import add_days, cint, flt, getdate
->>>>>>> 31ceaad (fix: use posting date for loan entries in bank reconciliation and clearance)
 
 import erpnext
 
