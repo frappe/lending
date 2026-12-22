@@ -23,9 +23,10 @@ class TestLoanMandate(LendingTestSuite):
 
 	def setUp(self):
 		# a refused call commits to keep its log, which would keep test data
-		patcher = patch.object(frappe.db, "commit")
-		patcher.start()
-		self.addCleanup(patcher.stop)
+		# an Error Log is written outside the test transaction, so it would stay after the test
+		for patcher in (patch.object(frappe.db, "commit"), patch.object(frappe, "log_error")):
+			patcher.start()
+			self.addCleanup(patcher.stop)
 		install_fake_adapter()
 
 	def test_crn_is_made_and_fits_the_provider_limit(self):
