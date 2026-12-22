@@ -42,9 +42,10 @@ class TestMandatePresentation(LendingTestSuite):
 
 	def setUp(self):
 		# the daily job commits after each mandate, which would keep test data
-		patcher = patch.object(frappe.db, "commit")
-		patcher.start()
-		self.addCleanup(patcher.stop)
+		# an Error Log is written outside the test transaction, so it would stay after the test
+		for patcher in (patch.object(frappe.db, "commit"), patch.object(frappe, "log_error")):
+			patcher.start()
+			self.addCleanup(patcher.stop)
 		install_fake_adapter()
 		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 1)
 		frappe.db.set_single_value("Lending Settings", "presentation_lead_days", 2)
@@ -337,9 +338,9 @@ class TestMandateBounce(LendingTestSuite):
 				).insert(ignore_permissions=True)
 
 	def setUp(self):
-		patcher = patch.object(frappe.db, "commit")
-		patcher.start()
-		self.addCleanup(patcher.stop)
+		for patcher in (patch.object(frappe.db, "commit"), patch.object(frappe, "log_error")):
+			patcher.start()
+			self.addCleanup(patcher.stop)
 		install_fake_adapter()
 		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 1)
 

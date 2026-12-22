@@ -28,9 +28,10 @@ class TestCollectionSettlement(LendingTestSuite):
 
 	def setUp(self):
 		# a settlement commits what the provider said before it reads the debits
-		patcher = patch.object(frappe.db, "commit")
-		patcher.start()
-		self.addCleanup(patcher.stop)
+		# an Error Log is written outside the test transaction, so it would stay after the test
+		for patcher in (patch.object(frappe.db, "commit"), patch.object(frappe, "log_error")):
+			patcher.start()
+			self.addCleanup(patcher.stop)
 		install_fake_adapter()
 
 		mandate = make_mandate(self.loan.name, mandate_type="TestRail")
