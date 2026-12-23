@@ -1236,6 +1236,20 @@ class TestPortalSignUp(LendingTestSuite):
 
 		self.assertIn(offer["reference"], [row.name for row in leads_for_login()])
 
+	def test_a_guest_enquiry_shows_only_once_its_email_is_proven(self):
+		earlier = self.apply_as(PERSON_EMAIL, "9812340131")["reference"]
+		self.open_account(self.apply_as(PERSON_EMAIL, "9812340131"))
+		# Someone else types the borrower's email on their own enquiry.
+		typed = self.apply_as(PERSON_EMAIL, "9812340132", pan="ZZZZZ9999Z")["reference"]
+
+		frappe.set_user(PERSON_EMAIL)
+		frappe.local.form_dict = frappe._dict()
+		shown = [row.name for row in leads_for_login()]
+
+		self.assertIn(earlier, shown)
+		self.assertNotIn(typed, shown)
+		self.assertNotEqual(get_new_application_page()["applicants"][0]["answers"]["pan"], "ZZZZZ9999Z")
+
 	def test_the_application_page_follows_an_enquiry_before_it_is_an_application(self):
 		offer = self.apply_as(PERSON_EMAIL, "9812340107")
 		self.open_account(offer)

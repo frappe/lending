@@ -791,6 +791,7 @@ def leads_for_login() -> list[dict]:
 	return frappe.get_all(
 		"Loan Lead",
 		filters={"email": get_email_address(), "docstatus": ["<", 2]},
+		or_filters=proven_lead_filters(),
 		fields=[
 			"name",
 			"applicant_name",
@@ -802,6 +803,17 @@ def leads_for_login() -> list[dict]:
 		],
 		order_by="creation desc",
 	)
+
+
+def proven_lead_filters() -> dict:
+	# A guest can type anyone's email on an enquiry; it is theirs only once that email is proven with a code.
+	proven = {"email_verification_status": "Verified"}
+	customers = get_portal_customers()
+
+	if customers:
+		proven["customer"] = ["in", customers]
+
+	return proven
 
 
 def open_lead() -> dict | None:

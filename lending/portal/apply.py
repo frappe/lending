@@ -462,6 +462,16 @@ def mark_mobile_verified(lead: str, mobile: str):
 	)
 
 
+def claim_guest_leads(email: str, mobile: str):
+	# The sign-up proved both, so an earlier guest enquiry that gave this email and mobile is theirs.
+	frappe.db.set_value(
+		"Loan Lead",
+		{"email": email, "mobile_number": mobile, "customer": ("is", "not set"), "docstatus": ["<", 2]},
+		"email_verification_status",
+		"Verified",
+	)
+
+
 def present_offer(lead) -> dict:
 	status = lead.prequalification_status or ""
 	offer = []
@@ -617,6 +627,7 @@ def create_account() -> dict:
 		frappe.db.set_value(
 			"Loan Lead", lead_name, {"email": email, "email_verification_status": "Verified"}
 		)
+		claim_guest_leads(email, lead.mobile_number)
 
 		user = frappe.new_doc("User")
 		user.update(
@@ -768,6 +779,7 @@ def last_answers(customer: str, applicant: dict) -> dict:
 	fields = ["income", "employment_type", "date_of_birth", "pan", "proposed_tenure"]
 	guest_enquiry = {
 		"email": applicant["email"],
+		"email_verification_status": "Verified",
 		"applicant_type": applicant["applicant_type"],
 		"customer": ("is", "not set"),
 	}

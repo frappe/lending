@@ -22,6 +22,7 @@ from lending.loan_management.doctype.loan_security_price.loan_security_price imp
 from lending.portal import login
 from lending.portal.accounts import create_customer, link_portal_user
 from lending.portal.apply import (
+	claim_guest_leads,
 	mask,
 	refuse_existing_account,
 	send_sign_up_code,
@@ -1368,6 +1369,7 @@ def register() -> dict:
 		customer = create_customer(full_name, "Individual", email, mobile)
 		frappe.db.set_value("Customer", customer, "mobile_no", mobile)
 		link_portal_user(customer, user.name)
+		claim_guest_leads(email, mobile)
 		spend_token(token)
 
 	if getattr(frappe.local, "login_manager", None):
