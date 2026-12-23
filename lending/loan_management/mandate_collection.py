@@ -19,6 +19,10 @@ SETTLEMENT_READ_DAYS = 7
 MANDATE_READ_DAYS = 30
 PENDING_MANDATE_STATUSES = ("Pending Authorisation", "Pending Registration")
 
+# A provider may report a debit as collected before it knows the bank reference. Such a debit is
+# read again each day for this long to fill it in.
+REFERENCE_READ_DAYS = 7
+
 
 def get_collection_provider(required: bool = False) -> str | None:
 	provider = frappe.db.get_single_value("Lending Settings", "collection_provider")
@@ -61,8 +65,8 @@ def get_collectible_amount(loan: str, debit_date) -> float:
 
 
 def run_daily_collection():
-	"""Order matters: settle what has finished first, then ask for new debits. The mandate and
-	settlement reads go last, so a provider pausing calls after failed reads never holds back the
+	"""Order matters: settle what has finished first, then ask for new debits. The bank reference,
+	mandate and settlement reads go last, so a provider pausing calls after failed reads never holds back the
 	day's debits."""
 	if not get_collection_provider():
 		return
@@ -71,6 +75,7 @@ def run_daily_collection():
 	sync_open_presentations()
 	retry_unsent_presentations()
 	create_due_presentations()
+	sync_missing_references()
 	sync_pending_mandates()
 	sync_open_settlements()
 
@@ -89,8 +94,6 @@ def post_pending_repayments():
 
 def sync_open_presentations():
 	"""Read the result of debits whose date has passed. A missed webhook is caught here."""
-	from lending.loan_integrations import collection
-
 	provider = get_collection_provider(required=True)
 
 	for name in frappe.get_all(
@@ -100,17 +103,50 @@ def sync_open_presentations():
 		limit=MAX_READS_PER_RUN,
 		pluck="name",
 	):
-		doc = frappe.get_doc("Mandate Presentation", name)
+		read_debit(provider, name)
 
-		try:
-			result = collection.read_from_provider(provider, doc, collection.GET_DEBIT, doc.provider_txn_id)
-			doc.apply_provider_update(result["update"])
-			frappe.db.commit()  # nosemgrep
-		except Exception:
-			frappe.db.rollback()
-			frappe.log_error(title=f"Could not read the debit result for {name}", message=frappe.get_traceback())
 
-		time.sleep(READ_PAUSE_SECONDS)
+def sync_missing_references():
+	"""Read again each recently collected debit that has no bank reference yet."""
+	provider = get_collection_provider(required=True)
+	presentation = frappe.qb.DocType("Mandate Presentation")
+	mandate = frappe.qb.DocType("Loan Mandate")
+
+	names = (
+		frappe.qb.from_(presentation)
+		.join(mandate)
+		.on(mandate.name == presentation.loan_mandate)
+		.select(presentation.name)
+		.where(
+			(mandate.provider == provider)
+			& (presentation.status == "Collected")
+			& (presentation.provider_txn_id.isnotnull())
+			& (presentation.provider_txn_id != "")
+			& ((presentation.utr.isnull()) | (presentation.utr == ""))
+			& (presentation.collected_on >= add_days(today(), -REFERENCE_READ_DAYS))
+		)
+		.orderby(presentation.collected_on)
+		.limit(MAX_READS_PER_RUN)
+	).run(pluck=True)
+
+	for name in names:
+		read_debit(provider, name)
+
+
+def read_debit(provider: str, name: str):
+	from lending.loan_integrations import collection
+
+	doc = frappe.get_doc("Mandate Presentation", name)
+
+	try:
+		result = collection.read_from_provider(provider, doc, collection.GET_DEBIT, doc.provider_txn_id)
+		doc.apply_provider_update(result["update"])
+		frappe.db.commit()  # nosemgrep
+	except Exception:
+		frappe.db.rollback()
+		frappe.log_error(title=f"Could not read the debit result for {name}", message=frappe.get_traceback())
+
+	time.sleep(READ_PAUSE_SECONDS)
 
 
 def sync_pending_mandates():
