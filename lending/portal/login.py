@@ -38,7 +38,7 @@ class PortalLoginRedirect(RedirectPage):
 		return super().render()
 
 
-@frappe.whitelist(allow_guest=True)  # nosemgrep
+@frappe.whitelist(allow_guest=True, methods=["GET", "POST"], rate_limit=None)  # nosemgrep
 def get_login_page(redirect_to: str | None = None) -> dict:
 	assert_portal_enabled()
 
