@@ -103,7 +103,7 @@ def portal_products() -> dict:
 	}
 
 
-@frappe.whitelist(allow_guest=True)  # nosemgrep
+@frappe.whitelist(allow_guest=True, methods=["GET", "POST"], rate_limit=None)  # nosemgrep
 def get_apply_page() -> dict:
 	assert_public_apply_enabled()
 
@@ -152,7 +152,7 @@ def get_apply_page() -> dict:
 	}
 
 
-@frappe.whitelist(allow_guest=True)  # nosemgrep
+@frappe.whitelist(allow_guest=True, methods=["GET", "POST"], rate_limit=None)  # nosemgrep
 def get_track_page() -> dict:
 	assert_portal_enabled()
 
