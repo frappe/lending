@@ -1390,6 +1390,21 @@ class TestPortalSignUp(LendingTestSuite):
 			frappe.db.exists("Portal User", {"parenttype": "Customer", "parent": owner, "user": PERSON_EMAIL})
 		)
 
+	def test_a_desk_application_skips_an_email_a_borrower_only_typed(self):
+		# The profile asks for no code, so a borrower can put anyone's email on their own Customer.
+		frappe.set_user("Administrator")
+		typist = create_customer("_Test Portal Typist", "Individual", make_website_user(COMPANY_EMAIL), "")
+		link_portal_user(typist, COMPANY_EMAIL)
+		frappe.set_user(COMPANY_EMAIL)
+		frappe.local.form_dict = frappe._dict(customer=typist, email=PERSON_EMAIL, mobile="", phone="")
+		save_profile()
+		frappe.set_user("Administrator")
+
+		first = self.desk_application(PERSON_EMAIL).applicant
+		self.assertNotEqual(first, typist)
+		# The Customer the first application made is found again, still not the typist's.
+		self.assertEqual(self.desk_application(PERSON_EMAIL).applicant, first)
+
 	def desk_application(self, email):
 		application = frappe.get_doc(
 			{
