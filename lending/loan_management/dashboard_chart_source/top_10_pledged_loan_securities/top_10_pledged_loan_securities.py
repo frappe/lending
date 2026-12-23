@@ -31,10 +31,7 @@ def get_data(
 	else:
 		chart = frappe._dict(frappe.parse_json(chart))
 
-	filters = {}
-
-	if filters:
-		filters = frappe.parse_json(filters)[0]
+	filters = frappe.parse_json(filters) or {}
 
 	labels = []
 	values = []
