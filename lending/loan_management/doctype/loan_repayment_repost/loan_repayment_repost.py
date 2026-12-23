@@ -8,6 +8,9 @@ from frappe.query_builder import DocType
 from frappe.query_builder import functions as fn
 from frappe.utils import add_days, add_months, cint, flt, get_first_day, get_last_day, getdate
 
+from lending.loan_management.doctype.loan_interest_accrual.loan_interest_accrual import (
+	validate_date_after_migrated_penalty,
+)
 from lending.loan_management.doctype.loan_repayment.loan_repayment import (
 	calculate_amounts,
 	get_pending_principal_amount,
@@ -48,6 +51,7 @@ class LoanRepaymentRepost(Document):
 	def validate(self):
 		self.get_repayment_entries()
 		self.validate_repost_date_after_restructure()
+		validate_date_after_migrated_penalty(self.loan, self.repost_date, self.loan_disbursement)
 
 	def validate_repost_date_after_restructure(self):
 		restructure = get_last_restructure(self.loan)
@@ -307,13 +311,14 @@ class LoanRepaymentRepost(Document):
 				},
 			)
 
-			if self.loan_disbursement:
+			loan_disbursement = self.loan_disbursement or repayment_doc.loan_disbursement
+			if loan_disbursement:
 				total_principal_paid = (
 					frappe.qb.from_(LoanRepayment)
 					.select(fn.Sum(LoanRepayment.principal_amount_paid))
 					.where(
 						(LoanRepayment.against_loan == self.loan)
-						& (LoanRepayment.loan_disbursement == self.loan_disbursement)
+						& (LoanRepayment.loan_disbursement == loan_disbursement)
 						& (LoanRepayment.docstatus == 1)
 						& (LoanRepayment.value_date < self.repost_date)
 					)
@@ -321,7 +326,7 @@ class LoanRepaymentRepost(Document):
 
 				frappe.db.set_value(
 					"Loan Disbursement",
-					self.loan_disbursement,
+					loan_disbursement,
 					"principal_amount_paid",
 					flt(total_principal_paid),
 				)
