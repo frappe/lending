@@ -353,6 +353,7 @@
              "componentId": "register-0-container1-container2-container1-container2-formcontrol2",
              "componentName": "FormControl",
              "componentProps": {
+              "disabled": "{{ emailCodeSent }}",
               "label": "Email",
               "modelValue": {
                "$type": "variable",
@@ -364,6 +365,59 @@
               "variant": "subtle"
              },
              "componentSlots": {}
+            },
+            {
+             "baseStyles": {
+              "display": "flex",
+              "flexDirection": "column",
+              "gap": "8px"
+             },
+             "children": [
+              {
+               "componentId": "register-0-container1-container2-container1-container2-container1-formcontrol1",
+               "componentName": "FormControl",
+               "componentProps": {
+                "label": "Code sent to your email",
+                "modelValue": {
+                 "$type": "variable",
+                 "name": "emailOtp"
+                },
+                "placeholder": "6 digits",
+                "size": "md",
+                "type": "password",
+                "variant": "subtle"
+               },
+               "componentSlots": {}
+              },
+              {
+               "baseStyles": {
+                "color": "var(--ink-gray-5)",
+                "cursor": "pointer",
+                "textDecoration": "underline"
+               },
+               "componentEvents": {
+                "click": {
+                 "action": "Run Script",
+                 "event": "click",
+                 "script": "changeEmail()"
+                }
+               },
+               "componentId": "register-0-container1-container2-container1-container2-container1-textblock1",
+               "componentName": "TextBlock",
+               "componentProps": {
+                "fontSize": "text-p-sm",
+                "tag": "p",
+                "text": "Use a different email"
+               },
+               "componentSlots": {}
+              }
+             ],
+             "componentId": "register-0-container1-container2-container1-container2-container1",
+             "componentName": "container",
+             "componentProps": {},
+             "componentSlots": {},
+             "originalElement": "div",
+             "visibilityCondition": "{{ emailCodeSent }}"
             }
            ],
            "componentId": "register-0-container1-container2-container1-container2",
@@ -434,20 +488,40 @@
               "click": {
                "action": "Run Script",
                "event": "click",
-               "script": "openAccount()"
+               "script": "sendEmailCode()"
               }
              },
              "componentId": "register-0-container1-container2-container1-container3-button3",
              "componentName": "Button",
              "componentProps": {
               "disabled": "{{ !(fullName && email) }}",
+              "label": "Send email code",
+              "loading": "{{ busy }}",
+              "size": "md",
+              "variant": "solid"
+             },
+             "componentSlots": {},
+             "visibilityCondition": "{{ token && !emailCodeSent }}"
+            },
+            {
+             "componentEvents": {
+              "click": {
+               "action": "Run Script",
+               "event": "click",
+               "script": "openAccount()"
+              }
+             },
+             "componentId": "register-0-container1-container2-container1-container3-button4",
+             "componentName": "Button",
+             "componentProps": {
+              "disabled": "{{ !(fullName && emailOtp) }}",
               "label": "Open my account",
               "loading": "{{ busy }}",
               "size": "md",
               "variant": "solid"
              },
              "componentSlots": {},
-             "visibilityCondition": "{{ token }}"
+             "visibilityCondition": "{{ token && emailCodeSent }}"
             }
            ],
            "componentId": "register-0-container1-container2-container1-container3",
@@ -508,7 +582,7 @@
  "frappe_app": "lending",
  "idx": 0,
  "is_standard": 1,
- "modified": "2026-12-04 18:21:18.002995",
+ "modified": "2026-12-23 10:42:06.132301",
  "modified_by": "Administrator",
  "name": "open_your_account",
  "owner": "Administrator",

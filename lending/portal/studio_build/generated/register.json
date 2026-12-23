@@ -454,7 +454,8 @@
               "modelValue": {
                "$type": "variable",
                "name": "email"
-              }
+              },
+              "disabled": "{{ emailCodeSent }}"
              },
              "componentSlots": {},
              "componentEvents": {},
@@ -463,6 +464,70 @@
              "tabletStyles": {},
              "children": [],
              "componentId": "register-0-container1-container2-container1-container2-formcontrol2"
+            },
+            {
+             "componentName": "container",
+             "componentProps": {},
+             "componentSlots": {},
+             "componentEvents": {},
+             "baseStyles": {
+              "display": "flex",
+              "flexDirection": "column",
+              "gap": "8px"
+             },
+             "mobileStyles": {},
+             "tabletStyles": {},
+             "children": [
+              {
+               "componentName": "FormControl",
+               "componentProps": {
+                "type": "password",
+                "label": "Code sent to your email",
+                "size": "md",
+                "variant": "subtle",
+                "placeholder": "6 digits",
+                "modelValue": {
+                 "$type": "variable",
+                 "name": "emailOtp"
+                }
+               },
+               "componentSlots": {},
+               "componentEvents": {},
+               "baseStyles": {},
+               "mobileStyles": {},
+               "tabletStyles": {},
+               "children": [],
+               "componentId": "register-0-container1-container2-container1-container2-container1-formcontrol1"
+              },
+              {
+               "componentName": "TextBlock",
+               "componentProps": {
+                "text": "Use a different email",
+                "tag": "p",
+                "fontSize": "text-p-sm"
+               },
+               "componentSlots": {},
+               "componentEvents": {
+                "click": {
+                 "event": "click",
+                 "action": "Run Script",
+                 "script": "changeEmail()"
+                }
+               },
+               "baseStyles": {
+                "color": "var(--ink-gray-5)",
+                "cursor": "pointer",
+                "textDecoration": "underline"
+               },
+               "mobileStyles": {},
+               "tabletStyles": {},
+               "children": [],
+               "componentId": "register-0-container1-container2-container1-container2-container1-textblock1"
+              }
+             ],
+             "visibilityCondition": "{{ emailCodeSent }}",
+             "originalElement": "div",
+             "componentId": "register-0-container1-container2-container1-container2-container1"
             }
            ],
            "visibilityCondition": "{{ token }}",
@@ -546,11 +611,35 @@
             {
              "componentName": "Button",
              "componentProps": {
-              "label": "Open my account",
+              "label": "Send email code",
               "variant": "solid",
               "size": "md",
               "loading": "{{ busy }}",
               "disabled": "{{ !(fullName && email) }}"
+             },
+             "componentSlots": {},
+             "componentEvents": {
+              "click": {
+               "event": "click",
+               "action": "Run Script",
+               "script": "sendEmailCode()"
+              }
+             },
+             "baseStyles": {},
+             "mobileStyles": {},
+             "tabletStyles": {},
+             "children": [],
+             "visibilityCondition": "{{ token && !emailCodeSent }}",
+             "componentId": "register-0-container1-container2-container1-container3-button3"
+            },
+            {
+             "componentName": "Button",
+             "componentProps": {
+              "label": "Open my account",
+              "variant": "solid",
+              "size": "md",
+              "loading": "{{ busy }}",
+              "disabled": "{{ !(fullName && emailOtp) }}"
              },
              "componentSlots": {},
              "componentEvents": {
@@ -564,8 +653,8 @@
              "mobileStyles": {},
              "tabletStyles": {},
              "children": [],
-             "visibilityCondition": "{{ token }}",
-             "componentId": "register-0-container1-container2-container1-container3-button3"
+             "visibilityCondition": "{{ token && emailCodeSent }}",
+             "componentId": "register-0-container1-container2-container1-container3-button4"
             }
            ],
            "originalElement": "div",
@@ -607,5 +696,5 @@
    "componentId": "register-0"
   }
  ],
- "script": "import { computed, ref, watch } from \"vue\"\nimport { call, toast } from \"frappe-ui\"\nimport { tone, appRoute, logout as endSession } from \"@app/utils/portal\"\n\nexport default function setup(context: any) {\n\tconst { router } = context\n\tconst showAlerts = ref(false)\n\tconst alertsTab = ref(\"attention\")\n\tconst sidebarCollapsed = ref<boolean | null>(null)\n\tconst mobileNumber = ref(\"\")\n\tconst otp = ref(\"\")\n\tconst fullName = ref(\"\")\n\tconst email = ref(\"\")\n\n\tconst open = (url?: string) => {\n\t\tconst to = appRoute(url)\n\t\tif (to) router.push(to)\n\t}\n\tconst logout = () => endSession(router)\n\n\tconst busy = ref(false)\n\tconst token = ref(\"\")\n\tconst codeSent = ref(false)\n\tconst fail = (error: any) => toast.error(String(error?.messages?.[0] || error?.message || error))\n\tconst sendCode = () => {\n\t\tbusy.value = true\n\t\tcall(\"lending.portal.apply.send_mobile_code\", { mobile_number: mobileNumber.value })\n\t\t\t.then((result: any) => { codeSent.value = true; toast.success(result.message) })\n\t\t\t.catch(fail)\n\t\t\t.finally(() => { busy.value = false })\n\t}\n\tconst confirmCode = () => {\n\t\tbusy.value = true\n\t\tcall(\"lending.portal.apply.confirm_mobile_code\", { mobile_number: mobileNumber.value, otp: otp.value })\n\t\t\t.then((result: any) => {\n\t\t\t\tif (!result.verified) { toast.error(result.message); return }\n\t\t\t\ttoken.value = result.token\n\t\t\t})\n\t\t\t.catch(fail)\n\t\t\t.finally(() => { busy.value = false })\n\t}\n\t// Not `register`: a setup() binding shadows the data source of the same name.\n\tconst openAccount = () => {\n\t\tbusy.value = true\n\t\tcall(\"lending.portal.secured.register\", { token: token.value, full_name: fullName.value, email: email.value })\n\t\t\t.then((result: any) => { window.location.href = router.resolve(result.redirect).href })\n\t\t\t.catch(fail)\n\t\t\t.finally(() => { busy.value = false })\n\t}\n\n\treturn { tone, open, logout, showAlerts, alertsTab, sidebarCollapsed, mobileNumber, otp, fullName, email, busy, token, codeSent, sendCode, confirmCode, openAccount }\n}\n"
+ "script": "import { computed, ref, watch } from \"vue\"\nimport { call, toast } from \"frappe-ui\"\nimport { tone, appRoute, logout as endSession } from \"@app/utils/portal\"\n\nexport default function setup(context: any) {\n\tconst { router } = context\n\tconst showAlerts = ref(false)\n\tconst alertsTab = ref(\"attention\")\n\tconst sidebarCollapsed = ref<boolean | null>(null)\n\tconst mobileNumber = ref(\"\")\n\tconst otp = ref(\"\")\n\tconst fullName = ref(\"\")\n\tconst email = ref(\"\")\n\tconst emailOtp = ref(\"\")\n\n\tconst open = (url?: string) => {\n\t\tconst to = appRoute(url)\n\t\tif (to) router.push(to)\n\t}\n\tconst logout = () => endSession(router)\n\n\tconst busy = ref(false)\n\tconst token = ref(\"\")\n\tconst codeSent = ref(false)\n\tconst emailCodeSent = ref(false)\n\tconst fail = (error: any) => toast.error(String(error?.messages?.[0] || error?.message || error))\n\tconst sendCode = () => {\n\t\tbusy.value = true\n\t\tcall(\"lending.portal.apply.send_mobile_code\", { mobile_number: mobileNumber.value })\n\t\t\t.then((result: any) => { codeSent.value = true; toast.success(result.message) })\n\t\t\t.catch(fail)\n\t\t\t.finally(() => { busy.value = false })\n\t}\n\tconst confirmCode = () => {\n\t\tbusy.value = true\n\t\tcall(\"lending.portal.apply.confirm_mobile_code\", { mobile_number: mobileNumber.value, otp: otp.value })\n\t\t\t.then((result: any) => {\n\t\t\t\tif (!result.verified) { toast.error(result.message); return }\n\t\t\t\ttoken.value = result.token\n\t\t\t})\n\t\t\t.catch(fail)\n\t\t\t.finally(() => { busy.value = false })\n\t}\n\tconst sendEmailCode = () => {\n\t\tbusy.value = true\n\t\tcall(\"lending.portal.secured.send_register_code\", { token: token.value, email: email.value })\n\t\t\t.then((result: any) => { emailCodeSent.value = true; emailOtp.value = \"\"; toast.success(result.message) })\n\t\t\t.catch(fail)\n\t\t\t.finally(() => { busy.value = false })\n\t}\n\tconst changeEmail = () => {\n\t\temailCodeSent.value = false\n\t\temailOtp.value = \"\"\n\t}\n\t// Not `register`: a setup() binding shadows the data source of the same name.\n\tconst openAccount = () => {\n\t\tbusy.value = true\n\t\tcall(\"lending.portal.secured.register\", { token: token.value, full_name: fullName.value, email: email.value, otp: emailOtp.value })\n\t\t\t.then((result: any) => {\n\t\t\t\tif (!result.ok) { toast.error(result.message); return }\n\t\t\t\twindow.location.href = router.resolve(result.redirect).href\n\t\t\t})\n\t\t\t.catch(fail)\n\t\t\t.finally(() => { busy.value = false })\n\t}\n\n\treturn { tone, open, logout, showAlerts, alertsTab, sidebarCollapsed, mobileNumber, otp, fullName, email, emailOtp, busy, token, codeSent, emailCodeSent, sendCode, confirmCode, sendEmailCode, changeEmail, openAccount }\n}\n"
 }

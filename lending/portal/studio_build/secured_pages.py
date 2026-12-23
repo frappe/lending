@@ -452,7 +452,7 @@ def done_line(message, visible):
 	)
 
 
-def field(label, ref_name, kind="text", placeholder="", error=None, **kwargs):
+def field(label, ref_name, kind="text", placeholder="", error=None, disabled=None, **kwargs):
 	props = {
 		"type": kind,
 		"label": label,
@@ -463,6 +463,8 @@ def field(label, ref_name, kind="text", placeholder="", error=None, **kwargs):
 	}
 	if error:
 		props["error"] = error
+	if disabled:
+		props["disabled"] = disabled
 
 	return block("FormControl", props=props, **kwargs)
 
@@ -1296,6 +1298,7 @@ read_register = reader(REGISTER_SOURCE)
 REGISTER_SCRIPT = '''\tconst busy = ref(false)
 \tconst token = ref("")
 \tconst codeSent = ref(false)
+\tconst emailCodeSent = ref(false)
 \tconst fail = (error: any) => toast.error(String(error?.messages?.[0] || error?.message || error))
 \tconst sendCode = () => {
 \t\tbusy.value = true
@@ -1314,11 +1317,25 @@ REGISTER_SCRIPT = '''\tconst busy = ref(false)
 \t\t\t.catch(fail)
 \t\t\t.finally(() => { busy.value = false })
 \t}
+\tconst sendEmailCode = () => {
+\t\tbusy.value = true
+\t\tcall("lending.portal.secured.send_register_code", { token: token.value, email: email.value })
+\t\t\t.then((result: any) => { emailCodeSent.value = true; emailOtp.value = ""; toast.success(result.message) })
+\t\t\t.catch(fail)
+\t\t\t.finally(() => { busy.value = false })
+\t}
+\tconst changeEmail = () => {
+\t\temailCodeSent.value = false
+\t\temailOtp.value = ""
+\t}
 \t// Not `register`: a setup() binding shadows the data source of the same name.
 \tconst openAccount = () => {
 \t\tbusy.value = true
-\t\tcall("lending.portal.secured.register", { token: token.value, full_name: fullName.value, email: email.value })
-\t\t\t.then((result: any) => { window.location.href = router.resolve(result.redirect).href })
+\t\tcall("lending.portal.secured.register", { token: token.value, full_name: fullName.value, email: email.value, otp: emailOtp.value })
+\t\t\t.then((result: any) => {
+\t\t\t\tif (!result.ok) { toast.error(result.message); return }
+\t\t\t\twindow.location.href = router.resolve(result.redirect).href
+\t\t\t})
 \t\t\t.catch(fail)
 \t\t\t.finally(() => { busy.value = false })
 \t}'''
@@ -1337,7 +1354,19 @@ def build_register():
 		[
 			alert("Mobile number verified.", theme="green"),
 			field("Full name, as on your ID", "fullName", placeholder="Ananya Rao"),
-			field("Email", "email", kind="email", placeholder="you@example.com"),
+			field("Email", "email", kind="email", placeholder="you@example.com", disabled="{{ emailCodeSent }}"),
+			column(
+				[
+					field("Code sent to your email", "emailOtp", kind="password", placeholder="6 digits"),
+					text(
+						"Use a different email",
+						styles={"color": "var(--ink-gray-5)", "cursor": "pointer", "textDecoration": "underline"},
+						events=click("changeEmail()"),
+					),
+				],
+				gap="8px",
+				visible="{{ emailCodeSent }}",
+			),
 		],
 		gap="12px",
 		visible="{{ token }}",
@@ -1353,7 +1382,18 @@ def build_register():
 					spacer(),
 					action("Send OTP", "sendCode()", visible="{{ !codeSent && !token }}"),
 					action("Verify", "confirmCode()", visible="{{ codeSent && !token }}"),
-					action("Open my account", "openAccount()", enabled="fullName && email", visible="{{ token }}"),
+					action(
+						"Send email code",
+						"sendEmailCode()",
+						enabled="fullName && email",
+						visible="{{ token && !emailCodeSent }}",
+					),
+					action(
+						"Open my account",
+						"openAccount()",
+						enabled="fullName && emailOtp",
+						visible="{{ token && emailCodeSent }}",
+					),
 				],
 				gap="8px",
 			),
@@ -1368,9 +1408,19 @@ def build_register():
 		public_page(read_register, [("Log in", "/login", "user")], [body], width="560px"),
 		[api_resource(REGISTER_SOURCE, "lending.portal.apply.get_apply_page")],
 		script=page_script(
-			state=[("mobileNumber", '""'), ("otp", '""'), ("fullName", '""'), ("email", '""')],
+			state=[("mobileNumber", '""'), ("otp", '""'), ("fullName", '""'), ("email", '""'), ("emailOtp", '""')],
 			body=REGISTER_SCRIPT,
-			returns=["busy", "token", "codeSent", "sendCode", "confirmCode", "openAccount"],
+			returns=[
+				"busy",
+				"token",
+				"codeSent",
+				"emailCodeSent",
+				"sendCode",
+				"confirmCode",
+				"sendEmailCode",
+				"changeEmail",
+				"openAccount",
+			],
 			framed=False,
 		),
 		allow_guest=True,

@@ -18,12 +18,20 @@ def customer_for_email(email: str) -> str | None:
 			["Dynamic Link", "link_doctype", "=", "Customer"],
 		],
 		fields=["`tabDynamic Link`.link_name as customer"],
-		limit=1,
 	)
-	if linked:
-		return linked[0].customer
+	named = frappe.get_all("Customer", filters={"email_id": email}, pluck="name")
+	candidates = dict.fromkeys([row.customer for row in linked] + named)
 
-	return frappe.db.get_value("Customer", {"email_id": email}, "name")
+	return next((customer for customer in candidates if email_proven(customer, email)), None)
+
+
+def email_proven(customer: str, email: str) -> bool:
+	"""A borrower can type any email into their profile; only their login email was proven with a code."""
+	logins = frappe.get_all("Portal User", filters={"parenttype": "Customer", "parent": customer}, pluck="user")
+	if not logins:
+		return True
+
+	return bool(frappe.db.exists("User", {"name": ["in", logins], "email": email}))
 
 
 def create_customer(customer_name: str, customer_type: str, email: str, mobile: str) -> str:
