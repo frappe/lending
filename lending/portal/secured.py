@@ -21,7 +21,15 @@ from lending.loan_management.doctype.loan_security_price.loan_security_price imp
 )
 from lending.portal import login
 from lending.portal.accounts import create_customer, link_portal_user
-from lending.portal.apply import mask, spend_token, verified_mobile, with_country_code
+from lending.portal.apply import (
+	mask,
+	refuse_existing_account,
+	send_sign_up_code,
+	sign_up_code_verified,
+	spend_token,
+	verified_mobile,
+	with_country_code,
+)
 from lending.portal.core import (
 	STATUS_LABELS,
 	application_url,
@@ -1316,8 +1324,17 @@ def first_due_date(loan: str):
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
 @rate_limit(limit=5, seconds=60 * 60, ip_based=True)
+def send_register_code() -> dict:
+	assert_public_apply_enabled()
+	verified_mobile(clean(frappe.form_dict.get("token")))
+
+	return send_sign_up_code(login.login_email(frappe.form_dict.get("email")))
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
+@rate_limit(limit=10, seconds=60 * 60, ip_based=True)
 def register() -> dict:
-	"""Open a borrower login from a verified mobile number, without a lead or its rule checks."""
+	"""Open a borrower login from a verified mobile number and email, without a lead or its rule checks."""
 	assert_public_apply_enabled()
 
 	token = clean(frappe.form_dict.get("token"))
@@ -1327,8 +1344,12 @@ def register() -> dict:
 
 	if not full_name:
 		frappe.throw(_("Please give your full name."), frappe.ValidationError)
+	# The portal trusts a login's email to find its enquiries, so the mobile alone is not enough.
+	if not sign_up_code_verified(email):
+		return {"ok": False, "message": _("That code is wrong or has expired.")}
+	# Only after the code: checked earlier, a wrong code would reveal which addresses have a User.
 	if frappe.db.exists("User", {"email": email}):
-		frappe.throw(_("You already have an account. Please log in instead."), frappe.ValidationError)
+		refuse_existing_account()
 
 	with as_administrator():
 		user = frappe.new_doc("User")
@@ -1343,8 +1364,7 @@ def register() -> dict:
 		user.insert(ignore_permissions=True)
 		user.add_roles("Customer")
 
-		# Always a new Customer: the email is not verified, so it cannot claim an existing one
-		# and its loans. Staff link a borrower who already has one.
+		# Always a new Customer, never an existing one and its loans: staff link a borrower who has one.
 		customer = create_customer(full_name, "Individual", email, mobile)
 		frappe.db.set_value("Customer", customer, "mobile_no", mobile)
 		link_portal_user(customer, user.name)

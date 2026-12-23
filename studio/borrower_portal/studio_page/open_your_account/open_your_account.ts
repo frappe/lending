@@ -11,6 +11,7 @@ export default function setup(context: any) {
 	const otp = ref("")
 	const fullName = ref("")
 	const email = ref("")
+	const emailOtp = ref("")
 
 	const open = (url?: string) => {
 		const to = appRoute(url)
@@ -21,6 +22,7 @@ export default function setup(context: any) {
 	const busy = ref(false)
 	const token = ref("")
 	const codeSent = ref(false)
+	const emailCodeSent = ref(false)
 	const fail = (error: any) => toast.error(String(error?.messages?.[0] || error?.message || error))
 	const sendCode = () => {
 		busy.value = true
@@ -39,14 +41,28 @@ export default function setup(context: any) {
 			.catch(fail)
 			.finally(() => { busy.value = false })
 	}
+	const sendEmailCode = () => {
+		busy.value = true
+		call("lending.portal.secured.send_register_code", { token: token.value, email: email.value })
+			.then((result: any) => { emailCodeSent.value = true; emailOtp.value = ""; toast.success(result.message) })
+			.catch(fail)
+			.finally(() => { busy.value = false })
+	}
+	const changeEmail = () => {
+		emailCodeSent.value = false
+		emailOtp.value = ""
+	}
 	// Not `register`: a setup() binding shadows the data source of the same name.
 	const openAccount = () => {
 		busy.value = true
-		call("lending.portal.secured.register", { token: token.value, full_name: fullName.value, email: email.value })
-			.then((result: any) => { window.location.href = router.resolve(result.redirect).href })
+		call("lending.portal.secured.register", { token: token.value, full_name: fullName.value, email: email.value, otp: emailOtp.value })
+			.then((result: any) => {
+				if (!result.ok) { toast.error(result.message); return }
+				window.location.href = router.resolve(result.redirect).href
+			})
 			.catch(fail)
 			.finally(() => { busy.value = false })
 	}
 
-	return { tone, open, logout, showAlerts, alertsTab, sidebarCollapsed, mobileNumber, otp, fullName, email, busy, token, codeSent, sendCode, confirmCode, openAccount }
+	return { tone, open, logout, showAlerts, alertsTab, sidebarCollapsed, mobileNumber, otp, fullName, email, emailOtp, busy, token, codeSent, emailCodeSent, sendCode, confirmCode, sendEmailCode, changeEmail, openAccount }
 }

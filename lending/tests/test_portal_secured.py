@@ -21,7 +21,7 @@ from lending.loan_integrations.sample_verification import (
 	SampleTaxIdAdapter,
 )
 from lending.portal import secured
-from lending.portal.apply import VERIFICATION_PREFIX
+from lending.portal.apply import VERIFICATION_PREFIX, VerificationExpiredError
 from lending.tests.test_portal import make_portal_customer, make_website_user, set_portal_switches
 from lending.tests.utils import LendingTestSuite
 
@@ -40,6 +40,7 @@ OTHER_CUSTOMER = "_Test Loan Customer"
 PRODUCT = "Stock Loan"
 TAX_ID = "BXRPR4821K"
 MOBILE = "+919845012345"
+VICTIM_EMAIL = "victim@example.com"
 
 
 def a_pdf(pages=1) -> bytes:
@@ -428,19 +429,41 @@ class TestHoldings(SecuredJourneyTestSuite):
 
 
 class TestRegistration(SecuredJourneyTestSuite):
-	def test_an_unverified_email_cannot_claim_a_customer(self):
+	def setUp(self):
+		super().setUp()
 		frappe.set_user("Administrator")
-		frappe.db.set_value("Customer", OTHER_CUSTOMER, "email_id", "victim@example.com")
-		token = frappe.generate_hash(length=32)
-		frappe.cache.set_value(f"{VERIFICATION_PREFIX}:{token}", MOBILE, expires_in_sec=60)
+		frappe.db.set_value("Customer", OTHER_CUSTOMER, "email_id", VICTIM_EMAIL)
+		self.token = frappe.generate_hash(length=32)
+		frappe.cache.set_value(f"{VERIFICATION_PREFIX}:{self.token}", MOBILE, expires_in_sec=60)
 		frappe.set_user("Guest")
 
-		post("register", token=token, full_name="Mallory", email="victim@example.com")
+	def register(self, verified):
+		with patch("lending.portal.login.telephony_otp") as telephony:
+			telephony.return_value.verify_otp.return_value = {"verified": verified}
+			return post("register", token=self.token, full_name="Mallory", email=VICTIM_EMAIL, otp="123456")
+
+	def test_an_email_without_its_code_opens_no_login(self):
+		self.assertFalse(self.register(verified=False)["ok"])
+
+		frappe.set_user("Administrator")
+		self.assertFalse(frappe.db.exists("User", {"email": VICTIM_EMAIL}))
+
+	def test_a_verified_email_still_cannot_claim_a_customer(self):
+		self.assertTrue(self.register(verified=True)["ok"])
 
 		frappe.set_user("Administrator")
 		self.assertFalse(frappe.get_doc("Customer", OTHER_CUSTOMER).portal_users)
 		self.assertNotEqual(frappe.db.get_value("Customer", OTHER_CUSTOMER, "mobile_no"), MOBILE)
-		self.assertTrue(frappe.db.exists("Portal User", {"parenttype": "Customer", "user": "victim@example.com"}))
+		self.assertTrue(frappe.db.exists("Portal User", {"parenttype": "Customer", "user": VICTIM_EMAIL}))
+
+	def test_the_email_code_needs_a_verified_mobile(self):
+		with patch("lending.portal.login.telephony_otp") as telephony:
+			with self.assertRaises(VerificationExpiredError):
+				post("send_register_code", token="not-a-token", email=VICTIM_EMAIL)
+			post("send_register_code", token=self.token, email=VICTIM_EMAIL)
+
+		self.assertEqual(telephony.return_value.send_otp.call_count, 1)
+		self.assertEqual(telephony.return_value.send_otp.call_args.args[0], VICTIM_EMAIL)
 
 
 class TestSettings(LendingTestSuite):

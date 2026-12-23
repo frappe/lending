@@ -546,15 +546,7 @@ def refuse_existing_account():
 	frappe.throw(_("You already have an account. Please log in instead."), frappe.ValidationError)
 
 
-@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
-@preview.refused
-@rate_limit(limit=5, seconds=60 * 60, ip_based=True)
-def send_account_code() -> dict:
-	assert_public_apply_enabled()
-
-	lead_for_account(clean(frappe.form_dict.get("token")))
-	email = account_email()
-
+def send_sign_up_code(email: str) -> dict:
 	# The login form already says whether a borrower exists; a desk user must look like a new address.
 	if login.portal_user(email):
 		refuse_existing_account()
@@ -569,6 +561,29 @@ def send_account_code() -> dict:
 	}
 
 
+def sign_up_code_verified(email: str) -> bool:
+	code = clean(frappe.form_dict.get("otp"))
+
+	if not code:
+		frappe.throw(_("Please enter the code we sent you."), frappe.ValidationError)
+
+	# Callers must not raise on False: it would roll back the attempt telephony just recorded.
+	result = login.telephony_otp().verify_otp(email, login.LOGIN_CHANNEL, code, purpose=ACCOUNT_PURPOSE)
+
+	return bool(result.get("verified"))
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
+@preview.refused
+@rate_limit(limit=5, seconds=60 * 60, ip_based=True)
+def send_account_code() -> dict:
+	assert_public_apply_enabled()
+
+	lead_for_account(clean(frappe.form_dict.get("token")))
+
+	return send_sign_up_code(account_email())
+
+
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
 @preview.refused
 @rate_limit(limit=10, seconds=60 * 60, ip_based=True)
@@ -579,16 +594,8 @@ def create_account() -> dict:
 	token = clean(frappe.form_dict.get("token"))
 	lead_name = lead_for_account(token)
 	email = account_email()
-	code = clean(frappe.form_dict.get("otp"))
 
-	if not code:
-		frappe.throw(_("Please enter the code we sent you."), frappe.ValidationError)
-
-	# Don't raise on failure: it would roll back the attempt telephony just recorded.
-	result = login.telephony_otp().verify_otp(
-		email, login.LOGIN_CHANNEL, code, purpose=ACCOUNT_PURPOSE
-	)
-	if not result.get("verified"):
+	if not sign_up_code_verified(email):
 		return {"verified": False, "message": _("That code is wrong or has expired.")}
 
 	# Only after the code: checked earlier, a wrong code would reveal which addresses have a User.
