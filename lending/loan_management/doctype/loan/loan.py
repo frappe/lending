@@ -2364,13 +2364,14 @@ def auto_close_loc_loans(posting_date=None):
 
 	loc_loans = frappe.db.get_all(
 		"Loan",
-		{
-			"docstatus": 1,
-			"status": "Active",
-			"repayment_schedule_type": "Line of Credit",
-			"limit_applicable_end": ("<=", posting_date),
-			"utilized_limit_amount": 0,
-		},
+		[
+			["docstatus", "=", 1],
+			["status", "=", "Active"],
+			["repayment_schedule_type", "=", "Line of Credit"],
+			["limit_applicable_end", "is", "set"],
+			["limit_applicable_end", "<=", posting_date],
+			["utilized_limit_amount", "=", 0],
+		],
 		pluck="name",
 	)
 
