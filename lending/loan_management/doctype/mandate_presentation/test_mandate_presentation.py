@@ -318,6 +318,26 @@ class TestMandatePresentation(LendingTestSuite):
 		self.assertEqual(presentation.utr, "UTR55")
 		self.assertEqual([log.status for log in self.read_logs(presentation)], ["Completed"])
 
+	def test_the_daily_job_fills_in_a_bank_reference_that_came_later(self):
+		self.mandate.db_set("provider", FakeCollectAdapter.key)
+		too_old = self.sent("NPT-OLD")
+		too_old.apply_provider_update({"status": "Collected"})
+		too_old.db_set("collected_on", add_days(nowdate(), -(mandate_collection.REFERENCE_READ_DAYS + 1)))
+		presentation = self.sent("NPT-NEW")
+		presentation.apply_provider_update({"status": "Collected"})
+		repayment = presentation.loan_repayment
+		FakeCollectAdapter.calls = []
+		FakeCollectAdapter.responses["get_debit"] = {"update": {"status": "Collected", "utr": "UTR88"}}
+
+		with patch.object(mandate_collection.time, "sleep"):
+			mandate_collection.sync_missing_references()
+
+		presentation.reload()
+		self.assertEqual(presentation.utr, "UTR88")
+		self.assertEqual(presentation.loan_repayment, repayment)
+		self.assertEqual(frappe.db.count("Loan Repayment", {"against_loan": self.loan.name, "docstatus": 1, "reference_number": ["in", ["UTR88", "NPT-NEW"]]}), 1)
+		self.assertEqual(FakeCollectAdapter.calls, [("get_debit", {"id": "NPT-NEW"})])
+
 
 class TestMandateBounce(LendingTestSuite):
 	@classmethod
