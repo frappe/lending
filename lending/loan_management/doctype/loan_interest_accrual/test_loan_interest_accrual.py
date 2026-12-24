@@ -8,7 +8,10 @@ from lending.loan_management.doctype.loan_interest_accrual.loan_interest_accrual
 	make_loan_interest_accrual_entry,
 	process_interest_accrual_batch,
 )
-from lending.loan_management.doctype.loan_repayment.loan_repayment import calculate_amounts
+from lending.loan_management.doctype.loan_repayment.loan_repayment import (
+	calculate_amounts,
+	get_accrued_interest,
+)
 from lending.loan_management.doctype.process_loan_demand.process_loan_demand import (
 	process_daily_loan_demands,
 )
@@ -20,6 +23,7 @@ from lending.tests.test_utils import (
 	create_loan,
 	create_repayment_entry,
 	make_loan_disbursement_entry,
+	set_interest_day_count_convention,
 	set_loan_accrual_frequency,
 )
 from lending.tests.utils import LendingTestSuite
@@ -385,7 +389,8 @@ class TestLoanInterestAccrual(LendingTestSuite):
 				create_loan_demand(loan.name, demand_date, "Normal", "Interest", extra_demand)
 
 	def test_daily_accrual_for_30_360_convention(self):
-		set_thirty_day_convention(self)
+		set_loan_accrual_frequency("Daily")
+		set_interest_day_count_convention("30/360")
 		loan = create_loan(
 			self.applicant2,
 			"Term Loan Product 1",
@@ -405,12 +410,19 @@ class TestLoanInterestAccrual(LendingTestSuite):
 		)
 
 		# 100000 * 18% / 360 = 50 a day, nothing for the 31st and 30 days for a full period
-		self.assertEqual(get_accrued_interest(loan.name, "2025-12-15", "2025-12-15"), 50)
-		self.assertEqual(get_accrued_interest(loan.name, "2025-12-31", "2025-12-31"), 0)
-		self.assertEqual(get_accrued_interest(loan.name, "2025-12-03", "2026-01-02"), 1500)
+		for last_demand_date, posting_date, expected_interest in (
+			("2025-12-15", "2025-12-16", 50),
+			("2025-12-31", "2026-01-01", 0),
+			("2025-12-03", "2026-01-03", 1500),
+		):
+			self.assertEqual(
+				get_accrued_interest(loan.name, posting_date, last_demand_date=last_demand_date),
+				expected_interest,
+			)
 
 	def test_tranche_disbursed_on_31st_for_30_360_convention(self):
-		set_thirty_day_convention(self)
+		set_loan_accrual_frequency("Daily")
+		set_interest_day_count_convention("30/360")
 		loan = create_loan(
 			self.applicant2,
 			"Term Loan Product 5",
@@ -437,30 +449,11 @@ class TestLoanInterestAccrual(LendingTestSuite):
 		# 25 a day per tranche: the running tranche gets nothing for the 31st, the new tranche does
 		for loan_disbursement, expected_interest in zip(disbursements, (25, 50)):
 			self.assertEqual(
-				get_accrued_interest(loan.name, "2025-03-31", "2025-04-01", loan_disbursement),
+				get_accrued_interest(
+					loan.name, "2025-04-02", last_demand_date="2025-03-31", loan_disbursement=loan_disbursement
+				),
 				expected_interest,
 			)
-
-
-def set_thirty_day_convention(test):
-	set_loan_accrual_frequency("Daily")
-	frappe.db.set_value("Company", "_Test Company", "interest_day_count_convention", "30/360")
-	test.addCleanup(frappe.clear_document_cache, "Company", "_Test Company")
-
-
-def get_accrued_interest(loan, from_date, to_date, loan_disbursement=None):
-	filters = {
-		"loan": loan,
-		"docstatus": 1,
-		"interest_type": "Normal Interest",
-		"posting_date": ("between", [from_date, to_date]),
-	}
-	if loan_disbursement:
-		filters["loan_disbursement"] = loan_disbursement
-
-	return flt(
-		sum(frappe.get_all("Loan Interest Accrual", filters, pluck="interest_amount")), 2
-	)
 
 
 def get_loan_object(loan_doc):

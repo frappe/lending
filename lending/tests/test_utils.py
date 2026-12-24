@@ -881,6 +881,15 @@ def set_loan_accrual_frequency(loan_accrual_frequency):
 	)
 
 
+def set_interest_day_count_convention(interest_day_count_convention):
+	frappe.db.set_value(
+		"Company",
+		"_Test Company",
+		"interest_day_count_convention",
+		interest_day_count_convention,
+	)
+
+
 def get_loan_interest_accrual(loan, from_date, to_date):
 	loan_interest_accruals = frappe.db.get_all(
 		"Loan Interest Accrual",
