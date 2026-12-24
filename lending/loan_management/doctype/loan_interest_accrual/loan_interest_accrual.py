@@ -767,7 +767,13 @@ def calculate_penal_interest_for_loans(
 
 			for current_date in daterange(getdate(from_date), getdate(posting_date)):
 
-				penal_interest_amount = pending_amount * penal_interest_rate / 36500
+				penal_interest_amount = get_per_day_interest(
+					pending_amount,
+					penal_interest_rate,
+					loan.company,
+					current_date,
+					interest_day_count_convention=interest_day_count_convention,
+				)
 
 				if flt(penal_interest_amount, precision) > 0:
 					total_penal_interest += penal_interest_amount
@@ -1219,15 +1225,19 @@ def get_per_day_interest(
 			"Company", company, "interest_day_count_convention"
 		)
 
-	if interest_day_count_convention == "Actual/365" or interest_day_count_convention == "30/365":
-		year_divisor = 365
-	elif interest_day_count_convention == "30/360" or interest_day_count_convention == "Actual/360":
-		year_divisor = 360
-	else:
-		# Default is Actual/Actual
-		year_divisor = days_in_year(get_datetime(posting_date).year)
+	year_divisor = get_year_divisor(interest_day_count_convention, posting_date)
 
 	return flt((principal_amount * rate_of_interest) / (year_divisor * 100))
+
+
+def get_year_divisor(interest_day_count_convention, posting_date):
+	if interest_day_count_convention in ("Actual/365", "30/365"):
+		return 365
+	if interest_day_count_convention in ("Actual/360", "30/360"):
+		return 360
+
+	# Default is Actual/Actual
+	return days_in_year(get_datetime(posting_date).year)
 
 
 def is_thirty_day_convention(company):
@@ -1249,6 +1259,10 @@ def is_schedule_disbursement_date(loan_repayment_schedule, from_date):
 		as_dict=True,
 		cache=True,
 	)
+	return starts_on_schedule_disbursement_date(schedule, from_date)
+
+
+def starts_on_schedule_disbursement_date(schedule, from_date):
 	return bool(
 		schedule
 		and getdate(schedule.posting_date) == getdate(from_date)
@@ -1305,19 +1319,38 @@ def get_interest_amount(
 		"Company", company, "interest_day_count_convention"
 	)
 
-	if not interest_per_day:
-		interest_per_day = get_per_day_interest(
-			principal_amount, rate_of_interest, company, posting_date, interest_day_count_convention
-		)
-
-	no_of_days = get_interest_days(
+	no_of_days, year_divisor = get_interest_days_and_year_divisor(
 		no_of_days,
 		posting_date,
 		interest_day_count_convention,
 		starts_on_disbursement_date=starts_on_disbursement_date,
 	)
 
+	if not interest_per_day:
+		interest_per_day = flt((principal_amount * rate_of_interest) / (year_divisor * 100))
+
 	return interest_per_day * no_of_days
+
+
+def get_interest_days_and_year_divisor(
+	no_of_days, posting_date, convention, starts_on_disbursement_date=False
+):
+	"""Interest days and year divisor for a calendar interval ending on posting_date (inclusive)."""
+	interest_days = get_interest_days(no_of_days, posting_date, convention, starts_on_disbursement_date)
+	year_divisor = get_year_divisor(convention, posting_date)
+
+	end_date = getdate(posting_date)
+	start_date = add_days(end_date, 1 - no_of_days)
+	if convention == "Actual/Actual" and interest_days and start_date.year != end_date.year:
+		# A period across a year end counts each year's days over that year's length
+		year_fraction = sum(
+			(date_diff(min(end_date, getdate(f"{year}-12-31")), max(start_date, getdate(f"{year}-01-01"))) + 1)
+			/ days_in_year(year)
+			for year in range(start_date.year, end_date.year + 1)
+		)
+		year_divisor = interest_days / year_fraction
+
+	return interest_days, year_divisor
 
 
 def reverse_loan_interest_accruals(
