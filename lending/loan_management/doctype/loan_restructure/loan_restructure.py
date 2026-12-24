@@ -461,16 +461,29 @@ class LoanRestructure(AccountsController):
 		if self.loan_disbursement:
 			filters["loan_disbursement"] = self.loan_disbursement
 
-		schedule_name, repayment_frequency = frappe.db.get_value(
+		active_filters = {**filters, "status": "Active"}
+		# Only a Line of Credit loan has an Active schedule for each disbursement
+		if frappe.db.get_value("Loan", self.loan, "repayment_schedule_type") != "Line of Credit":
+			active_filters.pop("loan_disbursement", None)
+
+		# A later disbursement already replaced the schedule of this restructure
+		if frappe.db.exists("Loan Repayment Schedule", active_filters):
+			return
+
+		schedule = frappe.db.get_value(
 			"Loan Repayment Schedule",
 			filters,
 			["name", "repayment_frequency"],
+			as_dict=1,
 			order_by="posting_date desc, creation desc",
 			for_update=True,
 		)
+		# Cancelling the disbursement already cancelled all its schedules
+		if not schedule:
+			return
 
-		frappe.db.set_value("Loan Repayment Schedule", schedule_name, "status", "Active")
-		frappe.db.set_value("Loan", self.loan, "repayment_frequency", repayment_frequency)
+		frappe.db.set_value("Loan Repayment Schedule", schedule.name, "status", "Active")
+		frappe.db.set_value("Loan", self.loan, "repayment_frequency", schedule.repayment_frequency)
 
 	def validate_waiver_amount(self):
 		if flt(self.interest_waiver_amount) > flt(self.interest_overdue) - flt(
