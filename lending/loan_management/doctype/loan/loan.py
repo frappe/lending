@@ -158,6 +158,7 @@ class Loan(LoanController):
 		self.check_sanctioned_amount_limit()
 		self.set_cyclic_date()
 		self.validate_imported_repayment_start_date()
+		self.set_charges_from_loan_product()
 		self.set_default_charge_account()
 		self.set_available_limit_amount()
 		self.validate_repayment_terms()
@@ -222,6 +223,39 @@ class Loan(LoanController):
 
 			if self.moratorium_tenure:
 				self.repayment_start_date = add_months(self.repayment_start_date, self.moratorium_tenure)
+
+	def set_charges_from_loan_product(self):
+		# Only on the first save, so that charges removed from the draft are not added again
+		if not self.is_new() or self.amended_from or self.get("is_imported") or self.get("loan_charges"):
+			return
+
+		# Charges are billed with a Sales Invoice, which needs a customer
+		if self.applicant_type != "Customer":
+			return
+
+		precision = cint(frappe.db.get_default("currency_precision")) or 2
+
+		for charge in frappe.get_cached_doc("Loan Product", self.loan_product).get("loan_charges"):
+			if not charge.apply_on_loan:
+				continue
+
+			if charge.charge_based_on == "Percentage":
+				amount = flt(self.loan_amount) * flt(charge.percentage) / 100
+			else:
+				amount = charge.amount
+
+			amount = flt(amount, precision)
+			if amount <= 0:
+				continue
+
+			self.append(
+				"loan_charges",
+				{
+					"charge": charge.charge_type,
+					"amount": amount,
+					"treatment_of_charge": "Billed Separately",
+				},
+			)
 
 	def set_default_charge_account(self):
 		for charge in self.get("loan_charges"):

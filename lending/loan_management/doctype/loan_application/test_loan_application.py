@@ -13,6 +13,7 @@ from lending.tests.test_utils import (
 	create_loan_product,
 	make_customer,
 	make_loan_disbursement_entry,
+	set_product_charges,
 )
 from lending.tests.utils import LendingTestSuite
 
@@ -185,3 +186,24 @@ class TestLoanApplication(LendingTestSuite):
 
 		with self.assertRaisesRegex(frappe.ValidationError, "increase the Repayment Amount"):
 			loan_application.save()
+
+	def test_product_charges_on_loan_from_application(self):
+		make_customer("_Test Loan Customer")
+		set_product_charges("Home Loan")
+		template = frappe.get_doc("Loan Application", {"applicant": self.applicant})
+
+		# charges are billed to a customer, so a loan to an employee gets none
+		for applicant_type, applicant, charges in (
+			("Customer", "_Test Loan Customer", [("Processing Fee", 1500), ("Documentation Charge", 3750)]),
+			("Employee", self.applicant, []),
+		):
+			application = frappe.copy_doc(template)
+			application.applicant_type = applicant_type
+			application.applicant = applicant
+			application.status = "Approved"
+			application.submit()
+
+			loan = create_loan(application.name)
+			loan.save()
+
+			self.assertEqual([(d.charge, d.amount) for d in loan.loan_charges], charges, applicant_type)
