@@ -443,6 +443,34 @@ def create_charge_master(charge_type):
 		).insert()
 
 
+def set_product_charges(product):
+	for charge in ("Processing Fee", "Documentation Charge", "Bounce Charge", "Legal Charge"):
+		create_charge_master(charge)
+
+	loan_product = frappe.get_doc("Loan Product", product)
+	loan_product.loan_charges = []
+
+	for charge_type, charge_based_on, amount, percentage, apply_on_loan in [
+		["Processing Fee", "Fixed Amount", 1500, 0, 1],
+		["Documentation Charge", "Percentage", 0, 1.5, 1],
+		["Bounce Charge", "Fixed Amount", 500, 0, 0],
+		["Legal Charge", "Fixed Amount", 0, 0, 1],
+	]:
+		loan_product.append(
+			"loan_charges",
+			{
+				"charge_type": charge_type,
+				"charge_based_on": charge_based_on,
+				"amount": amount,
+				"percentage": percentage,
+				"apply_on_loan": apply_on_loan,
+				"income_account": "Processing Fee Income Account - _TC",
+			},
+		)
+
+	loan_product.save()
+
+
 def create_loan_security_type():
 	if not frappe.db.exists("Loan Security Type", "Stock"):
 		frappe.get_doc(
