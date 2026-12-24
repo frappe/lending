@@ -1096,6 +1096,7 @@ class LoanRepaymentSchedule(Document):
 				principal_share_percentage,
 				interest_share_percentage,
 				months,
+				previous_payment_date,
 			)
 		else:
 			days = self.get_non_monthly_days(payment_date, previous_payment_date)
@@ -1136,6 +1137,7 @@ class LoanRepaymentSchedule(Document):
 		principal_share_percentage,
 		interest_share_percentage,
 		months,
+		previous_payment_date=None,
 	):
 		if self.is_first_emi_after_normal_restructure(payment_date):
 			days = date_diff(payment_date, self.posting_date)
@@ -1151,7 +1153,12 @@ class LoanRepaymentSchedule(Document):
 				"Monthly as per repayment start date",
 				"Pro-rated calendar months",
 			):
-				days = date_diff(payment_date, add_months(payment_date, -1))
+				period_start_date = add_months(payment_date, -1)
+				if previous_payment_date and getdate(previous_payment_date) > getdate(self.posting_date):
+					# Month-end dates (31 Jan, 28 Feb, 31 Mar) are not one month apart by add_months
+					period_start_date = previous_payment_date
+
+				days = date_diff(payment_date, period_start_date)
 				if (
 					additional_days < 0
 					or (additional_days > 0 and self.moratorium_tenure and not self.restructure_type)
