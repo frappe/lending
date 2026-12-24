@@ -232,8 +232,7 @@ def search_skippable_loans(
 	Loan = frappe.qb.DocType("Loan")
 
 	query = (
-		frappe.qb.from_(Loan)
-		.select(Loan.name, Loan.applicant_name)
+		frappe.qb.get_query("Loan", fields=["name", "applicant_name"], ignore_permissions=False)
 		.where((Loan.docstatus == 1) & (Loan.status == "Disbursed") & (Loan.is_term_loan == 1))
 		.where(Loan.name.like(f"%{txt}%") | Loan.applicant_name.like(f"%{txt}%"))
 		.limit(page_len)
