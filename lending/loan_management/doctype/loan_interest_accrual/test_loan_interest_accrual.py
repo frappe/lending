@@ -420,6 +420,16 @@ class TestLoanInterestAccrual(LendingTestSuite):
 				expected_interest,
 			)
 
+		# Schedule uses the same count: 16 days of BPI and 30 days for the first EMI
+		schedule_interest = frappe.get_all(
+			"Repayment Schedule",
+			{"parent": frappe.db.get_value("Loan Repayment Schedule", {"loan": loan.name, "docstatus": 1})},
+			pluck="interest_amount",
+			order_by="payment_date",
+			limit=2,
+		)
+		self.assertEqual(schedule_interest, [800, 1500])
+
 	def test_tranche_disbursed_on_31st_for_30_360_convention(self):
 		set_loan_accrual_frequency("Daily")
 		set_interest_day_count_convention("30/360")
