@@ -32,6 +32,8 @@ from lending.loan_management.utils import (
 )
 from lending.utils import daterange
 
+THIRTY_DAY_CONVENTIONS = ("30/360", "30/365")
+
 
 class LoanInterestAccrual(LoanController):
 	# begin: auto-generated types
@@ -404,6 +406,7 @@ def calculate_accrual_amount_for_loans(
 			return
 
 		pending_principal_amount = get_pending_principal_amount(loan)
+		from_date = add_days(last_accrual_date, 1)
 
 		payable_interest = get_interest_amount(
 			no_of_days,
@@ -411,7 +414,8 @@ def calculate_accrual_amount_for_loans(
 			rate_of_interest=loan.rate_of_interest,
 			company=loan.company,
 			posting_date=posting_date,
-			loan=loan.name,
+			starts_on_disbursement_date=is_thirty_day_convention(loan.company)
+			and is_first_disbursement_date(loan.name, from_date),
 		)
 
 		if payable_interest > 0:
@@ -469,6 +473,7 @@ def process_loan_interest_accrual_per_schedule(
 ):
 	precision = cint(frappe.db.get_default("currency_precision")) or 2
 	total_payable_interest = 0
+	thirty_day_convention = is_thirty_day_convention(loan.company)
 
 	for parent in parent_wise_schedules:
 		for payment_date in parent_wise_schedules[parent]:
@@ -480,7 +485,8 @@ def process_loan_interest_accrual_per_schedule(
 				pending_principal_amount,
 				last_accrual_date_for_schedule,
 				payment_date,
-				loan=loan.name,
+				starts_on_disbursement_date=thirty_day_convention
+				and is_schedule_disbursement_date(parent, last_accrual_date_for_schedule),
 			)
 
 			if payable_interest > 0:
@@ -520,7 +526,9 @@ def is_posting_date_accrual_day(loan_accrual_frequency, posting_date):
 	return False
 
 
-def get_interest_for_term(company, rate_of_interest, pending_principal_amount, from_date, to_date, loan=None):
+def get_interest_for_term(
+	company, rate_of_interest, pending_principal_amount, from_date, to_date, starts_on_disbursement_date=False
+):
 	no_of_days = date_diff(to_date, from_date) + 1
 	payable_interest = get_interest_amount(
 		no_of_days,
@@ -528,7 +536,7 @@ def get_interest_for_term(company, rate_of_interest, pending_principal_amount, f
 		rate_of_interest=rate_of_interest,
 		company=company,
 		posting_date=to_date,
-		loan=loan,
+		starts_on_disbursement_date=starts_on_disbursement_date,
 	)
 
 	return payable_interest
@@ -1222,11 +1230,51 @@ def get_per_day_interest(
 	return flt((principal_amount * rate_of_interest) / (year_divisor * 100))
 
 
-def get_interest_days(no_of_days, posting_date, convention, loan=None):
+def is_thirty_day_convention(company):
+	return (
+		frappe.get_cached_value("Company", company, "interest_day_count_convention")
+		in THIRTY_DAY_CONVENTIONS
+	)
+
+
+def is_schedule_disbursement_date(loan_repayment_schedule, from_date):
+	"""True when from_date is the 31st and the schedule starts on it with only this disbursement."""
+	if getdate(from_date).day != 31:
+		return False
+
+	schedule = frappe.db.get_value(
+		"Loan Repayment Schedule",
+		loan_repayment_schedule,
+		["posting_date", "restructure_type", "disbursed_amount", "current_principal_amount"],
+		as_dict=True,
+		cache=True,
+	)
+	return bool(
+		schedule
+		and getdate(schedule.posting_date) == getdate(from_date)
+		and not schedule.restructure_type
+		and flt(schedule.current_principal_amount) == flt(schedule.disbursed_amount)
+	)
+
+
+def is_first_disbursement_date(loan, from_date):
+	if getdate(from_date).day != 31:
+		return False
+
+	first_disbursement_date = frappe.db.get_value(
+		"Loan Disbursement",
+		{"against_loan": loan, "docstatus": 1},
+		"disbursement_date",
+		order_by="disbursement_date asc",
+	)
+	return bool(first_disbursement_date and getdate(first_disbursement_date) == getdate(from_date))
+
+
+def get_interest_days(no_of_days, posting_date, convention, starts_on_disbursement_date=False):
 	"""Count interest days in a calendar interval ending on posting_date (inclusive)."""
 	if no_of_days <= 0:
 		return 0
-	if convention not in ("30/360", "30/365"):
+	if convention not in THIRTY_DAY_CONVENTIONS:
 		return no_of_days
 
 	def days_through(date):
@@ -1236,17 +1284,10 @@ def get_interest_days(no_of_days, posting_date, convention, loan=None):
 
 	end = getdate(posting_date)
 	start = add_days(end, 1 - no_of_days)
-	# Treat a first disbursement on the 31st as starting on day 30.
-	# Later accruals starting on the 31st must not count day 30 twice.
-	if loan and start.day == 31:
-		first_disbursement = frappe.db.get_value(
-			"Loan Disbursement",
-			{"against_loan": loan, "docstatus": 1},
-			"disbursement_date",
-			order_by="disbursement_date asc",
-		)
-		if first_disbursement and getdate(first_disbursement) == start:
-			start = add_days(start, -1)
+	# Money lent on the 31st starts on day 30, so it still earns its first day.
+	# A running balance gets nothing for the 31st.
+	if starts_on_disbursement_date and start.day == 31:
+		start = add_days(start, -1)
 
 	return days_through(end) - days_through(add_days(start, -1))
 
@@ -1258,7 +1299,7 @@ def get_interest_amount(
 	company=None,
 	posting_date=None,
 	interest_per_day=None,
-	loan=None,
+	starts_on_disbursement_date=False,
 ):
 	interest_day_count_convention = frappe.get_cached_value(
 		"Company", company, "interest_day_count_convention"
@@ -1269,7 +1310,12 @@ def get_interest_amount(
 			principal_amount, rate_of_interest, company, posting_date, interest_day_count_convention
 		)
 
-	no_of_days = get_interest_days(no_of_days, posting_date, interest_day_count_convention, loan=loan)
+	no_of_days = get_interest_days(
+		no_of_days,
+		posting_date,
+		interest_day_count_convention,
+		starts_on_disbursement_date=starts_on_disbursement_date,
+	)
 
 	return interest_per_day * no_of_days
 
