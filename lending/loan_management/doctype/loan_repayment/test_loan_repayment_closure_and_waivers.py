@@ -16,6 +16,7 @@ from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_
 	process_loan_interest_accrual_for_loans,
 )
 from lending.tests.test_utils import (
+	add_or_update_loan_charges,
 	create_demand_offset_order,
 	create_loan,
 	create_loan_write_off,
@@ -516,6 +517,30 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		self.assertEqual(payable_charge, 200)
 
 		frappe.db.set_value("Company", "_Test Company", "enable_loan_accounting", 0)
+
+	def test_add_charges_api_with_loan_accounting(self):
+		from lending.api import apply_charge
+
+		frappe.db.set_value("Company", "_Test Company", "enable_loan_accounting", 1)
+		add_or_update_loan_charges("Term Loan Product 4")
+
+		loan = create_loan(
+			self.applicant2, "Term Loan Product 4", 10000, "Repay Over Number of Periods", 6
+		)
+		loan.submit()
+		make_loan_disbursement_entry(loan.name, loan.loan_amount)
+
+		apply_charge(loan=loan.name, charge_type="Processing Fee", based_on="Flat", amount=200)
+
+		self.assertEqual(
+			frappe.db.get_value("Sales Invoice", {"loan": loan.name, "docstatus": 1}, "grand_total"), 200
+		)
+		self.assertEqual(
+			frappe.db.get_value(
+				"Loan Demand", {"loan": loan.name, "demand_subtype": "Processing Fee"}, "demand_amount"
+			),
+			200,
+		)
 
 	def test_get_bulk_due_details(self):
 		# get_bulk_due_details should return the same amounts as the per-loan

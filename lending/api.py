@@ -139,13 +139,15 @@ def apply_charge(loan: str, charge_type: str, based_on: str, percentage: float |
 	loan_details = frappe.db.get_value("Loan", loan, ["company", "applicant", "applicant_type"], as_dict=1)
 
 	if loan_accounting_enabled(loan_details.company):
-		charges = [
-			{
-				"charge": charge_type,
-				"amount": charge_amount,
-			}
-		]
-		make_sales_invoice_for_charge(loan, None, None, charge_type, charge_amount, charge_applicable_date, loan_details.company, charges)
+		make_sales_invoice_for_charge(
+			loan,
+			"loan",
+			loan,
+			loan_details.applicant,
+			getdate(charge_applicable_date),
+			loan_details.company,
+			[frappe._dict(charge=charge_type, amount=charge_amount)],
+		)
 	else:
 		create_loan_demand(
 			loan=loan,
