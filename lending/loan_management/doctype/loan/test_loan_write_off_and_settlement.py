@@ -1219,6 +1219,29 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 		)
 		self.assertFalse(demand, "Demand should not be present after Sales Invoice cancellation")
 
+	def test_demand_reversal_of_invoice_with_two_charges(self):
+		sales_invoice = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"customer": "_Test Customer 1",
+				"company": "_Test Company",
+				"loan": self.loan,
+				"posting_date": "2025-01-15",
+				"value_date": "2025-01-15",
+				"set_posting_time": 1,
+				"items": [
+					{"item_code": "Processing Fee", "qty": 1, "rate": 5000},
+					{"item_code": "Documentation Charge", "qty": 1, "rate": 3000},
+				],
+			}
+		).submit()
+		filters = {"sales_invoice": sales_invoice.name}
+		self.assertEqual(frappe.get_all("Loan Demand", filters, pluck="docstatus"), [1, 1])
+
+		sales_invoice.load_from_db()
+		sales_invoice.cancel()
+		self.assertEqual(frappe.get_all("Loan Demand", filters, pluck="docstatus"), [2, 2])
+
 
 class TestPenalWaiverOnAutoClose(LendingTestSuite):
 	@classmethod
