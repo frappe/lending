@@ -84,7 +84,6 @@ class LoanSecurityPrice(Document):
 			frappe.throw(_("Loan Security Price overlapping with {0}").format(existing_loan_security[0][0]))
 
 
-@frappe.whitelist()
 def get_loan_security_price(loan_security: str, valid_time: str | date | datetime | None = None):
 	if not valid_time:
 		valid_time = get_datetime()

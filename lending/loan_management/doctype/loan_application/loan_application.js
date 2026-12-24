@@ -176,7 +176,7 @@ frappe.ui.form.on("Proposed Pledge", {
 
 		if (row.loan_security) {
 			frappe.call({
-				method: "lending.loan_management.doctype.loan_security_price.loan_security_price.get_loan_security_price",
+				method: "lending.loan_management.doctype.loan_application.loan_application.get_proposed_security_price",
 				args: {
 					loan_security: row.loan_security
 				},

@@ -2326,7 +2326,6 @@ def make_journal_entry(
 	return jv.name
 
 
-@frappe.whitelist()
 def get_cyclic_date(loan_product: str, posting_date: str | date | datetime, ignore_bpi: bool = False):
 	cycle_day, min_days_bw_disbursement_first_repayment = frappe.get_cached_value(
 		"Loan Product",
