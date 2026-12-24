@@ -23,6 +23,8 @@ from lending.loan_management.doctype.loan_installment_skip_request.loan_installm
 )
 from lending.loan_management.doctype.loan_interest_accrual.loan_interest_accrual import (
 	get_accrual_frequency_breaks,
+	get_interest_days_and_year_divisor,
+	starts_on_schedule_disbursement_date,
 )
 from lending.loan_management.doctype.loan_repayment_schedule.utils import (
 	add_single_month,
@@ -523,7 +525,7 @@ class LoanRepaymentSchedule(Document):
 
 			prev_balance_amount = balance_amount
 
-			payment_days, months = self.get_days_and_months(
+			payment_days, interest_days, months = self.get_days_and_months(
 				payment_date,
 				additional_days,
 				balance_amount,
@@ -556,6 +558,7 @@ class LoanRepaymentSchedule(Document):
 				loan_amount=self.loan_amount,
 				bpi_amount = first_emi_adjustment if is_first_emi and bpi_treatment == "Adjust within the EMI amount" else 0,
 				disbursement_charges = self.disbursement_charges if is_first_emi else 0,
+				interest_days=interest_days,
 			)
 
 			if (
@@ -882,12 +885,18 @@ class LoanRepaymentSchedule(Document):
 
 					if pending_prev_days > 0:
 						previous_interest_amount += flt(
-							prev_balance_amount * flt(self.rate_of_interest) * pending_prev_days / (36500)
+							self.get_interest_for_days(
+								prev_balance_amount, self.rate_of_interest, pending_prev_days, self.posting_date
+							)
 						)
 				elif date_diff(add_months(self.repayment_start_date, -1), self.posting_date) > 0:
 					self.repayment_start_date = prev_schedule.repayment_start_date
 					prev_days = date_diff(self.posting_date, prev_schedule.posting_date)
-					interest_amount = flt(prev_balance_amount * flt(self.rate_of_interest) * prev_days / (36500))
+					interest_amount = flt(
+						self.get_interest_for_days(
+							prev_balance_amount, self.rate_of_interest, prev_days, self.posting_date
+						)
+					)
 
 					if self.repayment_frequency != "One Time":
 						self.broken_period_interest += interest_amount
@@ -949,7 +958,9 @@ class LoanRepaymentSchedule(Document):
 
 					if pending_prev_days > 0:
 						previous_interest_amount += flt(
-							balance_principal_amount * flt(self.rate_of_interest) * pending_prev_days / (36500)
+							self.get_interest_for_days(
+								balance_principal_amount, self.rate_of_interest, pending_prev_days, next_emi_date
+							)
 						)
 
 					self.repayment_start_date = self.get_next_payment_date(next_emi_date)
@@ -985,7 +996,9 @@ class LoanRepaymentSchedule(Document):
 
 					if pending_prev_days > 0:
 						interest_amount = flt(
-							self.current_principal_amount * flt(self.rate_of_interest) * pending_prev_days / (36500)
+							self.get_interest_for_days(
+								self.current_principal_amount, self.rate_of_interest, pending_prev_days, next_emi_date
+							)
 						)
 
 						unaccrued_interest, adjusted_unaccrued_interest = frappe.db.get_value(
@@ -1086,7 +1099,7 @@ class LoanRepaymentSchedule(Document):
 		interest_share_percentage,
 		previous_payment_date=None,
 	):
-		months = 365
+		months = None
 		if self.repayment_frequency == "Monthly":
 			days, months = self.get_monthly_interest_days_and_months(
 				payment_date,
@@ -1097,11 +1110,36 @@ class LoanRepaymentSchedule(Document):
 				principal_share_percentage,
 				interest_share_percentage,
 				months,
+				previous_payment_date,
 			)
 		else:
 			days = self.get_non_monthly_days(payment_date, previous_payment_date)
 
-		return days, months
+		if months:
+			# Flat rate charges a fixed share of the year
+			return days, days, months
+
+		return days, *self.get_interest_basis(days, payment_date)
+
+	def get_interest_basis(self, days, to_date):
+		"""Interest days and year divisor for the days before to_date, as per the Company convention."""
+		interest_day_count_convention = frappe.get_cached_value(
+			"Company", self.company, "interest_day_count_convention"
+		)
+		return get_interest_days_and_year_divisor(
+			days,
+			add_days(to_date, -1),
+			interest_day_count_convention,
+			starts_on_disbursement_date=self.starts_on_disbursement_date(to_date, days),
+		)
+
+	def get_interest_for_days(self, principal_amount, rate_of_interest, days, to_date):
+		"""Interest for the days before to_date, as per the Company convention."""
+		interest_days, year_divisor = self.get_interest_basis(days, to_date)
+		return flt(principal_amount) * flt(rate_of_interest) * interest_days / (year_divisor * 100)
+
+	def starts_on_disbursement_date(self, to_date, days):
+		return starts_on_schedule_disbursement_date(self, add_days(to_date, -days))
 
 	def get_monthly_interest_days_and_months(
 		self,
@@ -1113,6 +1151,7 @@ class LoanRepaymentSchedule(Document):
 		principal_share_percentage,
 		interest_share_percentage,
 		months,
+		previous_payment_date=None,
 	):
 		if self.is_first_emi_after_normal_restructure(payment_date):
 			days = date_diff(payment_date, self.posting_date)
@@ -1128,7 +1167,12 @@ class LoanRepaymentSchedule(Document):
 				"Monthly as per repayment start date",
 				"Pro-rated calendar months",
 			):
-				days = date_diff(payment_date, add_months(payment_date, -1))
+				period_start_date = add_months(payment_date, -1)
+				if previous_payment_date and getdate(previous_payment_date) > getdate(self.posting_date):
+					# Month-end dates (31 Jan, 28 Feb, 31 Mar) are not one month apart by add_months
+					period_start_date = previous_payment_date
+
+				days = date_diff(payment_date, period_start_date)
 				if (
 					additional_days < 0
 					or (additional_days > 0 and self.moratorium_tenure and not self.restructure_type)
@@ -1224,7 +1268,9 @@ class LoanRepaymentSchedule(Document):
 		interest_share_percentage,
 	):
 		interest_amount = flt(
-			balance_amount * flt(rate_of_interest) * cint(additional_days) / (365 * 100)
+			self.get_interest_for_days(
+				balance_amount, rate_of_interest, cint(additional_days), add_months(payment_date, -1)
+			)
 		)
 
 		bpi_recovery_method = frappe.db.get_value(
