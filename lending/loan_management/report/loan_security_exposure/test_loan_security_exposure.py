@@ -57,7 +57,7 @@ class TestLoanSecurityExposure(LendingTestSuite):
 			return get_top_pledged_securities(chart="{}", filters=filters, no_cache="1")["labels"]
 
 		self.assertIn("Test Security 1", labels("_Test Company"))
-		self.assertNotIn("Test Security 1", labels("_Test Company 1"))
+		self.assertEqual(labels("_Test Company Without Pledges"), [])
 
 		with self.set_user("Guest"):
 			self.assertRaises(frappe.PermissionError, labels, "_Test Company")
