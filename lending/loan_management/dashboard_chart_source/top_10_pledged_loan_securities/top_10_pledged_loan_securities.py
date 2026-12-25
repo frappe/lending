@@ -42,15 +42,8 @@ def get_data(
 	else:
 		chart = frappe._dict(frappe.parse_json(chart))
 
-<<<<<<< HEAD
-	filters = {}
-	current_pledges = {}
-
-	if filters:
-		filters = frappe.parse_json(filters)[0]
-=======
 	filters = frappe.parse_json(filters) or {}
->>>>>>> 57743a4 (fix: apply the company filter of the Top 10 Pledged Loan Securities chart)
+	current_pledges = {}
 
 	labels = []
 	values = []
