@@ -1,4 +1,4 @@
-import json
+from collections import defaultdict
 
 import frappe
 from frappe import _
@@ -19,9 +19,9 @@ def generate_demand(self, method=None):
 	if self.get("loan") and not self.get("loan_disbursement") and not self.get("is_return"):
 		total_demand_amount = 0
 		total_items = len(self.get("items") or [])
+		tax_amounts = get_item_wise_tax_amounts(self)
 		for i, item in enumerate(self.get("items")):
-			tax_amount = get_tax_amount(self.get("taxes"), item.item_code)
-			demand_amount = item.base_net_amount + flt(tax_amount)
+			demand_amount = item.base_net_amount + tax_amounts[item.name]
 			total_demand_amount += demand_amount
 			if i == total_items - 1:
 				precision_diff = self.rounded_total - total_demand_amount
@@ -47,9 +47,9 @@ def update_waived_amount_in_demand(self, method=None):
 	precision = cint(frappe.db.get_default("currency_precision")) or 2
 
 	if self.get("is_return") and not self.get("loan_repayment"):
+		tax_amounts = get_item_wise_tax_amounts(self)
 		for item in self.get("items"):
-			tax_amount = get_tax_amount(self.get("taxes"), item.item_code)
-			waived_amount = flt(abs(item.base_net_amount + tax_amount), precision)
+			waived_amount = flt(abs(item.base_net_amount + tax_amounts[item.name]), precision)
 
 			demand_details = frappe.db.get_value(
 				"Loan Demand",
@@ -121,15 +121,15 @@ def make_partner_charge_gl_entries(doc, method):
 					doc, item, income_amount, item.income_account, partner_payable_account, gl_entries
 				)
 
-		for tax in doc.get("taxes"):
-			item_details = json.loads(tax.item_wise_tax_detail)
-			for item_code, tax_amount in item_details.items():
-				share_percentage = partner_details.get(item_code, 0)
-				tax_amount = tax_amount[1] * share_percentage / 100
-				if tax_amount > 0:
-					gl_entries = make_partner_gl_entries(
-						doc, item, tax_amount, tax.account_head, partner_payable_account, gl_entries
-					)
+		items = {item.name: item for item in doc.get("items")}
+		tax_accounts = {tax.name: tax.account_head for tax in doc.get("taxes")}
+		for row in doc.get("item_wise_tax_details") or []:
+			item = items[row.item_row]
+			tax_amount = row.amount * partner_details.get(item.item_code, 0) / 100
+			if tax_amount > 0:
+				gl_entries = make_partner_gl_entries(
+					doc, item, tax_amount, tax_accounts[row.tax_row], partner_payable_account, gl_entries
+				)
 
 		if loan_accounting_enabled(doc.company):
 			make_gl_entries(gl_entries)
@@ -190,15 +190,12 @@ def cancel_demand(self, method=None):
 			doc.cancel()
 
 
-def get_tax_amount(taxes, item_code):
-	tax_amount = 0
-	for tax in taxes:
-		if tax.item_wise_tax_detail:
-			item_wise_tax_detail = frappe.parse_json(tax.item_wise_tax_detail)
-			if item_wise_tax_detail.get(item_code):
-				tax_amount += flt(item_wise_tax_detail.get(item_code)[1])
+def get_item_wise_tax_amounts(doc):
+	tax_amounts = defaultdict(float)
+	for row in doc.get("item_wise_tax_details") or []:
+		tax_amounts[row.item_row] += flt(row.amount)
 
-	return tax_amount
+	return tax_amounts
 
 
 def validate(doc, method):
