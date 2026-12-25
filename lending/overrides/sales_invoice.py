@@ -183,8 +183,9 @@ def cancel_demand(self, method=None):
 		return
 
 	if self.get("loan"):
-		demand = frappe.db.get_value("Loan Demand", {"sales_invoice": self.name})
-		if demand:
+		for demand in frappe.get_all(
+			"Loan Demand", filters={"sales_invoice": self.name, "docstatus": 1}, pluck="name"
+		):
 			doc = frappe.get_doc("Loan Demand", demand)
 			doc.flags.ignore_links = True
 			doc.cancel()
