@@ -3707,6 +3707,8 @@ def create_loan_repayment_bts(
 
 @frappe.whitelist(methods=["POST"])
 def post_bulk_payments(data: str | list[dict]):
+	frappe.has_permission("Loan Repayment", "create", throw=True)
+
 	# sort data by loan and value date
 	data = sorted(data, key=lambda x: (x["against_loan"], x["value_date"]))
 
