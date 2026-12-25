@@ -2,6 +2,8 @@
 # License: GNU General Public License v3. See license.txt
 
 
+from functools import wraps
+
 import frappe
 from frappe.query_builder.functions import Sum
 from frappe.utils.dashboard import cache_source
@@ -11,7 +13,18 @@ from lending.loan_management.report.applicant_wise_loan_security_exposure.applic
 )
 
 
+def check_permission(function):
+	# cache_source can answer from the cache without calling get_data, so check before it
+	@wraps(function)
+	def wrapper(*args, **kwargs):
+		frappe.has_permission("Loan Security", "read", throw=True)
+		return function(*args, **kwargs)
+
+	return wrapper
+
+
 @frappe.whitelist()
+@check_permission
 @cache_source
 def get_data(
 	chart_name: str | None = None,
