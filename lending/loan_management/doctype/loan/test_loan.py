@@ -7,7 +7,11 @@ from frappe.query_builder import DocType
 from frappe.query_builder import functions as fn
 from frappe.utils import add_days, add_months, date_diff, flt, get_datetime, getdate
 
-from lending.loan_management.doctype.loan.loan import request_loan_closure, unpledge_security
+from lending.loan_management.doctype.loan.loan import (
+	make_loan_disbursement,
+	request_loan_closure,
+	unpledge_security,
+)
 from lending.loan_management.doctype.loan_application.loan_application import (
 	create_loan_security_assignment,
 )
@@ -37,6 +41,7 @@ from lending.tests.test_utils import (
 	create_secured_demand_loan,
 	loan_classification_ranges,
 	make_loan_disbursement_entry,
+	set_product_charges,
 )
 from lending.tests.utils import LendingTestSuite, with_days_past_due_repost
 
@@ -495,6 +500,63 @@ class TestLoan(LendingTestSuite):
 		self.assertEqual(flt(amounts["penalty_amount"], 2), 3055.36)
 
 		frappe.db.set_value("Company", "_Test Company", "enable_loan_accounting", 0)
+
+	def test_product_charges_are_added_to_new_loan(self):
+		frappe.db.set_value("Company", "_Test Company", "enable_loan_accounting", 1)
+		product = "Term Loan Product 4"
+		set_product_charges(product)
+
+		loan = create_loan(
+			self.applicant1,
+			product,
+			123456,
+			"Repay Over Number of Periods",
+			12,
+			repayment_start_date="2024-05-05",
+			posting_date="2024-04-01",
+		)
+
+		# only the ticked charges that have an amount
+		self.assertEqual(
+			[(d.charge, d.amount, d.account, d.treatment_of_charge) for d in loan.loan_charges],
+			[
+				("Processing Fee", 1500, "Processing Fee Income Account - _TC", "Billed Separately"),
+				("Documentation Charge", 1851.84, "Processing Fee Income Account - _TC", "Billed Separately"),
+			],
+		)
+
+		loan.submit()
+		disbursement = make_loan_disbursement(loan.name, 123456, posting_date="2024-04-01", submit=1)
+
+		invoice = frappe.get_doc("Sales Invoice", {"loan_disbursement": disbursement.name, "docstatus": 1})
+		self.assertEqual(
+			[(d.item_code, d.rate) for d in invoice.items],
+			[("Processing Fee", 1500), ("Documentation Charge", 1851.84)],
+		)
+
+	def test_product_charges_do_not_change_edited_loan(self):
+		product = "Term Loan Product 4"
+		set_product_charges(product)
+		args = (self.applicant1, product, 100000, "Repay Over Number of Periods", 12)
+
+		# charges entered by the user are kept as they are
+		loan = create_loan(*args, disbursement_charges=[{"charge": "Processing Fee", "amount": 100}])
+		self.assertEqual([(d.charge, d.amount) for d in loan.loan_charges], [("Processing Fee", 100)])
+
+		# charges removed from the draft do not come back, not even in an amended loan
+		loan = create_loan(*args)
+		self.assertEqual(len(loan.loan_charges), 2)
+		loan.loan_charges = []
+		loan.save()
+		self.assertFalse(loan.loan_charges)
+
+		loan.submit()
+		loan.cancel()
+		amended_loan = frappe.copy_doc(loan)
+		amended_loan.docstatus = 0
+		amended_loan.amended_from = loan.name
+		amended_loan.save()
+		self.assertFalse(amended_loan.loan_charges)
 
 	def test_loan_repayment_against_partially_disbursed_loan(self):
 		loan = create_secured_demand_loan(self.applicant2, disbursement_amount=500000)
