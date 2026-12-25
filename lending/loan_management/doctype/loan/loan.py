@@ -2304,27 +2304,22 @@ def create_loan_feeze_log(loan, freeze_date, reason, unfreeze_date=None):
 
 
 def auto_close_loc_loans(posting_date=None):
-	if not posting_date:
-		posting_date = getdate()
-
-	loc_loans = frappe.db.get_all(
-		"Loan",
-		{
-			"docstatus": 1,
-			"status": "Active",
-			"repayment_schedule_type": "Line of Credit",
-			"limit_applicable_end": ("<=", posting_date),
-			"utilized_limit_amount": 0,
-		},
-		pluck="name",
-	)
-
+	posting_date = posting_date or getdate()
 	loan = frappe.qb.DocType("Loan")
 
-	if loc_loans:
-		frappe.qb.update("Loan").set("status", "Closed").set("closure_date", posting_date).where(
-			loan.name.isin(loc_loans)
-		).run()
+	(
+		frappe.qb.update(loan)
+		.set(loan.status, "Closed")
+		.set(loan.closure_date, posting_date)
+		.where(
+			(loan.docstatus == 1)
+			& (loan.status == "Active")
+			& (loan.repayment_schedule_type == "Line of Credit")
+			& (loan.limit_applicable_end.isnotnull())
+			& (loan.limit_applicable_end <= posting_date)
+			& (loan.utilized_limit_amount == 0)
+		)
+	).run()
 
 
 def get_voucher_subtypes(doc):
