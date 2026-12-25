@@ -7,6 +7,12 @@ from frappe.utils import add_days, flt, getdate, nowdate
 from lending.loan_management.doctype.loan_disbursement.loan_disbursement import (
 	get_disbursal_amount,
 )
+from lending.loan_management.doctype.loan_restructure.test_loan_restructure import (
+	create_loan_restructure,
+)
+from lending.loan_management.doctype.process_loan_demand.process_loan_demand import (
+	process_daily_loan_demands,
+)
 from lending.loan_management.utils import (
 	get_amounts_not_reflected_in_system_for_bank_reconciliation_statement,
 	get_entries_for_bank_reconciliation_statement,
@@ -15,6 +21,7 @@ from lending.loan_management.utils import (
 )
 from lending.tests.test_utils import (
 	create_loan,
+	create_repayment_entry,
 	make_loan_disbursement_entry,
 	set_loan_accrual_frequency,
 )
@@ -321,6 +328,139 @@ class TestSanctionedLoanDisbursement(LendingTestSuite):
 
 		self.assertEqual(status_map_after.get(disbursement_1.name), "Outdated")
 		self.assertEqual(status_map_after.get(disbursement_2.name), "Active")
+
+	def get_schedule_status(self):
+		"""{schedule name: status} of the submitted schedules of the loan, oldest first"""
+		return dict(
+			frappe.get_all(
+				"Loan Repayment Schedule",
+				filters={"loan": self.loan, "docstatus": 1},
+				fields=["name", "status"],
+				order_by="creation",
+				as_list=True,
+			)
+		)
+
+	def make_tranche(self, amount, disbursement_date):
+		return make_loan_disbursement_entry(
+			self.loan, amount, disbursement_date=disbursement_date, repayment_start_date="2024-08-05"
+		)
+
+	def make_prepayment(self, value_date, loan_disbursement=None):
+		repayment = create_repayment_entry(
+			self.loan, value_date, 10000, repayment_type="Pre Payment", loan_disbursement=loan_disbursement
+		)
+		repayment.submit()
+		return repayment
+
+	def test_one_active_schedule_after_prepayment_and_cancelled_tranche(self):
+		self.make_tranche(50000, "2024-07-01")
+		self.make_prepayment("2024-07-10")
+		self.assertEqual(list(self.get_schedule_status().values()), ["Rescheduled", "Active"])
+
+		tranche_2 = self.make_tranche(20000, "2024-07-20")
+		self.assertEqual(
+			list(self.get_schedule_status().values()), ["Rescheduled", "Outdated", "Active"]
+		)
+
+		tranche_2.reload()
+		tranche_2.cancel()
+
+		schedules = self.get_schedule_status()
+		self.assertEqual(list(schedules.values()), ["Rescheduled", "Active"])
+
+		# the installment is demanded once, from the prepayment schedule
+		process_daily_loan_demands(posting_date="2024-08-05", loan=self.loan)
+		demands = frappe.get_all(
+			"Loan Demand",
+			filters={"loan": self.loan, "docstatus": 1, "demand_date": "2024-08-05"},
+			fields=["demand_subtype", "loan_repayment_schedule"],
+		)
+		self.assertCountEqual([d.demand_subtype for d in demands], ["Interest", "Principal"])
+		self.assertEqual({d.loan_repayment_schedule for d in demands}, {list(schedules)[-1]})
+
+	def test_one_active_schedule_after_prepayment_and_backdated_tranche(self):
+		self.make_tranche(50000, "2024-07-10")
+		self.make_prepayment("2024-07-15")
+		self.make_tranche(20000, "2024-07-05")
+
+		self.assertEqual(
+			list(self.get_schedule_status().values()), ["Rescheduled", "Active", "Outdated"]
+		)
+
+	def test_one_active_schedule_after_cancelling_prepaid_tranche_and_prepayment(self):
+		self.make_tranche(50000, "2024-07-01")
+		tranche_2 = self.make_tranche(20000, "2024-07-10")
+		prepayment = self.make_prepayment("2024-07-15")
+
+		# both schedules of the cancelled tranche are cancelled with it
+		tranche_2.reload()
+		tranche_2.cancel()
+		self.assertEqual(list(self.get_schedule_status().values()), ["Active"])
+
+		prepayment.reload()
+		prepayment.cancel()
+		self.assertEqual(list(self.get_schedule_status().values()), ["Active"])
+
+	def test_one_active_schedule_after_cancelling_prepayment_replaced_by_tranche(self):
+		self.make_tranche(50000, "2024-07-01")
+		self.make_prepayment("2024-07-15")
+		prepayment_2 = self.make_prepayment("2024-07-20")
+		self.make_tranche(20000, "2024-07-12")
+		self.assertEqual(
+			list(self.get_schedule_status().values()), ["Rescheduled", "Rescheduled", "Outdated", "Active"]
+		)
+
+		prepayment_2.reload()
+		prepayment_2.cancel()
+		self.assertEqual(
+			list(self.get_schedule_status().values()), ["Rescheduled", "Rescheduled", "Active"]
+		)
+
+	def test_one_active_schedule_after_cancelling_prepayment_of_earlier_tranche(self):
+		tranche_1 = self.make_tranche(50000, "2024-07-01")
+		prepayment = self.make_prepayment("2024-07-10", loan_disbursement=tranche_1.name)
+		self.make_tranche(20000, "2024-07-20")
+
+		prepayment.reload()
+		prepayment.cancel()
+		self.assertEqual(list(self.get_schedule_status().values()), ["Rescheduled", "Active"])
+
+	def test_restructured_schedule_stays_active_on_cancel_of_earlier_tranche(self):
+		tranche_1 = self.make_tranche(50000, "2024-07-01")
+		self.make_tranche(50000, "2024-07-10")
+		restructure = create_loan_restructure(
+			loan=self.loan,
+			restructure_date="2024-07-15",
+			repayment_start_date="2024-08-05",
+			treatment_of_normal_interest="Add To First EMI",
+			unaccrued_interest_treatment="Add To First EMI",
+			new_repayment_method="Repay Over Number of Periods",
+			new_repayment_period_in_months=12,
+			waive_off_restructure_charges=1,
+		)
+		restructure.status = "Approved"
+		restructure.save()
+		self.assertEqual(
+			list(self.get_schedule_status().values()), ["Outdated", "Restructured", "Active"]
+		)
+
+		tranche_1.reload()
+		tranche_1.cancel()
+		self.assertEqual(list(self.get_schedule_status().values()), ["Restructured", "Active"])
+
+	def test_cancel_prepayment_after_its_disbursement(self):
+		disbursement = self.make_tranche(50000, "2024-07-01")
+		prepayment = self.make_prepayment("2024-07-10")
+
+		disbursement.reload()
+		disbursement.cancel()
+		self.assertEqual(self.get_schedule_status(), {})
+
+		prepayment.reload()
+		prepayment.cancel()
+		self.assertEqual(prepayment.docstatus, 2)
+		self.assertEqual(self.get_schedule_status(), {})
 
 	def test_cancel_on_loan_disbursement_with_missing_repayment_schedule(self):
 		loan = frappe.get_doc("Loan", self.loan)
