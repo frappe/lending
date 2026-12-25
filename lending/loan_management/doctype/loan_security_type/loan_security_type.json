@@ -11,6 +11,11 @@
   "column_break_5",
   "loan_to_value_ratio",
   "disabled",
+  "collateral_section",
+  "collateral_type",
+  "column_break_collateral",
+  "fund_type",
+  "metal",
   "is_mutual_fund",
   "section_break_sale",
   "sell_ltv",
@@ -77,11 +82,46 @@
    "reqd": 1
   },
   {
-   "default": "0",
+   "fieldname": "collateral_section",
+   "fieldtype": "Section Break",
+   "label": "Collateral"
+  },
+  {
+   "fieldname": "collateral_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Collateral Type",
+   "options": "\nShares\nMutual Fund\nPrecious Metal\nVehicle"
+  },
+  {
+   "fieldname": "column_break_collateral",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.collateral_type == 'Mutual Fund'",
    "description": "Pledges of this type record the folio, holding and lock-in",
+   "fieldname": "fund_type",
+   "fieldtype": "Select",
+   "label": "Fund Type",
+   "mandatory_depends_on": "eval:doc.collateral_type == 'Mutual Fund'",
+   "options": "\nEquity\nDebt\nHybrid\nOther"
+  },
+  {
+   "depends_on": "eval:doc.collateral_type == 'Precious Metal'",
+   "fieldname": "metal",
+   "fieldtype": "Select",
+   "label": "Metal",
+   "mandatory_depends_on": "eval:doc.collateral_type == 'Precious Metal'",
+   "options": "\nGold\nSilver"
+  },
+  {
+   "default": "0",
    "fieldname": "is_mutual_fund",
    "fieldtype": "Check",
-   "label": "Is Mutual Fund"
+   "hidden": 1,
+   "label": "Is Mutual Fund",
+   "read_only": 1
   },
   {
    "collapsible": 1,
@@ -108,7 +148,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-07 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Security Type",
