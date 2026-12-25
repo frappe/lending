@@ -832,7 +832,8 @@ class LoanRepaymentSchedule(Document):
 								"Advance Payment",
 							)
 						):
-							row.balance_loan_amount = self.current_principal_amount
+							if self.restructure_type:
+								row.balance_loan_amount = self.current_principal_amount
 
 							self.add_repayment_schedule_row(
 								row.payment_date,
@@ -969,6 +970,10 @@ class LoanRepaymentSchedule(Document):
 				elif not self.restructure_type:
 					self.current_principal_amount = self.disbursed_amount + prev_balance_amount
 					balance_principal_amount = self.current_principal_amount
+
+					# Interest accrues on the balance of the last past row until the next EMI
+					if self.get(schedule_field):
+						self.get(schedule_field)[-1].balance_loan_amount = self.current_principal_amount
 
 				if self.repayment_method == "Repay Over Number of Periods" and not self.restructure_type:
 					self.monthly_repayment_amount = get_monthly_repayment_amount(

@@ -21,6 +21,9 @@ from lending.loan_management.doctype.loan_repayment_schedule.utils import (
 from lending.loan_management.doctype.process_loan_demand.process_loan_demand import (
 	process_daily_loan_demands,
 )
+from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_interest_accrual import (
+	process_loan_interest_accrual_for_loans,
+)
 from lending.tests.test_utils import (
 	create_loan,
 	create_loan_partner,
@@ -211,6 +214,49 @@ class TestLoanRepaymentSchedule(LendingTestSuite):
 			)
 			repayment_schedule = frappe.get_doc("Loan Repayment Schedule", {"loan": loan.name})
 			self.assertEqual(repayment_schedule.repayment_start_date, getdate("2025-08-05"))
+
+	def test_tranche_after_first_emi_keeps_pending_principal(self):
+		set_loan_accrual_frequency("Daily")
+		loan = create_loan(
+			"_Test Customer 1",
+			"Term Loan Product 4",
+			100000,
+			"Repay Over Number of Periods",
+			6,
+			repayment_start_date="2024-05-05",
+			posting_date="2024-04-05",
+			rate_of_interest=12,
+			applicant_type="Customer",
+		)
+		loan.submit()
+		make_loan_disbursement_entry(
+			loan.name, 50000, disbursement_date="2024-04-05", repayment_start_date="2024-05-05"
+		)
+		process_daily_loan_demands(loan=loan.name, posting_date="2024-05-05")
+
+		# The third tranche comes before the next EMI
+		pending_principal = 50000 - self.get_active_schedule(loan.name).repayment_schedule[0].principal_amount
+		for amount, disbursement_date in ((30000, "2024-05-10"), (20000, "2024-05-20")):
+			make_loan_disbursement_entry(
+				loan.name, amount, disbursement_date=disbursement_date, repayment_start_date="2024-06-05"
+			)
+			pending_principal += amount
+			schedule = self.get_active_schedule(loan.name)
+			self.assertEqual(flt(schedule.current_principal_amount, 2), flt(pending_principal, 2))
+
+		self.assertEqual(flt(sum(row.principal_amount for row in schedule.repayment_schedule), 2), 100000)
+
+		process_loan_interest_accrual_for_loans(posting_date="2024-05-25", loan=loan.name)
+		base_amount = frappe.db.get_value(
+			"Loan Interest Accrual",
+			{"loan": loan.name, "docstatus": 1},
+			"base_amount",
+			order_by="posting_date desc",
+		)
+		self.assertEqual(flt(base_amount, 2), flt(pending_principal, 2))
+
+	def get_active_schedule(self, loan):
+		return frappe.get_doc("Loan Repayment Schedule", {"loan": loan, "docstatus": 1, "status": "Active"})
 
 	def test_date_after_advance_payment_rescheduling(self):
 		set_loan_accrual_frequency("Monthly")
