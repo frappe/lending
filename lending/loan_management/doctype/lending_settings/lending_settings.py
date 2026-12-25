@@ -13,6 +13,10 @@ APPLY_ROUTE = "/apply"
 # Pages a visitor uses to become a borrower, published only with the public form.
 PUBLIC_APPLY_ROUTES = (APPLY_ROUTE, "/register")
 
+# A field of a single doctype has no saved value until the form is saved, and the form shows
+# and saves it as 0, not its default: no wait before presenting again, and no attempts left.
+FIELDS_WITH_DEFAULTS = ("presentation_lead_days", "retry_wait_days", "max_presentation_attempts")
+
 
 class LendingSettings(Document):
 	# begin: auto-generated types
@@ -29,10 +33,16 @@ class LendingSettings(Document):
 		)
 
 		auto_create_customer: DF.Check
+		auto_present_debits: DF.Check
+		bounce_charge_type: DF.Link | None
+		collection_mode_of_payment: DF.Link | None
+		collection_provider: DF.Data | None
 		enable_borrower_portal: DF.Check
 		enable_margin_call: DF.Check
 		enable_public_apply: DF.Check
+		levy_bounce_charge_automatically: DF.Check
 		margin_cure_days: DF.Int
+		max_presentation_attempts: DF.Int
 		mutual_fund_nav_adapter: DF.Literal[None]
 		mutual_fund_registry_adapter: DF.Literal[None]
 		portal_appearance: DF.Literal["System", "Light", "Dark"]
@@ -58,6 +68,8 @@ class LendingSettings(Document):
 			"Graphite",
 			"Custom",
 		]
+		presentation_lead_days: DF.Int
+		retry_wait_days: DF.Int
 		sale_charge: DF.Link | None
 	# end: auto-generated types
 
@@ -134,3 +146,14 @@ def portal_app() -> str:
 	from lending.portal.studio_build.app import APP_NAME
 
 	return APP_NAME
+
+
+def set_missing_collection_defaults():
+	meta = frappe.get_meta("Lending Settings")
+
+	for fieldname in FIELDS_WITH_DEFAULTS:
+		saved = frappe.db.get_value(
+			"Singles", {"doctype": "Lending Settings", "field": fieldname}, "value", order_by=None
+		)
+		if saved is None:
+			frappe.db.set_single_value("Lending Settings", fieldname, meta.get_field(fieldname).default)
