@@ -715,3 +715,123 @@ class TestVersion15Accruals(LendingTestSuite):
 		for gle in frappe.get_all("GL Entry", filters=filters, fields=["account", "debit", "credit"]):
 			balance[gle.account] = flt(balance.get(gle.account, 0) + gle.debit - gle.credit, 2)
 		self.assertFalse(any(balance.values()))
+
+
+class TestLoanInterestAccrualFreezeMultiDisbursement(LendingTestSuite):
+	@classmethod
+	def make_class_data(cls):
+		set_loan_accrual_frequency("Monthly")
+		set_interest_day_count_convention("Actual/365")
+
+	def _make_loc_loan(self):
+		loan = create_loan(
+			"_Test Customer 1",
+			"Term Loan Product 5",
+			500000,
+			"Repay Over Number of Periods",
+			1,
+			posting_date="2026-01-01",
+			rate_of_interest=10,
+			applicant_type="Customer",
+			limit_applicable_start="2025-12-01",
+			limit_applicable_end="2027-12-31",
+		)
+		loan.submit()
+		return loan
+
+	def _disburse(self, loan_name, amount, disbursement_date="2026-01-01", maturity_date="2026-03-31"):
+		disbursement = make_loan_disbursement_entry(
+			loan_name,
+			amount,
+			disbursement_date=disbursement_date,
+			repayment_start_date=maturity_date,
+			repayment_frequency="One Time",
+		)
+		disbursement.submit()
+		return disbursement
+
+	def _freeze(self, loan_name, freeze_date="2026-01-15"):
+		loan = frappe.get_doc("Loan", loan_name)
+		loan.freeze_account = 1
+		loan.freeze_date = freeze_date
+		loan.save()
+
+	def _accrued_interest(self, loan_name, loan_disbursement=None):
+		filters = {"loan": loan_name, "docstatus": 1, "interest_type": "Normal Interest"}
+		if loan_disbursement:
+			filters["loan_disbursement"] = loan_disbursement
+		return flt(
+			sum(
+				flt(d.interest_amount)
+				for d in frappe.get_all("Loan Interest Accrual", filters=filters, fields=["interest_amount"])
+			),
+			2,
+		)
+
+	def test_freeze_accrual_distributed_across_disbursements(self):
+		loan = self._make_loc_loan()
+		disbursement_a = self._disburse(loan.name, 36500)
+		disbursement_b = self._disburse(loan.name, 73000)
+
+		self._freeze(loan.name)
+
+		# Jan 1 to Jan 15 at 10% Actual/365: 36500 -> 150.00, 73000 -> 300.00
+		self.assertEqual(self._accrued_interest(loan.name, disbursement_a.name), 150.00)
+		self.assertEqual(self._accrued_interest(loan.name, disbursement_b.name), 300.00)
+		self.assertEqual(self._accrued_interest(loan.name), 450.00)
+
+	def test_freeze_accrual_independent_of_disbursement_order(self):
+		loan = self._make_loc_loan()
+		disbursement_b = self._disburse(loan.name, 73000)
+		disbursement_a = self._disburse(loan.name, 36500)
+
+		self._freeze(loan.name)
+
+		self.assertEqual(self._accrued_interest(loan.name, disbursement_a.name), 150.00)
+		self.assertEqual(self._accrued_interest(loan.name, disbursement_b.name), 300.00)
+		self.assertEqual(self._accrued_interest(loan.name), 450.00)
+
+	def test_freeze_accrual_recovered_fully_after_unfreeze(self):
+		loan = self._make_loc_loan()
+		disbursement_a = self._disburse(loan.name, 36500)
+		disbursement_b = self._disburse(loan.name, 73000)
+
+		self._freeze(loan.name)
+
+		loan = frappe.get_doc("Loan", loan.name)
+		loan.freeze_account = 0
+		loan.save()
+
+		# Full contractual interest till maturity (Mar 30) for both draws
+		self.assertEqual(self._accrued_interest(loan.name, disbursement_a.name), 890.00)
+		self.assertEqual(self._accrued_interest(loan.name, disbursement_b.name), 1780.00)
+
+	def test_freeze_accrual_not_booked_after_maturity(self):
+		loan = self._make_loc_loan()
+		disbursement_a = self._disburse(loan.name, 36500)
+		disbursement_b = self._disburse(loan.name, 73000)
+
+		self._freeze(loan.name)
+
+		loan = frappe.get_doc("Loan", loan.name)
+		loan.freeze_account = 0
+		loan.save()
+
+		# Freeze again with a date past maturity; no interest may accrue after maturity
+		self._freeze(loan.name, freeze_date="2026-12-24")
+
+		self.assertEqual(self._accrued_interest(loan.name, disbursement_a.name), 890.00)
+		self.assertEqual(self._accrued_interest(loan.name, disbursement_b.name), 1780.00)
+		self.assertEqual(self._accrued_interest(loan.name), 2670.00)
+
+	def test_freeze_accrual_for_schedule_matured_before_freeze(self):
+		loan = self._make_loc_loan()
+		matured = self._disburse(loan.name, 36500, maturity_date="2026-01-10")
+		active = self._disburse(loan.name, 36500)
+
+		self._freeze(loan.name)
+
+		# Matured schedule accrues only till Jan 9 (day before maturity): 9 days -> 90.00
+		self.assertEqual(self._accrued_interest(loan.name, matured.name), 90.00)
+		# Active schedule accrues till the freeze date: 15 days -> 150.00
+		self.assertEqual(self._accrued_interest(loan.name, active.name), 150.00)
