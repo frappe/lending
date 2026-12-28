@@ -221,6 +221,11 @@ class LoanWriteOff(LoanController):
 		if not loan_accounting_enabled(self.company):
 			return
 
+		posting_date = getdate(self.posting_date) if self.docstatus == 1 else getdate()
+		# On repost, use today like Loan Repayment, as the old date may be in a closed period
+		if self.flags.from_repost:
+			posting_date = getdate()
+
 		gl_entries = []
 		loan_details = frappe.db.get_value(
 			"Loan", self.loan, ["loan_account", "applicant_type", "applicant"], as_dict=1
@@ -237,7 +242,7 @@ class LoanWriteOff(LoanController):
 					"against_voucher": self.loan,
 					"remarks": _("Against Loan:") + self.loan,
 					"cost_center": self.cost_center,
-					"posting_date": getdate(self.posting_date) if self.docstatus == 1 else getdate(),
+					"posting_date": posting_date,
 				}
 			)
 		)
@@ -255,7 +260,7 @@ class LoanWriteOff(LoanController):
 					"against_voucher": self.loan,
 					"remarks": _("Against Loan:") + self.loan,
 					"cost_center": self.cost_center,
-					"posting_date": getdate(self.posting_date) if self.docstatus == 1 else getdate(),
+					"posting_date": posting_date,
 				}
 			)
 		)
