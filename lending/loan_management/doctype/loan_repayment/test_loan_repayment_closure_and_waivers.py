@@ -2,11 +2,7 @@
 # See license.txt
 
 import frappe
-<<<<<<< HEAD
-from frappe.utils import add_days, flt, nowdate
-=======
-from frappe.utils import add_days, add_months, flt, get_datetime, getdate, nowdate
->>>>>>> 0506f41 (fix: post settlement write-off GL on current date during repost)
+from frappe.utils import add_days, flt, getdate, nowdate
 
 from lending.loan_management.doctype.loan_repayment.loan_repayment import calculate_amounts
 from lending.loan_management.doctype.loan_write_off.loan_write_off import (

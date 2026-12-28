@@ -209,17 +209,11 @@ class LoanWriteOff(AccountsController):
 		frappe.db.set_value("Loan", self.loan, update_values)
 
 	def make_gl_entries(self, cancel=0):
-<<<<<<< HEAD
-=======
-		if not loan_accounting_enabled(self.company):
-			return
-
 		posting_date = getdate(self.posting_date) if self.docstatus == 1 else getdate()
 		# On repost, use today like Loan Repayment, as the old date may be in a closed period
 		if self.flags.from_repost:
 			posting_date = getdate()
 
->>>>>>> 0506f41 (fix: post settlement write-off GL on current date during repost)
 		gl_entries = []
 		loan_details = frappe.db.get_value(
 			"Loan", self.loan, ["loan_account", "applicant_type", "applicant"], as_dict=1
