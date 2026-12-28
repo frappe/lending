@@ -470,6 +470,7 @@ class LoanRepaymentRepost(Document):
 					)
 					if flt(loan_write_off.write_off_amount, 2) != write_off_amount:
 						doc = frappe.get_doc("Loan Write Off", loan_write_off.name)
+						doc.flags.from_repost = True
 						doc.make_gl_entries(cancel=1)
 
 						frappe.db.set_value(
