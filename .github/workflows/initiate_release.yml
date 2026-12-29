@@ -30,9 +30,6 @@ jobs:
           fetch-depth: 0
       - name: Open release pull request
         env:
-<<<<<<< HEAD
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-=======
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ matrix.version }}
         run: |
@@ -63,4 +60,3 @@ jobs:
           if [ "$(gh pr list --base "$base" --head "$head" --state open --json number --jq length)" = "0" ]; then
             gh pr create --base "$base" --head "$head" --title "chore: release v$VERSION" --body "Automated Release."
           fi
->>>>>>> 8f33954 (ci: make the weekly release with the GitHub Actions bot)
