@@ -105,7 +105,12 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		if not any(row.shareable_type == charge_type for row in partner.get("shareables", [])):
 			partner.append(
 				"shareables",
-				{"shareable_type": charge_type, "partner_collection_percentage": 50},
+				{
+					"shareable_type": charge_type,
+					"sharing_parameter": "Collection Percentage",
+					"partner_collection_percentage": 50,
+					"company_collection_percentage": 50,
+				},
 			)
 		partner.save()
 
