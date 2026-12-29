@@ -3,9 +3,6 @@ name: Linters
 on:
   pull_request: { }
 
-permissions:
-  contents: read
-
 jobs:
   commit-lint:
     name: 'Semantic Commits'
@@ -13,17 +10,10 @@ jobs:
     if: github.event_name == 'pull_request'
 
     steps:
-<<<<<<< HEAD
       - uses: actions/checkout@v4
         with:
           fetch-depth: 200
       - uses: actions/setup-node@v4
-=======
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-        with:
-          fetch-depth: 200
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
->>>>>>> 1a74a0e (ci: pin actions to commit SHAs and limit workflow access)
         with:
           node-version: 20
           check-latest: true
@@ -39,17 +29,10 @@ jobs:
     if: github.event_name == 'pull_request'
 
     steps:
-<<<<<<< HEAD
       - uses: actions/checkout@v4
 
       - name: Set up Python 3.13
         uses: actions/setup-python@v4
-=======
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-      - name: Set up Python 3.14
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
->>>>>>> 1a74a0e (ci: pin actions to commit SHAs and limit workflow access)
         with:
           python-version: '3.13'
 
@@ -64,22 +47,3 @@ jobs:
 
       - name: Run Semgrep rules
         run: semgrep ci --config ./frappe-semgrep-rules/rules --config r/python.lang.correctness
-<<<<<<< HEAD
-=======
-
-  linter:
-    name: 'Frappe Linter'
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
-
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
-
-      - name: Set up Python 3.14
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: '3.14'
-
-      - name: Install and Run Pre-commit
-        uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
->>>>>>> 1a74a0e (ci: pin actions to commit SHAs and limit workflow access)
