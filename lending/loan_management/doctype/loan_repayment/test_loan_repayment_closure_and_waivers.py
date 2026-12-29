@@ -85,8 +85,16 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		add_or_update_loan_charges("Term Loan Product 4")
 		frappe.db.set_value("Company", company, "enable_loan_accounting", 1)
 
+		company_currency = frappe.get_cached_value("Company", company, "default_currency")
 		payable_account = frappe.db.get_value(
-			"Account", {"company": company, "account_type": "Payable", "is_group": 0}, "name"
+			"Account",
+			{
+				"company": company,
+				"account_type": "Payable",
+				"is_group": 0,
+				"account_currency": company_currency,
+			},
+			"name",
 		)
 
 		loan_partner = "Test Loan Partner 1"
