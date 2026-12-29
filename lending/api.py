@@ -135,6 +135,11 @@ def apply_charge(loan: str, charge_type: str, based_on: str, percentage: float |
 		charge_amount = (payable_amount * percentage) / 100
 	elif based_on == "Flat":
 		charge_amount = amount
+	else:
+		frappe.throw(_("Unknown 'based on' value {0}").format(based_on))
+
+	if flt(charge_amount) <= 0:
+		frappe.throw(_("A charge amount greater than zero is required."))
 
 	loan_details = frappe.db.get_value("Loan", loan, ["company", "applicant", "applicant_type"], as_dict=1)
 
