@@ -428,11 +428,12 @@ class LoanRepaymentRepost(Document):
 				loan, loan_disbursement=self.loan_disbursement
 			)
 
-			if is_written_off and repayment_doc.is_write_off_waiver:
-				if repayment_doc.repayment_type == "Interest Waiver":
-					repayment_doc.db_set(
-						"amount_paid", amounts.get("interest_amount", 0) + amounts.get("unbooked_interest", 0)
-					)
+			if (
+				is_written_off
+				and repayment_doc.is_write_off_waiver
+				and repayment_doc.repayment_type in ("Interest Waiver", "Penalty Waiver")
+			):
+				repayment_doc.db_set("amount_paid", repayment_doc.get_waiver_amount(amounts))
 
 			repayment_doc.set("pending_principal_amount", flt(pending_principal_amount, precision))
 			repayment_doc.run_method("before_validate")
