@@ -4,14 +4,10 @@ on:
   push:
     branches:
       - version-1
-<<<<<<< HEAD
-=======
-      - version-16
 
 permissions:
   contents: read
 
->>>>>>> 8f33954 (ci: make the weekly release with the GitHub Actions bot)
 jobs:
   release:
     name: Release
@@ -26,23 +22,9 @@ jobs:
       group: release-${{ github.ref_name }}
     steps:
       - name: Checkout Entire Repository
-<<<<<<< HEAD
-        uses: actions/checkout@v2
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Setup Node.js
-        uses: actions/setup-node@v2
-        with:
-          node-version: 20
-      - name: Setup dependencies
-        run: |
-          npm install @semantic-release/git @semantic-release/exec --no-save
-=======
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
->>>>>>> 8f33954 (ci: make the weekly release with the GitHub Actions bot)
       - name: Create Release
         id: release
         env:
