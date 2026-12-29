@@ -16,8 +16,10 @@ from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_
 	process_loan_interest_accrual_for_loans,
 )
 from lending.tests.test_utils import (
+	add_or_update_loan_charges,
 	create_demand_offset_order,
 	create_loan,
+	create_loan_partner,
 	create_loan_write_off,
 	create_repayment_entry,
 	make_loan_disbursement_entry,
@@ -72,6 +74,74 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 
 		self.assertEqual(loan.total_principal_paid, 0)
 		self.assertEqual(loan.status, "Written Off")
+
+	def test_partner_charge_gl_booked_via_loan_link(self):
+		from lending.loan_management.doctype.loan_disbursement.loan_disbursement import (
+			make_sales_invoice_for_charge,
+		)
+
+		company = "_Test Company"
+		charge_type = "Processing Fee"
+		add_or_update_loan_charges("Term Loan Product 4")
+		frappe.db.set_value("Company", company, "enable_loan_accounting", 1)
+
+		payable_account = frappe.db.get_value(
+			"Account", {"company": company, "account_type": "Payable", "is_group": 0}, "name"
+		)
+
+		loan_partner = "Test Loan Partner 1"
+		if not frappe.db.exists("Loan Partner", loan_partner):
+			create_loan_partner(
+				loan_partner,
+				loan_partner,
+				partner_loan_share_percentage=50,
+				effective_date="2024-01-01",
+				fldg_fixed_deposit_percentage=10,
+				enable_partner_accounting=1,
+			)
+		partner = frappe.get_doc("Loan Partner", loan_partner)
+		partner.enable_partner_accounting = 1
+		partner.payable_account = payable_account
+		if not any(row.shareable_type == charge_type for row in partner.get("shareables", [])):
+			partner.append(
+				"shareables",
+				{"shareable_type": charge_type, "partner_collection_percentage": 50},
+			)
+		partner.save()
+
+		loan = create_loan(
+			"_Test Customer 1",
+			"Term Loan Product 4",
+			1000000,
+			"Repay Over Number of Periods",
+			24,
+			"Customer",
+			loan_partner=loan_partner,
+			repayment_start_date="2026-06-05",
+			posting_date="2026-05-06",
+		)
+		loan.submit()
+		make_loan_disbursement_entry(loan.name, loan.loan_amount, disbursement_date="2026-05-06")
+
+		si = make_sales_invoice_for_charge(
+			loan.name,
+			"loan",
+			loan.name,
+			loan.applicant,
+			"2026-05-06",
+			company,
+			[frappe._dict(charge=charge_type, amount=1000)],
+		)
+
+		# On develop make_partner_charge_gl_entries reads loan_partner off the Sales Invoice,
+		# which make_sales_invoice_for_charge never sets, so the partner's GL is never booked.
+		partner_gl = frappe.db.exists(
+			"GL Entry",
+			{"voucher_no": si.name, "account": payable_account, "is_cancelled": 0},
+		)
+		self.assertTrue(
+			partner_gl, "the loan partner's payable GL entry must be booked for the charge"
+		)
 
 	def test_pre_payment_with_partial_unbooked_interest(self):
 		set_loan_accrual_frequency("Daily")
