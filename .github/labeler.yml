@@ -1,4 +1,6 @@
 # Any python files modifed but no test files modified
 needs-tests:
-- any: ['lending/**/*.py']
-  all: ['!lending/**/test*.py']
+- all:
+  - changed-files:
+    - any-glob-to-any-file: 'lending/**/*.py'
+    - all-globs-to-all-files: '!lending/**/test*.py'
