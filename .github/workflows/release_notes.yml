@@ -15,11 +15,16 @@ on:
         description: 'Tag of release like v1.0.0'
         required: true
         type: string
+  workflow_call:
+    inputs:
+      tag_name:
+        required: true
+        type: string
   release:
     types: [released]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   regen-notes:
@@ -38,5 +43,5 @@ jobs:
         gh api --method PATCH -H "Accept: application/vnd.github+json" /repos/frappe/lending/releases/$RELEASE_ID -f body="$NEW_NOTES"
 
       env:
-        GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-        RELEASE_TAG: ${{ github.event.inputs.tag_name || github.event.release.tag_name }}
+        GH_TOKEN: ${{ github.token }}
+        RELEASE_TAG: ${{ inputs.tag_name || github.event.release.tag_name }}
