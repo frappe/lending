@@ -19,6 +19,10 @@ on:
     # Run everday at midnight UTC / 5:30 IST
     - cron: "0 0 * * *"
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 env:
     LENDING_BRANCH: ${{ github.base_ref || github.ref_name }}
 
@@ -49,11 +53,11 @@ jobs:
 
     steps:
       - name: Clone
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - parallel:
           - name: Setup Python
-            uses: actions/setup-python@v6
+            uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
             with:
               python-version: '3.14'
 
@@ -84,7 +88,7 @@ jobs:
       - parallel:
           - name: Restore Pilot bench cache
             id: bench-cache
-            uses: actions/cache/restore@v4
+            uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
             with:
               path: |
                 /home/runner/pilot
@@ -93,7 +97,7 @@ jobs:
               key: ${{ steps.cache-keys.outputs.bench_key }}
 
           - name: Cache uv and pip
-            uses: actions/cache@v4
+            uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
             with:
               path: |
                 ~/.cache/pip
@@ -104,13 +108,13 @@ jobs:
 
           - name: Restore site snapshot cache
             id: site-cache
-            uses: actions/cache/restore@v4
+            uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
             with:
               path: /home/runner/.cache/lending-mariadb-site
               key: ${{ steps.cache-keys.outputs.site_key }}
 
           - name: Restore test timings
-            uses: actions/cache/restore@v4
+            uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
             with:
               path: ${{ runner.temp }}/test-timings.json
               key: lending-test-timings-${{ github.run_id }}
@@ -125,7 +129,7 @@ jobs:
 
       - name: Save Pilot bench cache
         if: matrix.container == 1 && steps.bench-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             /home/runner/pilot
@@ -142,7 +146,7 @@ jobs:
 
       - name: Save site snapshot cache
         if: matrix.container == 1 && steps.site-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: /home/runner/.cache/lending-mariadb-site
           key: ${{ steps.cache-keys.outputs.site_key }}
@@ -168,7 +172,7 @@ jobs:
           cat ~/pilot/benches/frappe-bench/logs/*.log || true
 
       - name: Upload test timings
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: github.event_name != 'pull_request'
         with:
           name: timings-${{ matrix.container }}
@@ -177,7 +181,7 @@ jobs:
           retention-days: 1
 
       - name: Upload coverage data
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-${{ matrix.container }}
           path: /home/runner/pilot/benches/frappe-bench/sites/coverage.xml
@@ -192,10 +196,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Clone
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Download artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
 
       - name: Merge test timings
         if: github.event_name != 'pull_request'
@@ -213,13 +217,13 @@ jobs:
       - name: Save test timings cache
         if: github.event_name != 'pull_request'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ runner.temp }}/test-timings.json
           key: lending-test-timings-${{ github.run_id }}
 
       - name: Upload coverage data
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: true
