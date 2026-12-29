@@ -84,6 +84,42 @@ class TestLoanRepaymentRepost(LendingTestSuite):
 
 		self.assertTrue(penal_interest, "Penal interest should exist after repost")
 
+	def test_write_off_penalty_waiver_updated_on_repost(self):
+		set_loan_accrual_frequency("Daily")
+
+		loan = create_loan(
+			"_Test Customer 1",
+			"Term Loan Product 4",
+			500000,
+			"Repay Over Number of Periods",
+			12,
+			"Customer",
+			repayment_start_date="2024-05-05",
+			posting_date="2024-04-01",
+			penalty_charges_rate=25,
+		)
+		loan.submit()
+
+		make_loan_disbursement_entry(
+			loan.name, loan.loan_amount, disbursement_date="2024-04-01", repayment_start_date="2024-05-05"
+		)
+		process_daily_loan_demands(posting_date="2024-05-05", loan=loan.name)
+		process_loan_interest_accrual_for_loans(
+			posting_date="2024-05-10", loan=loan.name, company="_Test Company"
+		)
+
+		repayment = create_repayment_entry(loan.name, "2024-05-11", 47523.00)
+		repayment.submit()
+
+		process_loan_interest_accrual_for_loans(
+			posting_date="2024-05-19", loan=loan.name, company="_Test Company"
+		)
+		create_loan_write_off(loan.name, "2024-05-20", write_off_amount=400000)
+
+		# Repost on cancel must update the penalty waiver to the new penalty due
+		repayment.cancel()
+		self.assertEqual(calculate_amounts(loan.name, "2024-05-20")["penalty_amount"], 0)
+
 	def test_gl_entries_after_loan_repayment_repost(self):
 		loan = create_loan(
 			"_Test Customer 1",
