@@ -90,9 +90,13 @@ def update_waived_amount_in_demand(self, method=None):
 
 
 def make_partner_charge_gl_entries(doc, method):
-	if doc.get("loan_partner"):
+	loan_partner = doc.get("loan_partner")
+	if not loan_partner and doc.get("loan"):
+		loan_partner = frappe.db.get_value("Loan", doc.loan, "loan_partner")
+
+	if loan_partner:
 		accounting_enabled = frappe.db.get_value(
-			"Loan Partner", doc.loan_partner, "enable_partner_accounting"
+			"Loan Partner", loan_partner, "enable_partner_accounting"
 		)
 
 		if not accounting_enabled:
@@ -102,14 +106,14 @@ def make_partner_charge_gl_entries(doc, method):
 		partner_details = frappe._dict(
 			frappe.db.get_all(
 				"Loan Partner Shareable",
-				filters={"parent": doc.loan_partner},
+				filters={"parent": loan_partner},
 				fields=["shareable_type", "partner_collection_percentage"],
 				as_list=1,
 			)
 		)
 
 		partner_payable_account = frappe.db.get_value(
-			"Loan Partner", doc.loan_partner, "payable_account"
+			"Loan Partner", loan_partner, "payable_account"
 		)
 
 		for item in doc.get("items"):
