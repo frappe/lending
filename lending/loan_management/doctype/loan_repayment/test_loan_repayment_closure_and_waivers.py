@@ -73,6 +73,43 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		self.assertEqual(loan.total_principal_paid, 0)
 		self.assertEqual(loan.status, "Written Off")
 
+	def test_apply_charge_validates_amount_and_based_on(self):
+		from lending.api import apply_charge
+
+		frappe.db.set_value("Company", "_Test Company", "enable_loan_accounting", 0)
+
+		loan = create_loan(
+			"_Test Customer 1",
+			"Term Loan Product 4",
+			1000000,
+			"Repay Over Number of Periods",
+			24,
+			"Customer",
+			repayment_start_date="2026-06-05",
+			posting_date="2026-05-06",
+			rate_of_interest=28,
+		)
+		loan.submit()
+		make_loan_disbursement_entry(loan.name, loan.loan_amount, disbursement_date="2026-05-06")
+
+		# An unknown "based on" must be rejected cleanly, not raise UnboundLocalError.
+		with self.assertRaises(frappe.ValidationError):
+			apply_charge(
+				loan=loan.name,
+				charge_type="Processing Fee",
+				based_on="Not A Real Option",
+				percentage=10,
+			)
+
+		# A Flat charge with a zero/None amount must be rejected, not booked at zero.
+		with self.assertRaises(frappe.ValidationError):
+			apply_charge(
+				loan=loan.name,
+				charge_type="Processing Fee",
+				based_on="Flat",
+				amount=0,
+			)
+
 	def test_pre_payment_with_partial_unbooked_interest(self):
 		set_loan_accrual_frequency("Daily")
 
