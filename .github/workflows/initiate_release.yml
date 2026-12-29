@@ -1,0 +1,62 @@
+# This workflow is agnostic to branches. Only maintain on develop branch.
+# To add/remove versions just modify the matrix.
+
+name: Create weekly release pull requests
+on:
+  schedule:
+    # 9:45 UTC => 3:15 PM IST Tuesday
+    - cron: "45 9 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  stable-release:
+    name: Release
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["1", "16"]
+    concurrency:
+      group: weekly-release-${{ matrix.version }}
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: version-${{ matrix.version }}-hotfix
+          fetch-depth: 0
+      - name: Open release pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ matrix.version }}
+        run: |
+          base="version-$VERSION"
+          head="release/version-$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git merge --no-edit "origin/$base"
+
+          last=$(git describe --tags --abbrev=0 --match "v$VERSION.*" "origin/$base")
+          if git diff --quiet "$last" HEAD; then
+            echo "Nothing to release since $last"
+            exit 0
+          fi
+
+          IFS=. read -r major minor patch <<< "${last#v}"
+          if git log --format=%s "$last..HEAD" | grep -E '^feat(\([^)]*\))?:' > /dev/null; then
+            next="$major.$((minor + 1)).0"
+          else
+            next="$major.$minor.$((patch + 1))"
+          fi
+
+          # The built-in token can not push to the protected base branch, so the bump goes in the PR
+          sed -i -E "s/^__version__ = .*/__version__ = \"$next\"/" lending/__init__.py
+          git commit -am "chore(release): Bumped to Version $next"
+          git push --force origin "HEAD:refs/heads/$head"
+
+          if [ "$(gh pr list --base "$base" --head "$head" --state open --json number --jq length)" = "0" ]; then
+            gh pr create --base "$base" --head "$head" --title "chore: release v$VERSION" --body "Automated Release."
+          fi
