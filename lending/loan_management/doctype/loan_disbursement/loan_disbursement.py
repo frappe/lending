@@ -239,19 +239,22 @@ class LoanDisbursement(LoanController):
 		schedule.submit()
 
 	def cancel_and_delete_repayment_schedule(self):
-		filters = {
-			"loan": self.against_loan,
-			"docstatus": 1,
-			"loan_disbursement": self.name,
-		}
-		schedule_name = frappe.db.get_value("Loan Repayment Schedule", filters, "name")
-		if not schedule_name:
-			return
+		schedules = frappe.get_all(
+			"Loan Repayment Schedule",
+			filters={
+				"loan": self.against_loan,
+				"docstatus": 1,
+				"loan_disbursement": self.name,
+			},
+			pluck="name",
+			order_by="creation desc",
+		)
 
-		schedule = frappe.get_doc("Loan Repayment Schedule", schedule_name)
-		schedule.reverse_interest_accruals = self.get("reverse_interest_accruals")
-		schedule.flags.ignore_links = True
-		schedule.cancel()
+		for schedule_name in schedules:
+			schedule = frappe.get_doc("Loan Repayment Schedule", schedule_name)
+			schedule.reverse_interest_accruals = self.get("reverse_interest_accruals")
+			schedule.flags.ignore_links = True
+			schedule.cancel()
 
 	def make_credit_note(self):
 		filters = {
@@ -301,14 +304,38 @@ class LoanDisbursement(LoanController):
 
 		schedules = frappe.get_all(
 			"Loan Repayment Schedule",
-			filters={"loan": self.against_loan, "docstatus": 1},
-			fields=["name", "loan_disbursement"]
+			filters={
+				"loan": self.against_loan,
+				"docstatus": 1,
+				"status": ("not in", ("Initiated", "Rejected")),
+			},
+			fields=["name", "status", "loan_disbursement", "loan_restructure"],
+			order_by="posting_date desc, creation desc",
 		)
 
+		current_schedule = self.get_current_repayment_schedule(schedules, latest_disbursement)
+
 		for schedule in schedules:
-			status = "Active" if schedule.loan_disbursement == latest_disbursement else "Outdated"
+			if schedule == current_schedule and schedule.status not in ("Active", "Closed"):
+				status = "Active"
+			elif schedule != current_schedule and schedule.status == "Active":
+				status = "Outdated"
+			else:
+				continue
+
 			frappe.db.set_value("Loan Repayment Schedule", schedule.name, "status", status, update_modified=False)
 
+	def get_current_repayment_schedule(self, schedules, latest_disbursement):
+		"""The schedule in use for the latest disbursement, from schedules sorted newest first"""
+		disbursement_schedules = [d for d in schedules if d.loan_disbursement == latest_disbursement]
+		# A Normal Restructure schedule has no Loan Disbursement
+		restructure_schedules = [d for d in schedules if d.loan_restructure and not d.loan_disbursement]
+
+		for schedule in disbursement_schedules + restructure_schedules:
+			if schedule.status not in ("Rescheduled", "Restructured"):
+				return schedule
+
+		return disbursement_schedules[0] if disbursement_schedules else None
 
 	def update_repayment_schedule_status(self, cancel=0):
 		if cancel:
@@ -318,7 +345,12 @@ class LoanDisbursement(LoanController):
 			status = "Active"
 			current_status = "Initiated"
 
-		filters = {"loan": self.against_loan, "docstatus": 1, "status": current_status}
+		filters = {
+			"loan": self.against_loan,
+			"docstatus": 1,
+			"status": current_status,
+			"loan_disbursement": self.name,
+		}
 		schedule = frappe.db.get_value(
 			"Loan Repayment Schedule",
 			filters,
