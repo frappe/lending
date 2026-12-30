@@ -1284,10 +1284,11 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 		self._assert_all_demands_waived(demands)
 
 	def test_charge_waiver_duplicate_demand_different_amounts(self):
-		# One credit note, two rows of the same charge with different amounts.
-		si, demands = self._charge_invoice_with_two_rows(5000, 3000)
-		self._charge_credit_note(si.name)
-		self._assert_all_demands_waived(demands)
+		# One credit note, two rows of the same charge with different amounts, both orders.
+		for rate_a, rate_b in ((5000, 3000), (3000, 5000)):
+			si, demands = self._charge_invoice_with_two_rows(rate_a, rate_b)
+			self._charge_credit_note(si.name)
+			self._assert_all_demands_waived(demands)
 
 	def test_charge_waiver_duplicate_demand_separate_credit_notes(self):
 		# The two rows are credited by two separate credit notes.
@@ -1309,7 +1310,9 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 		credit_note.update_outstanding_for_self = 0
 		credit_note.loan_disbursement = ""
 		credit_note.save()
-		self.assertRaises(frappe.ValidationError, credit_note.submit)
+		self.assertRaisesRegex(
+			frappe.ValidationError, "cannot be greater than outstanding", credit_note.submit
+		)
 
 
 class TestPenalWaiverOnAutoClose(LendingTestSuite):
