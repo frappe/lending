@@ -457,16 +457,15 @@ class LoanRestructure(AccountsController):
 
 	def update_totals_and_status(self):
 		filters = {"docstatus": 1, "loan": self.loan}
+		active_filters = {**filters, "status": "Active"}
+		filters["status"] = ("not in", ("Initiated", "Rejected"))
 
 		if self.loan_disbursement:
 			filters["loan_disbursement"] = self.loan_disbursement
+			# Only a Line of Credit loan has an Active schedule for each disbursement
+			if frappe.db.get_value("Loan", self.loan, "repayment_schedule_type") == "Line of Credit":
+				active_filters["loan_disbursement"] = self.loan_disbursement
 
-		active_filters = {**filters, "status": "Active"}
-		# Only a Line of Credit loan has an Active schedule for each disbursement
-		if frappe.db.get_value("Loan", self.loan, "repayment_schedule_type") != "Line of Credit":
-			active_filters.pop("loan_disbursement", None)
-
-		# A later disbursement already replaced the schedule of this restructure
 		if frappe.db.exists("Loan Repayment Schedule", active_filters):
 			return
 
@@ -474,11 +473,10 @@ class LoanRestructure(AccountsController):
 			"Loan Repayment Schedule",
 			filters,
 			["name", "repayment_frequency"],
-			as_dict=1,
+			as_dict=True,
 			order_by="posting_date desc, creation desc",
 			for_update=True,
 		)
-		# Cancelling the disbursement already cancelled all its schedules
 		if not schedule:
 			return
 

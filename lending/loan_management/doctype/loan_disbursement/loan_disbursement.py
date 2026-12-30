@@ -239,7 +239,6 @@ class LoanDisbursement(LoanController):
 		schedule.submit()
 
 	def cancel_and_delete_repayment_schedule(self):
-		# A prepayment, advance payment or restructure adds another submitted schedule
 		schedules = frappe.get_all(
 			"Loan Repayment Schedule",
 			filters={
@@ -314,32 +313,26 @@ class LoanDisbursement(LoanController):
 			order_by="posting_date desc, creation desc",
 		)
 
-		current_schedule = self.get_current_schedule(schedules, latest_disbursement)
+		current = self.get_current_schedule(schedules, latest_disbursement)
 
-		for schedule in schedules:
-			if schedule.status == "Closed":
-				continue
+		new_status = {d.name: "Outdated" for d in schedules if d.status == "Active" and d != current}
+		if current and current.status not in ("Active", "Closed"):
+			new_status[current.name] = "Active"
 
-			if schedule == current_schedule:
-				status = "Active"
-			elif schedule.status == "Active":
-				status = "Outdated"
-			else:
-				# Rescheduled and Restructured schedules keep their history
-				continue
-
-			frappe.db.set_value("Loan Repayment Schedule", schedule.name, "status", status, update_modified=False)
+		for name, status in new_status.items():
+			frappe.db.set_value("Loan Repayment Schedule", name, "status", status, update_modified=False)
 
 	def get_current_schedule(self, schedules, latest_disbursement):
-		"""The one schedule that applies to the latest disbursement, from schedules sorted newest first"""
+		"""The schedule in use for the latest disbursement, from schedules sorted newest first"""
+		in_use = [d for d in schedules if d.status not in ("Rescheduled", "Restructured")]
 		linked = [d for d in schedules if d.loan_disbursement == latest_disbursement]
-		# A restructure of a fully disbursed loan is not linked to a disbursement
-		unlinked = [d for d in schedules if d.loan_restructure and not d.loan_disbursement]
 
-		def not_replaced(schedule):
-			return schedule.status not in ("Rescheduled", "Restructured")
-
-		candidates = [*filter(not_replaced, linked), *filter(not_replaced, unlinked), *linked]
+		# A Normal Restructure schedule has no Loan Disbursement
+		candidates = (
+			[d for d in in_use if d.loan_disbursement == latest_disbursement]
+			or [d for d in in_use if d.loan_restructure and not d.loan_disbursement]
+			or linked
+		)
 		return candidates[0] if candidates else None
 
 	def update_repayment_schedule_status(self, cancel=0):
