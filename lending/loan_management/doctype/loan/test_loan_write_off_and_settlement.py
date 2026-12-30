@@ -1268,8 +1268,10 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 		if keep in ("first", "last"):
 			keep_row = credit_note.items[0] if keep == "first" else credit_note.items[-1]
 			for row in list(credit_note.items):
-				if row.name != keep_row.name:
+				if row is not keep_row:
 					credit_note.remove(row)
+			# make_return_doc rows are unsaved (row.name is None), so filter by identity, not name.
+			assert len(credit_note.items) == 1, "expected exactly one return row after filtering"
 		credit_note.save()
 		credit_note.submit()
 		return credit_note
