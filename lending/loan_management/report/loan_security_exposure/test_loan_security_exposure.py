@@ -1,5 +1,11 @@
+import inspect
+
+import frappe
 from frappe.utils import add_days, nowdate
 
+from lending.loan_management.dashboard_chart_source.top_10_pledged_loan_securities.top_10_pledged_loan_securities import (
+	get_data as get_top_pledged_securities,
+)
 from lending.loan_management.report.loan_security_exposure.loan_security_exposure import (
 	execute,
 	get_columns,
@@ -46,6 +52,18 @@ class TestLoanSecurityExposure(LendingTestSuite):
 		}
 		for key, value in expected_data.items():
 			self.assertEqual(row.get(key), value)
+
+	def test_top_10_pledged_securities_chart(self):
+		def labels(company):
+			# v16 cache_source drops filters with no_cache, so call the chart function directly
+			chart_data = inspect.unwrap(get_top_pledged_securities)
+			return chart_data(chart="{}", filters=frappe.as_json({"company": company}))["labels"]
+
+		self.assertIn("Test Security 1", labels("_Test Company"))
+		self.assertEqual(labels("_Test Company Without Pledges"), [])
+
+		with self.set_user("Guest"):
+			self.assertRaises(frappe.PermissionError, get_top_pledged_securities, chart="{}", no_cache="1")
 
 	def test_loan_security_exposure_defines_columns(self):
 		columns = get_columns({"company": "_Test Company"})

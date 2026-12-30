@@ -120,7 +120,8 @@ def get_amounts(
 	flat_rate=False,
 	loan_amount=0,
 	bpi_amount=0,
-	disbursement_charges=0
+	disbursement_charges=0,
+	interest_days=None,
 ):
 	precision = cint(frappe.db.get_default("currency_precision")) or 2
 
@@ -133,8 +134,11 @@ def get_amounts(
 	if flat_rate:
 		interest_amount = flt((loan_amount * flt(rate_of_interest)) / (months * 100), precision)
 	else:
+		if interest_days is None:
+			interest_days = days
+
 		interest_amount = flt(
-			current_balance_amount * flt(rate_of_interest) * days / (months * 100), precision
+			current_balance_amount * flt(rate_of_interest) * interest_days / (months * 100), precision
 		)
 
 	if bpi_amount:

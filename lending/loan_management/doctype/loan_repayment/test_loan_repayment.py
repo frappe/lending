@@ -1068,6 +1068,11 @@ class TestLoanRepayment(LendingTestSuite):
 		loan.load_from_db()
 		self.assertEqual(flt(loan.utilized_limit_amount), 0)
 
+		loan.db_set("limit_applicable_end", None)
+		auto_close_loc_loans(posting_date="2025-12-06")
+		self.assertEqual(frappe.db.get_value("Loan", loan.name, "status"), "Active")
+
+		loan.db_set("limit_applicable_end", "2025-12-05")
 		auto_close_loc_loans(posting_date="2025-12-06")
 		loan.load_from_db()
 		self.assertEqual(loan.status, "Closed")

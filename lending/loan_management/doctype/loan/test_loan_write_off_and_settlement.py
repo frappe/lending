@@ -1193,14 +1193,22 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 				"value_date": "2025-01-15",
 				"set_posting_time": 1,
 				"items": [{"item_code": "Processing Fee", "qty": 1, "rate": 5000}],
+				"taxes": [
+					{
+						"charge_type": "On Net Total",
+						"account_head": "_Test Account Service Tax - _TC",
+						"description": "Tax",
+						"rate": 18,
+					}
+				],
 			}
 		)
 		sales_invoice.submit()
 
-		demand = frappe.db.get_value(
-			"Loan Demand", {"sales_invoice": sales_invoice.name, "docstatus": 1}
+		demand_amount = frappe.db.get_value(
+			"Loan Demand", {"sales_invoice": sales_invoice.name, "docstatus": 1}, "demand_amount"
 		)
-		self.assertTrue(demand, "Demand not created for Sales Invoice")
+		self.assertEqual(demand_amount, 5900, "Demand not created for Sales Invoice with tax")
 		demand = frappe.db.get_value(
 			"Loan Demand", {"sales_invoice": sales_invoice.name, "docstatus": 2}
 		)
