@@ -515,6 +515,16 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		payable_charge = calculate_amounts(against_loan=loan.name, posting_date=posting_date)["total_charges_payable"]
 		self.assertEqual(payable_charge, 200)
 
+		for based_on, value in (("Invalid", {"amount": 200}), ("Flat", {}), ("On Outstanding Principal", {})):
+			with self.assertRaises(frappe.ValidationError):
+				apply_charge(loan=loan.name, charge_type="Processing Fee", based_on=based_on, **value)
+
+		frappe.db.set_value("Company", "_Test Company", "enable_loan_accounting", 1)
+		apply_charge(loan=loan.name, charge_type="Processing Fee", based_on="Flat", amount=300)
+
+		invoice = frappe.db.get_value("Sales Invoice", {"loan": loan.name, "docstatus": 1})
+		self.assertEqual(frappe.db.get_value("Loan Demand", {"sales_invoice": invoice}, "demand_amount"), 300)
+
 		frappe.db.set_value("Company", "_Test Company", "enable_loan_accounting", 0)
 
 	def test_get_bulk_due_details(self):

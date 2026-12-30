@@ -5,7 +5,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate
+from frappe.utils import cint, flt, getdate
 
 from lending.loan_management.doctype.process_loan_security_shortfall.process_loan_security_shortfall import (
 	create_process_loan_security_shortfall,
@@ -124,17 +124,24 @@ def apply_charge(loan: str, charge_type: str, based_on: str, percentage: float |
 
 	frappe.has_permission("Loan", "write", doc=loan, throw=True)
 
-	create_charge_master(charge_type)
-
 	if based_on == "On Outstanding Principal":
 		loan_doc = frappe.get_doc("Loan", loan)
 		pending_principal_amount = get_pending_principal_amount(loan_doc)
-		charge_amount = (pending_principal_amount * percentage) / 100
+		charge_amount = (pending_principal_amount * flt(percentage)) / 100
 	elif based_on == "On Total Payable Amount":
 		payable_amount = calculate_amounts(loan, getdate(), payment_type="Loan Closure").get("payable_amount")
-		charge_amount = (payable_amount * percentage) / 100
+		charge_amount = (payable_amount * flt(percentage)) / 100
 	elif based_on == "Flat":
 		charge_amount = amount
+	else:
+		frappe.throw(_("Invalid value for Based On: {0}").format(based_on))
+
+	# An invoice item with a zero rate would pick up its rate from the price list
+	charge_amount = flt(charge_amount, cint(frappe.db.get_default("currency_precision")) or 2)
+	if charge_amount <= 0:
+		frappe.throw(_("Charge amount must be greater than zero"))
+
+	create_charge_master(charge_type)
 
 	loan_details = frappe.db.get_value("Loan", loan, ["company", "applicant", "applicant_type"], as_dict=1)
 
@@ -143,7 +150,7 @@ def apply_charge(loan: str, charge_type: str, based_on: str, percentage: float |
 			loan,
 			"loan",
 			loan,
-			loan_details.applicant,
+			loan_details.applicant if loan_details.applicant_type == "Customer" else None,
 			getdate(charge_applicable_date),
 			loan_details.company,
 			[frappe._dict(charge=charge_type, amount=charge_amount)],
