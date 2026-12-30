@@ -456,9 +456,8 @@ class LoanRestructure(AccountsController):
 		doc.cancel()
 
 	def update_totals_and_status(self):
-		filters = {"docstatus": 1, "loan": self.loan}
+		filters = {"docstatus": 1, "loan": self.loan, "status": ("not in", ("Initiated", "Rejected"))}
 		active_filters = {**filters, "status": "Active"}
-		filters["status"] = ("not in", ("Initiated", "Rejected"))
 
 		if self.loan_disbursement:
 			filters["loan_disbursement"] = self.loan_disbursement

@@ -324,7 +324,7 @@ class TestSanctionedLoanDisbursement(LendingTestSuite):
 		self.assertEqual(status_map_after.get(disbursement_2.name), "Active")
 
 		# only the prepayment schedule is Active after a later disbursement is cancelled
-		active = {"loan": loan.name, "docstatus": 1, "status": "Active"}
+		active_filters = {"loan": loan.name, "docstatus": 1, "status": "Active"}
 		prepayment = create_repayment_entry(loan.name, "2024-07-25", 10000, repayment_type="Pre Payment")
 		prepayment.submit()
 		disbursement_4 = make_loan_disbursement_entry(
@@ -333,7 +333,7 @@ class TestSanctionedLoanDisbursement(LendingTestSuite):
 		disbursement_4.reload()
 		disbursement_4.cancel()
 		self.assertEqual(
-			frappe.get_all("Loan Repayment Schedule", active, pluck="restructure_type"), ["Pre Payment"]
+			frappe.get_all("Loan Repayment Schedule", active_filters, pluck="restructure_type"), ["Pre Payment"]
 		)
 
 		disbursement_2.reload()
@@ -341,7 +341,7 @@ class TestSanctionedLoanDisbursement(LendingTestSuite):
 		prepayment.reload()
 		prepayment.cancel()
 		self.assertEqual(
-			frappe.get_all("Loan Repayment Schedule", active, pluck="loan_disbursement"), [disbursement_1.name]
+			frappe.get_all("Loan Repayment Schedule", active_filters, pluck="loan_disbursement"), [disbursement_1.name]
 		)
 
 	def test_cancel_on_loan_disbursement_with_missing_repayment_schedule(self):
