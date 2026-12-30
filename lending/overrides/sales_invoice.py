@@ -58,50 +58,58 @@ def update_waived_amount_in_demand(self, method=None):
 			# match this row to a demand that still has enough outstanding to absorb it and has
 			# not already been matched in this return. This keeps one demand from being waived
 			# twice and the others from being missed.
-			demand_details = None
-			for candidate in frappe.db.get_all(
-				"Loan Demand",
-				filters={
-					"loan": self.loan,
-					"docstatus": 1,
-					"demand_subtype": item.item_code,
-					"sales_invoice": self.get("return_against"),
-				},
-				fields=["name", "outstanding_amount"],
-				order_by="outstanding_amount asc",
-			):
-				if candidate.name in consumed_demands:
-					continue
-				# the guard below rejects waiving more than outstanding, beyond a rounding diff
-				if flt(candidate.outstanding_amount) - flt(waived_amount) > -1:
-					demand_details = candidate
-					break
+			candidates = [
+				candidate
+				for candidate in frappe.db.get_all(
+					"Loan Demand",
+					filters={
+						"loan": self.loan,
+						"docstatus": 1,
+						"demand_subtype": item.item_code,
+						"sales_invoice": self.get("return_against"),
+					},
+					fields=["name", "outstanding_amount"],
+					order_by="outstanding_amount asc",
+				)
+				if candidate.name not in consumed_demands
+			]
 
-			if demand_details:
-				consumed_demands.add(demand_details.name)
-				# Ignore a rounding difference of less than 1
-				if flt(demand_details.outstanding_amount) - flt(waived_amount) <= -1:
+			# Prefer the smallest demand whose outstanding can absorb the row (a rounding diff is
+			# allowed); that keeps larger demands free for larger rows.
+			demand_details = next(
+				(c for c in candidates if flt(c.outstanding_amount) - flt(waived_amount) > -1),
+				None,
+			)
+
+			if not demand_details:
+				if candidates:
+					# A demand for this charge remains but none can absorb the waiver: the waived
+					# amount is greater than the outstanding. Keep the original guard reachable.
 					frappe.throw(
 						_("Waived amount {0} cannot be greater than outstanding amount {1}").format(
-							flt(waived_amount), flt(demand_details.outstanding_amount)
+							flt(waived_amount), flt(candidates[-1].outstanding_amount)
 						)
 					)
+				# No demand for this charge on the invoice: nothing to waive.
+				continue
 
-				precision_loss = flt(demand_details.outstanding_amount, precision) - flt(
-					waived_amount, precision
-				)
+			consumed_demands.add(demand_details.name)
 
-				if -1 < precision_loss < 1:
-					waived_amount += precision_loss
+			precision_loss = flt(demand_details.outstanding_amount, precision) - flt(
+				waived_amount, precision
+			)
 
-				loan_demand = frappe.qb.DocType("Loan Demand")
-				frappe.qb.update(loan_demand).set(
-					loan_demand.waived_amount, loan_demand.waived_amount + waived_amount
-				).set(
-					loan_demand.outstanding_amount, loan_demand.outstanding_amount - waived_amount
-				).where(
-					loan_demand.name == demand_details.name
-				).run()
+			if -1 < precision_loss < 1:
+				waived_amount += precision_loss
+
+			loan_demand = frappe.qb.DocType("Loan Demand")
+			frappe.qb.update(loan_demand).set(
+				loan_demand.waived_amount, loan_demand.waived_amount + waived_amount
+			).set(
+				loan_demand.outstanding_amount, loan_demand.outstanding_amount - waived_amount
+			).where(
+				loan_demand.name == demand_details.name
+			).run()
 
 
 def make_partner_charge_gl_entries(doc, method):

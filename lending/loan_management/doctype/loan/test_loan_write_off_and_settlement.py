@@ -1296,6 +1296,21 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 		self._charge_credit_note(si.name)
 		self._assert_all_demands_waived(demands)
 
+	def test_charge_waiver_above_outstanding_still_raises(self):
+		# A waiver larger than the demand's outstanding must still be rejected: the guard stays
+		# reachable even though rows are matched to a demand that can absorb them.
+		from erpnext.controllers.sales_and_purchase_return import make_return_doc
+
+		si, demands = self._charge_invoice_with_two_rows(5000, 5000)
+		for demand in demands:
+			frappe.db.set_value("Loan Demand", demand, "outstanding_amount", 1000)
+
+		credit_note = make_return_doc("Sales Invoice", si.name)
+		credit_note.update_outstanding_for_self = 0
+		credit_note.loan_disbursement = ""
+		credit_note.save()
+		self.assertRaises(frappe.ValidationError, credit_note.submit)
+
 
 class TestPenalWaiverOnAutoClose(LendingTestSuite):
 	@classmethod
