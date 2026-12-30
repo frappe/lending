@@ -311,27 +311,29 @@ class LoanDisbursement(LoanController):
 			order_by="posting_date desc, creation desc",
 		)
 
-		current = self.get_current_schedule(schedules, latest_disbursement)
+		current_schedule = self.get_current_repayment_schedule(schedules, latest_disbursement)
 
-		new_status = {d.name: "Outdated" for d in schedules if d.status == "Active" and d != current}
-		if current and current.status not in ("Active", "Closed"):
-			new_status[current.name] = "Active"
+		for schedule in schedules:
+			if schedule == current_schedule and schedule.status not in ("Active", "Closed"):
+				status = "Active"
+			elif schedule != current_schedule and schedule.status == "Active":
+				status = "Outdated"
+			else:
+				continue
 
-		for name, status in new_status.items():
-			frappe.db.set_value("Loan Repayment Schedule", name, "status", status, update_modified=False)
+			frappe.db.set_value("Loan Repayment Schedule", schedule.name, "status", status, update_modified=False)
 
-	def get_current_schedule(self, schedules, latest_disbursement):
+	def get_current_repayment_schedule(self, schedules, latest_disbursement):
 		"""The schedule in use for the latest disbursement, from schedules sorted newest first"""
-		in_use = [d for d in schedules if d.status not in ("Rescheduled", "Restructured")]
-		linked = [d for d in schedules if d.loan_disbursement == latest_disbursement]
-
+		disbursement_schedules = [d for d in schedules if d.loan_disbursement == latest_disbursement]
 		# A Normal Restructure schedule has no Loan Disbursement
-		candidates = (
-			[d for d in in_use if d.loan_disbursement == latest_disbursement]
-			or [d for d in in_use if d.loan_restructure and not d.loan_disbursement]
-			or linked
-		)
-		return candidates[0] if candidates else None
+		restructure_schedules = [d for d in schedules if d.loan_restructure and not d.loan_disbursement]
+
+		for schedule in disbursement_schedules + restructure_schedules:
+			if schedule.status not in ("Rescheduled", "Restructured"):
+				return schedule
+
+		return disbursement_schedules[0] if disbursement_schedules else None
 
 	def update_repayment_schedule_status(self, cancel=0):
 		if cancel:
