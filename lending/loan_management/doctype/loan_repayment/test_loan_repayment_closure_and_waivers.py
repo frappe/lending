@@ -17,6 +17,7 @@ from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_
 )
 from lending.tests.test_utils import (
 	add_or_update_loan_charges,
+	create_account,
 	create_demand_offset_order,
 	create_loan,
 	create_loan_partner,
@@ -85,17 +86,16 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		add_or_update_loan_charges("Term Loan Product 4")
 		frappe.db.set_value("Company", company, "enable_loan_accounting", 1)
 
-		company_currency = frappe.get_cached_value("Company", company, "default_currency")
-		payable_account = frappe.db.get_value(
-			"Account",
-			{
-				"company": company,
-				"account_type": "Payable",
-				"is_group": 0,
-				"account_currency": company_currency,
-			},
-			"name",
+		# The partner payable GL entry carries no party, so its account must not be a
+		# Payable/Receivable type (those require one). Use a plain liability account.
+		create_account(
+			"Loan Partner Payable",
+			"Loans (Liabilities) - _TC",
+			"Liability",
+			"",
+			"Balance Sheet",
 		)
+		payable_account = "Loan Partner Payable - _TC"
 
 		loan_partner = "Test Loan Partner 1"
 		if not frappe.db.exists("Loan Partner", loan_partner):
