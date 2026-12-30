@@ -15,6 +15,7 @@ from lending.loan_management.utils import (
 )
 from lending.tests.test_utils import (
 	create_loan,
+	create_repayment_entry,
 	make_loan_disbursement_entry,
 	set_loan_accrual_frequency,
 )
@@ -321,6 +322,27 @@ class TestSanctionedLoanDisbursement(LendingTestSuite):
 
 		self.assertEqual(status_map_after.get(disbursement_1.name), "Outdated")
 		self.assertEqual(status_map_after.get(disbursement_2.name), "Active")
+
+		# only the prepayment schedule is Active after a later disbursement is cancelled
+		active_filters = {"loan": loan.name, "docstatus": 1, "status": "Active"}
+		prepayment = create_repayment_entry(loan.name, "2024-07-25", 10000, repayment_type="Pre Payment")
+		prepayment.submit()
+		disbursement_4 = make_loan_disbursement_entry(
+			loan.name, 20000, disbursement_date="2024-07-30", repayment_start_date="2024-08-05"
+		)
+		disbursement_4.reload()
+		disbursement_4.cancel()
+		self.assertEqual(
+			frappe.get_all("Loan Repayment Schedule", active_filters, pluck="restructure_type"), ["Pre Payment"]
+		)
+
+		disbursement_2.reload()
+		disbursement_2.cancel()
+		prepayment.reload()
+		prepayment.cancel()
+		self.assertEqual(
+			frappe.get_all("Loan Repayment Schedule", active_filters, pluck="loan_disbursement"), [disbursement_1.name]
+		)
 
 	def test_cancel_on_loan_disbursement_with_missing_repayment_schedule(self):
 		loan = frappe.get_doc("Loan", self.loan)
