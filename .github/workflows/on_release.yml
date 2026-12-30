@@ -5,29 +5,72 @@ on:
     branches:
       - version-1
       - version-16
+
+permissions:
+  contents: read
+
 jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    concurrency:
+      group: release-${{ github.ref_name }}
     steps:
       - name: Checkout Entire Repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          persist-credentials: false
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - name: Setup dependencies
-        run: |
-          npm install @semantic-release/git @semantic-release/exec --no-save
       - name: Create Release
+        id: release
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
-          GIT_AUTHOR_NAME: "Frappe PR Bot"
-          GIT_AUTHOR_EMAIL: "developers@frappe.io"
-          GIT_COMMITTER_NAME: "Frappe PR Bot"
-          GIT_COMMITTER_EMAIL: "developers@frappe.io"
-        run: npx semantic-release
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The weekly release PR already bumped the version, so only tag it here
+          tag="v$(sed -nE 's/^__version__ = "(.*)"/\1/p' lending/__init__.py)"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is already released"
+            exit 0
+          fi
+          if ! git rev-parse --quiet --verify "refs/tags/$tag" > /dev/null; then
+            git tag "$tag"
+            git push origin "refs/tags/$tag"
+          fi
+          gh release create "$tag" --verify-tag --title "$tag" --generate-notes
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Comment on released pull requests
+        if: steps.release.outputs.tag
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          prev=$(git describe --tags --abbrev=0 --match 'v*' "$TAG^")
+          body=$(printf ':tada: This PR is included in version %s :tada:\n\nThe release is available on [GitHub release](%s)' \
+            "${TAG#v}" "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG")
+          gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$TAG" -f previous_tag_name="$prev" --jq .body \
+            | grep -oE "/$GITHUB_REPOSITORY/pull/[0-9]+" | grep -oE '[0-9]+$' | sort -un \
+            | while read -r pr; do
+                if gh api "repos/$GITHUB_REPOSITORY/issues/$pr/labels" --jq '.[].name' | grep -qx released; then
+                  continue
+                fi
+                gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" -f body="$body" > /dev/null || true
+                gh api "repos/$GITHUB_REPOSITORY/issues/$pr/labels" -f "labels[]=released" > /dev/null
+                sleep 2
+              done
+
+  # A release made with the built-in token does not start the release event, so call the notes job here
+  notes:
+    name: Notes
+    needs: release
+    if: needs.release.outputs.tag
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release_notes.yml
+    with:
+      tag_name: ${{ needs.release.outputs.tag }}

@@ -1,5 +1,9 @@
+import frappe
 from frappe.utils import add_days, nowdate
 
+from lending.loan_management.dashboard_chart_source.top_10_pledged_loan_securities.top_10_pledged_loan_securities import (
+	get_data as get_top_pledged_securities,
+)
 from lending.loan_management.report.loan_security_exposure.loan_security_exposure import (
 	execute,
 	get_columns,
@@ -46,6 +50,17 @@ class TestLoanSecurityExposure(LendingTestSuite):
 		}
 		for key, value in expected_data.items():
 			self.assertEqual(row.get(key), value)
+
+	def test_top_10_pledged_securities_chart(self):
+		def labels(company):
+			filters = frappe.as_json({"company": company})
+			return get_top_pledged_securities(chart="{}", filters=filters, no_cache="1")["labels"]
+
+		self.assertIn("Test Security 1", labels("_Test Company"))
+		self.assertNotIn("Test Security 1", labels("_Test Company 1"))
+
+		with self.set_user("Guest"):
+			self.assertRaises(frappe.PermissionError, labels, "_Test Company")
 
 	def test_loan_security_exposure_defines_columns(self):
 		columns = get_columns({"company": "_Test Company"})

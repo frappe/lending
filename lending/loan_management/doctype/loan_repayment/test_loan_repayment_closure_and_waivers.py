@@ -2,7 +2,7 @@
 # See license.txt
 
 import frappe
-from frappe.utils import add_days, add_months, flt, get_datetime, nowdate
+from frappe.utils import add_days, add_months, flt, get_datetime, getdate, nowdate
 
 from lending.loan_management.doctype.loan_repayment.loan_repayment import calculate_amounts
 from lending.loan_management.doctype.loan_write_off.loan_write_off import (
@@ -1044,6 +1044,27 @@ class TestDisbursedLoanFullSettlement(LendingTestSuite):
 			"name",
 		)
 		self.assertTrue(loan_writer_off, "Loan write off entry not created")
+
+		# Backdated payment reposts the settlement; the new write-off GL must be dated today
+		frappe.db.set_value("Loan Write Off", loan_writer_off, "posting_date", "2024-09-05")
+		original_gl_entries = frappe.get_all(
+			"GL Entry", {"voucher_type": "Loan Write Off", "voucher_no": loan_writer_off}, pluck="name"
+		)
+
+		create_repayment_entry(loan.name, "2024-09-01", 100000).submit()
+
+		reposted_gl_dates = frappe.get_all(
+			"GL Entry",
+			{
+				"voucher_type": "Loan Write Off",
+				"voucher_no": loan_writer_off,
+				"is_cancelled": 0,
+				"name": ("not in", original_gl_entries),
+			},
+			pluck="posting_date",
+		)
+		self.assertTrue(reposted_gl_dates, "Repost should book the write-off GL again")
+		self.assertEqual(set(reposted_gl_dates), {getdate()})
 
 	def test_full_settlement_waivers_and_write_off(self):
 		loan = frappe.get_doc("Loan", self.loan)
