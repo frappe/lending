@@ -1238,9 +1238,11 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 				"value_date": "2025-01-15",
 				"posting_time": "00:06:10",
 				"set_posting_time": 1,
+				# Different descriptions so both rows are allowed on default settings;
+				# validate_for_duplicate_items only blocks the same item AND the same description.
 				"items": [
-					{"item_code": "Processing Fee", "qty": 1, "rate": rate_a},
-					{"item_code": "Processing Fee", "qty": 1, "rate": rate_b},
+					{"item_code": "Processing Fee", "qty": 1, "rate": rate_a, "description": "Processing Fee A"},
+					{"item_code": "Processing Fee", "qty": 1, "rate": rate_b, "description": "Processing Fee B"},
 				],
 			}
 		)
