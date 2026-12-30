@@ -1256,15 +1256,20 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 		self.assertEqual(len(demands), 2, "a duplicated charge should create two demands")
 		return sales_invoice, demands
 
-	def _charge_credit_note(self, si_name, keep_first_row_only=False):
+	def _charge_credit_note(self, si_name, keep=None):
+		# keep=None returns every offered row; keep="first"/"last" keeps only that one returnable
+		# row, so two separate credit notes can each return one row of a duplicated charge without
+		# over-returning the item.
 		from erpnext.controllers.sales_and_purchase_return import make_return_doc
 
 		credit_note = make_return_doc("Sales Invoice", si_name)
 		credit_note.update_outstanding_for_self = 0
 		credit_note.loan_disbursement = ""
-		if keep_first_row_only:
-			while len(credit_note.items) > 1:
-				credit_note.remove(credit_note.items[-1])
+		if keep in ("first", "last"):
+			keep_row = credit_note.items[0] if keep == "first" else credit_note.items[-1]
+			for row in list(credit_note.items):
+				if row.name != keep_row.name:
+					credit_note.remove(row)
 		credit_note.save()
 		credit_note.submit()
 		return credit_note
@@ -1295,8 +1300,8 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 	def test_charge_waiver_duplicate_demand_separate_credit_notes(self):
 		# The two rows are credited by two separate credit notes.
 		si, demands = self._charge_invoice_with_two_rows(5000, 5000)
-		self._charge_credit_note(si.name, keep_first_row_only=True)
-		self._charge_credit_note(si.name)
+		self._charge_credit_note(si.name, keep="first")
+		self._charge_credit_note(si.name, keep="last")
 		self._assert_all_demands_waived(demands)
 
 	def test_charge_waiver_above_outstanding_still_raises(self):
