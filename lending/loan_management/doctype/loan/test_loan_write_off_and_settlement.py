@@ -1227,6 +1227,51 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 		)
 		self.assertFalse(demand, "Demand should not be present after Sales Invoice cancellation")
 
+	def test_charge_waiver_waives_each_duplicate_demand(self):
+		from erpnext.controllers.sales_and_purchase_return import make_return_doc
+
+		loan = frappe.get_doc("Loan", self.loan)
+
+		sales_invoice = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"customer": "_Test Customer 1",
+				"company": "_Test Company",
+				"loan": loan.name,
+				"posting_date": "2025-01-15",
+				"value_date": "2025-01-15",
+				"posting_time": "00:06:10",
+				"set_posting_time": 1,
+				"items": [
+					{"item_code": "Processing Fee", "qty": 1, "rate": 5000},
+					{"item_code": "Processing Fee", "qty": 1, "rate": 5000},
+				],
+			}
+		)
+		sales_invoice.submit()
+
+		demands = frappe.get_all(
+			"Loan Demand",
+			{"sales_invoice": sales_invoice.name, "docstatus": 1},
+			pluck="name",
+		)
+		self.assertEqual(len(demands), 2, "a duplicated charge should create two demands")
+
+		credit_note = make_return_doc("Sales Invoice", sales_invoice.name)
+		credit_note.update_outstanding_for_self = 0
+		credit_note.loan_disbursement = ""
+		credit_note.save()
+		credit_note.submit()
+
+		outstanding = frappe.get_all(
+			"Loan Demand", {"name": ["in", demands]}, pluck="outstanding_amount"
+		)
+		self.assertEqual(
+			[flt(o) for o in outstanding],
+			[0, 0],
+			"both demands of the duplicated charge must be fully waived",
+		)
+
 
 class TestPenalWaiverOnAutoClose(LendingTestSuite):
 	@classmethod

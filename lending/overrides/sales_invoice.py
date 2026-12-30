@@ -48,22 +48,31 @@ def update_waived_amount_in_demand(self, method=None):
 
 	if self.get("is_return") and not self.get("loan_repayment"):
 		tax_amounts = get_item_wise_tax_amounts(self)
+		consumed_demands = set()
 		for item in self.get("items"):
 			waived_amount = flt(abs(item.base_net_amount + tax_amounts[item.name]), precision)
 
+			# The same charge can appear more than once on an invoice, giving several demands
+			# with the same demand_subtype and sales_invoice. Match each return row to a demand
+			# not already waived in this return, so one demand is not waived twice.
+			demand_filters = {
+				"loan": self.loan,
+				"docstatus": 1,
+				"demand_subtype": item.item_code,
+				"sales_invoice": self.get("return_against"),
+			}
+			if consumed_demands:
+				demand_filters["name"] = ["not in", list(consumed_demands)]
+
 			demand_details = frappe.db.get_value(
 				"Loan Demand",
-				{
-					"loan": self.loan,
-					"docstatus": 1,
-					"demand_subtype": item.item_code,
-					"sales_invoice": self.get("return_against"),
-				},
+				demand_filters,
 				["name", "outstanding_amount"],
 				as_dict=1,
 			)
 
 			if demand_details:
+				consumed_demands.add(demand_details.name)
 				# Ignore a rounding difference of less than 1
 				if flt(demand_details.outstanding_amount) - flt(waived_amount) <= -1:
 					frappe.throw(
