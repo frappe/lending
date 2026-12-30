@@ -116,13 +116,24 @@ def make_partner_charge_gl_entries(doc, method):
 			"Loan Partner", loan_partner, "payable_account"
 		)
 
+		# A Payable/Receivable account needs a party on its GL entry; book it against the
+		# loan's applicant, as the loan's own entries do (Loan.make_gl_entries). A plain
+		# account takes no party.
+		payable_account_type = frappe.db.get_value("Account", partner_payable_account, "account_type")
+		party_type = party = None
+		if payable_account_type in ("Receivable", "Payable") and doc.get("loan"):
+			party_type, party = frappe.db.get_value(
+				"Loan", doc.loan, ["applicant_type", "applicant"]
+			)
+
 		for item in doc.get("items"):
 			share_percentage = partner_details.get(item.item_code, 0)
 			income_amount = item.base_amount * share_percentage / 100
 
 			if income_amount > 0:
 				gl_entries = make_partner_gl_entries(
-					doc, item, income_amount, item.income_account, partner_payable_account, gl_entries
+					doc, item, income_amount, item.income_account, partner_payable_account, gl_entries,
+					party_type=party_type, party=party,
 				)
 
 		for tax in doc.get("taxes"):
@@ -132,7 +143,8 @@ def make_partner_charge_gl_entries(doc, method):
 				tax_amount = tax_amount[1] * share_percentage / 100
 				if tax_amount > 0:
 					gl_entries = make_partner_gl_entries(
-						doc, item, tax_amount, tax.account_head, partner_payable_account, gl_entries
+						doc, item, tax_amount, tax.account_head, partner_payable_account, gl_entries,
+						party_type=party_type, party=party,
 					)
 
 		if loan_accounting_enabled(doc.company):
@@ -150,7 +162,7 @@ def make_suspense_gl_entry_for_charges(doc, method):
 
 
 def make_partner_gl_entries(
-	doc, item, amount, item_tax_account, partner_payable_account, gl_entries
+	doc, item, amount, item_tax_account, partner_payable_account, gl_entries, party_type=None, party=None
 ):
 	gl_entries.append(
 		doc.get_gl_dict(
@@ -172,6 +184,8 @@ def make_partner_gl_entries(
 				"against": doc.customer,
 				"credit": amount,
 				"credit_in_account_currency": amount,
+				"party_type": party_type,
+				"party": party,
 				"cost_center": item.cost_center,
 				"project": item.project or doc.project,
 			},

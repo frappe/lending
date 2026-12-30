@@ -76,7 +76,7 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		self.assertEqual(loan.total_principal_paid, 0)
 		self.assertEqual(loan.status, "Written Off")
 
-	def test_partner_charge_gl_booked_via_loan_link(self):
+	def _run_partner_charge_gl_booked(self, payable_account):
 		from lending.loan_management.doctype.loan_disbursement.loan_disbursement import (
 			make_sales_invoice_for_charge,
 		)
@@ -85,17 +85,6 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		charge_type = "Processing Fee"
 		add_or_update_loan_charges("Term Loan Product 4")
 		frappe.db.set_value("Company", company, "enable_loan_accounting", 1)
-
-		# The partner payable GL entry carries no party, so its account must not be a
-		# Payable/Receivable type (those require one). Use a plain liability account.
-		create_account(
-			"Loan Partner Payable",
-			"Loans (Liabilities) - _TC",
-			"Liability",
-			"",
-			"Balance Sheet",
-		)
-		payable_account = "Loan Partner Payable - _TC"
 
 		loan_partner = "Test Loan Partner 1"
 		if not frappe.db.exists("Loan Partner", loan_partner):
@@ -155,6 +144,28 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		self.assertTrue(
 			partner_gl, "the loan partner's payable GL entry must be booked for the charge"
 		)
+
+	def test_partner_charge_gl_booked_plain_payable_account(self):
+		# A plain (no-type) liability account takes no party.
+		create_account(
+			"Loan Partner Payable",
+			"Loans (Liabilities) - _TC",
+			"Liability",
+			"",
+			"Balance Sheet",
+		)
+		self._run_partner_charge_gl_booked("Loan Partner Payable - _TC")
+
+	def test_partner_charge_gl_booked_typed_payable_account(self):
+		# A Payable-type account needs a party; the fix books it against the loan applicant.
+		create_account(
+			"Loan Partner Payable Party",
+			"Loans (Liabilities) - _TC",
+			"Liability",
+			"Payable",
+			"Balance Sheet",
+		)
+		self._run_partner_charge_gl_booked("Loan Partner Payable Party - _TC")
 
 	def test_pre_payment_with_partial_unbooked_interest(self):
 		set_loan_accrual_frequency("Daily")
