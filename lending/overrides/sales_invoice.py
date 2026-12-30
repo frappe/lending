@@ -52,24 +52,30 @@ def update_waived_amount_in_demand(self, method=None):
 		for item in self.get("items"):
 			waived_amount = flt(abs(item.base_net_amount + tax_amounts[item.name]), precision)
 
-			# The same charge can appear more than once on an invoice, giving several demands
-			# with the same demand_subtype and sales_invoice. Match each return row to a demand
-			# not already waived in this return, so one demand is not waived twice.
-			demand_filters = {
-				"loan": self.loan,
-				"docstatus": 1,
-				"demand_subtype": item.item_code,
-				"sales_invoice": self.get("return_against"),
-			}
-			if consumed_demands:
-				demand_filters["name"] = ["not in", list(consumed_demands)]
-
-			demand_details = frappe.db.get_value(
+			# The same charge can appear more than once on an invoice, so several Loan Demands
+			# share demand_subtype and sales_invoice (generate_demand makes one per invoice row).
+			# They can have different amounts and be waived across more than one credit note, so
+			# match this row to a demand that still has enough outstanding to absorb it and has
+			# not already been matched in this return. This keeps one demand from being waived
+			# twice and the others from being missed.
+			demand_details = None
+			for candidate in frappe.db.get_all(
 				"Loan Demand",
-				demand_filters,
-				["name", "outstanding_amount"],
-				as_dict=1,
-			)
+				filters={
+					"loan": self.loan,
+					"docstatus": 1,
+					"demand_subtype": item.item_code,
+					"sales_invoice": self.get("return_against"),
+				},
+				fields=["name", "outstanding_amount"],
+				order_by="outstanding_amount asc",
+			):
+				if candidate.name in consumed_demands:
+					continue
+				# the guard below rejects waiving more than outstanding, beyond a rounding diff
+				if flt(candidate.outstanding_amount) - flt(waived_amount) > -1:
+					demand_details = candidate
+					break
 
 			if demand_details:
 				consumed_demands.add(demand_details.name)

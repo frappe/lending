@@ -1227,24 +1227,20 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 		)
 		self.assertFalse(demand, "Demand should not be present after Sales Invoice cancellation")
 
-	def test_charge_waiver_waives_each_duplicate_demand(self):
-		from erpnext.controllers.sales_and_purchase_return import make_return_doc
-
-		loan = frappe.get_doc("Loan", self.loan)
-
+	def _charge_invoice_with_two_rows(self, rate_a, rate_b):
 		sales_invoice = frappe.get_doc(
 			{
 				"doctype": "Sales Invoice",
 				"customer": "_Test Customer 1",
 				"company": "_Test Company",
-				"loan": loan.name,
+				"loan": self.loan,
 				"posting_date": "2025-01-15",
 				"value_date": "2025-01-15",
 				"posting_time": "00:06:10",
 				"set_posting_time": 1,
 				"items": [
-					{"item_code": "Processing Fee", "qty": 1, "rate": 5000},
-					{"item_code": "Processing Fee", "qty": 1, "rate": 5000},
+					{"item_code": "Processing Fee", "qty": 1, "rate": rate_a},
+					{"item_code": "Processing Fee", "qty": 1, "rate": rate_b},
 				],
 			}
 		)
@@ -1256,21 +1252,49 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 			pluck="name",
 		)
 		self.assertEqual(len(demands), 2, "a duplicated charge should create two demands")
+		return sales_invoice, demands
 
-		credit_note = make_return_doc("Sales Invoice", sales_invoice.name)
+	def _charge_credit_note(self, si_name, keep_first_row_only=False):
+		from erpnext.controllers.sales_and_purchase_return import make_return_doc
+
+		credit_note = make_return_doc("Sales Invoice", si_name)
 		credit_note.update_outstanding_for_self = 0
 		credit_note.loan_disbursement = ""
+		if keep_first_row_only:
+			while len(credit_note.items) > 1:
+				credit_note.remove(credit_note.items[-1])
 		credit_note.save()
 		credit_note.submit()
+		return credit_note
 
+	def _assert_all_demands_waived(self, demands):
 		outstanding = frappe.get_all(
 			"Loan Demand", {"name": ["in", demands]}, pluck="outstanding_amount"
 		)
 		self.assertEqual(
 			[flt(o) for o in outstanding],
-			[0, 0],
-			"both demands of the duplicated charge must be fully waived",
+			[0] * len(demands),
+			"every demand of the duplicated charge must be fully waived",
 		)
+
+	def test_charge_waiver_duplicate_demand_equal_rows(self):
+		# One credit note, two rows of the same charge with equal amounts.
+		si, demands = self._charge_invoice_with_two_rows(5000, 5000)
+		self._charge_credit_note(si.name)
+		self._assert_all_demands_waived(demands)
+
+	def test_charge_waiver_duplicate_demand_different_amounts(self):
+		# One credit note, two rows of the same charge with different amounts.
+		si, demands = self._charge_invoice_with_two_rows(5000, 3000)
+		self._charge_credit_note(si.name)
+		self._assert_all_demands_waived(demands)
+
+	def test_charge_waiver_duplicate_demand_separate_credit_notes(self):
+		# The two rows are credited by two separate credit notes.
+		si, demands = self._charge_invoice_with_two_rows(5000, 5000)
+		self._charge_credit_note(si.name, keep_first_row_only=True)
+		self._charge_credit_note(si.name)
+		self._assert_all_demands_waived(demands)
 
 
 class TestPenalWaiverOnAutoClose(LendingTestSuite):
