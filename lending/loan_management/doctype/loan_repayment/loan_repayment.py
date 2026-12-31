@@ -1626,7 +1626,8 @@ class LoanRepayment(LoanController):
 					query = query.set(loan.status, "Active")
 				else:
 					query = query.set(loan.status, "Disbursed")
-					self.update_repayment_schedule_status(cancel=1)
+					if flt(self.principal_amount_paid) > 0:
+						self.update_repayment_schedule_status(cancel=1)
 
 				self.reverse_future_accruals_and_demands(loan_repayment=self.name)
 
