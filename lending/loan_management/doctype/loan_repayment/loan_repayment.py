@@ -163,6 +163,10 @@ class LoanRepayment(LoanController):
 		self.validate_amount(amounts)
 		self.allocate_amounts(amounts)
 
+		if self.flags.from_bulk_payment:
+			# demands are paid in the repost, which would reverse these rows first
+			self.set("repayment_details", [])
+
 	def on_update(self):
 		if self.is_imported:
 			return
@@ -214,6 +218,7 @@ class LoanRepayment(LoanController):
 		)
 
 		if self.flags.from_bulk_payment:
+			self.update_security_deposit_amount()
 			return
 
 		precision = cint(frappe.db.get_default("currency_precision")) or 2
