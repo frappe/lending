@@ -284,6 +284,127 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		self.assertEqual(flt(sum(e.credit for e in entries)), 550.0)
 		self.assertTrue(all(e.party == party for e in entries))
 
+	def test_partner_charge_reversed_on_credit_note(self):
+		# A credit note (is_return) against a partner charge must reverse the partner's booked share.
+		# The `> 0` guards skipped the credit note's negative amounts, so the payable kept the partner's
+		# share of a returned charge; the fix books any non-zero share and the payable nets back to zero.
+		try:
+			from erpnext.accounts.doctype.sales_invoice.mapper import make_sales_return
+		except ImportError:  # make_sales_return moved out of sales_invoice.py in the v17 mapper refactor
+			from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
+
+		company = "_Test Company"
+		charge_type = "Processing Fee"
+		add_or_update_loan_charges("Term Loan Product 4")
+		frappe.db.set_value("Company", company, "enable_loan_accounting", 1)
+
+		create_account(
+			"Loan Partner Payable CN", "Loans (Liabilities) - _TC", "Liability", "Payable", "Balance Sheet"
+		)
+		payable_account = "Loan Partner Payable CN - _TC"
+		create_account(
+			"Loan Partner Charge Tax CN", "Loans (Liabilities) - _TC", "Liability", "Tax", "Balance Sheet"
+		)
+		tax_account = "Loan Partner Charge Tax CN - _TC"
+
+		loan_partner = "Test Loan Partner 1"
+		if not frappe.db.exists("Loan Partner", loan_partner):
+			create_loan_partner(
+				loan_partner,
+				loan_partner,
+				partner_loan_share_percentage=50,
+				effective_date="2024-01-01",
+				fldg_fixed_deposit_percentage=10,
+				enable_partner_accounting=1,
+			)
+		partner = frappe.get_doc("Loan Partner", loan_partner)
+		partner.enable_partner_accounting = 1
+		partner.payable_account = payable_account
+		if not any(row.shareable_type == charge_type for row in partner.get("shareables", [])):
+			partner.append(
+				"shareables",
+				{
+					"shareable_type": charge_type,
+					"sharing_parameter": "Collection Percentage",
+					"partner_collection_percentage": 50,
+					"company_collection_percentage": 50,
+				},
+			)
+		partner.save()
+
+		loan = create_loan(
+			"_Test Customer 1",
+			"Term Loan Product 4",
+			1000000,
+			"Repay Over Number of Periods",
+			24,
+			"Customer",
+			loan_partner=loan_partner,
+			repayment_start_date="2026-06-05",
+			posting_date="2026-05-06",
+		)
+		loan.submit()
+		make_loan_disbursement_entry(loan.name, loan.loan_amount, disbursement_date="2026-05-06")
+
+		income_account = frappe.db.get_value(
+			"Loan Charges",
+			{"parent": loan.loan_product, "charge_type": charge_type},
+			"income_account",
+		)
+
+		si = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"customer": loan.applicant,
+				"loan": loan.name,
+				"against_voucher_type": "Loan",
+				"against_voucher": loan.name,
+				"posting_date": "2026-05-06",
+				"value_date": "2026-05-06",
+				"due_date": "2026-05-06",
+				"company": company,
+				"conversion_rate": 1,
+				"ignore_default_payment_terms_template": 1,
+				"items": [
+					{"item_code": charge_type, "rate": 1000, "qty": 1, "income_account": income_account}
+				],
+				"taxes": [
+					{
+						"charge_type": "On Net Total",
+						"account_head": tax_account,
+						"description": "Charge Tax",
+						"rate": 10,
+					}
+				],
+			}
+		)
+		si.save()
+		si.submit()
+
+		def partner_payable_net(voucher_nos):
+			rows = frappe.get_all(
+				"GL Entry",
+				filters={"account": payable_account, "voucher_no": ["in", voucher_nos], "is_cancelled": 0},
+				fields=["credit", "debit"],
+			)
+			return flt(sum(r.credit - r.debit for r in rows))
+
+		# the charge booked the partner's share (income 500 + tax 50 = 550 credit to the payable)
+		self.assertEqual(partner_payable_net([si.name]), 550.0)
+
+		# the credit note must reverse that share, so across both vouchers the payable nets to zero.
+		# make_sales_return carries the loan link (the field is not no_copy), so an ordinary return
+		# reaches the partner GL path without the test setting it.
+		cn = make_sales_return(si.name)
+		cn.insert()
+		cn.submit()
+
+		self.assertEqual(
+			partner_payable_net([si.name, cn.name]),
+			0.0,
+			"partner payable did not net to zero after the credit note",
+		)
+
 	def test_pre_payment_with_partial_unbooked_interest(self):
 		set_loan_accrual_frequency("Daily")
 

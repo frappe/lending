@@ -130,7 +130,10 @@ def make_partner_charge_gl_entries(doc, method):
 			share_percentage = partner_details.get(item.item_code, 0)
 			income_amount = item.base_amount * share_percentage / 100
 
-			if income_amount > 0:
+			# book any non-zero share, not just a positive one: on a credit note item.base_amount is
+			# negative, and that reversal must post too, or the payable keeps the partner's share of a
+			# charge that was returned.
+			if income_amount:
 				gl_entries = make_partner_gl_entries(
 					doc, item, income_amount, item.income_account, partner_payable_account, gl_entries,
 					party_type=party_type, party=party,
@@ -141,7 +144,8 @@ def make_partner_charge_gl_entries(doc, method):
 		for row in doc.get("item_wise_tax_details") or []:
 			item = items[row.item_row]
 			tax_amount = row.amount * partner_details.get(item.item_code, 0) / 100
-			if tax_amount > 0:
+			# as above: a credit note's negative tax share must reverse too
+			if tax_amount:
 				gl_entries = make_partner_gl_entries(
 					doc, item, tax_amount, tax_accounts[row.tax_row], partner_payable_account, gl_entries,
 					party_type=party_type, party=party,
