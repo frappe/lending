@@ -189,6 +189,15 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		)
 		advance_payment.submit()
 		self.assertEqual(frappe.db.get_value("Loan", loan.name, "status"), "Disbursed")
+
+		# principal is already paid, so cancelling the charge payment keeps the schedule closed
+		charge_payment = create_repayment_entry(loan.name, "2024-07-16", 50)
+		charge_payment.submit()
+		charge_payment.cancel()
+		self.assertEqual(
+			frappe.db.get_value("Loan Repayment Schedule", {"loan": loan.name, "docstatus": 1}, "status"),
+			"Closed",
+		)
 		advance_payment.cancel()
 		frappe.db.set_value("Loan Product", "Term Loan Product 4", "write_off_amount", 1000)
 
