@@ -1992,9 +1992,13 @@ class LoanRepayment(LoanController):
 		if self.get("loan_partner"):
 			precision = cint(frappe.db.get_default("currency_precision")) or 2
 
+			schedule_filters = {"loan": self.against_loan, "docstatus": 1, "status": "Active"}
+			if not frappe.db.exists("Loan Repayment Schedule", schedule_filters):
+				schedule_filters["status"] = "Closed"
+
 			schedule_details = frappe.db.get_value(
 				"Loan Repayment Schedule",
-				{"loan": self.against_loan, "docstatus": 1, "status": "Active"},
+				schedule_filters,
 				[
 					"monthly_repayment_amount",
 					"partner_monthly_repayment_amount",
@@ -2038,10 +2042,7 @@ class LoanRepayment(LoanController):
 				)
 
 			elif partner_details.repayment_schedule_type == "POS reduction plus interest at partner ROI":
-				loan_repayment_schedule = frappe.db.get_value(
-					"Loan Repayment Schedule",
-					{"docstatus": 1, "status": "Active", "loan": self.against_loan},
-				)
+				loan_repayment_schedule = frappe.db.get_value("Loan Repayment Schedule", schedule_filters)
 
 				borrower_interest, payment_date = frappe.db.get_value(
 					"Repayment Schedule",
