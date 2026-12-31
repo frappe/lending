@@ -1267,7 +1267,7 @@ class LoanRepayment(LoanController):
 			)
 			and not self.is_write_off_waiver
 		):
-			if self.repayment_schedule_type != "Line of Credit":
+			if self.repayment_schedule_type != "Line of Credit" and not self.has_unpaid_demands():
 				query = query.set(loan.status, "Closed")
 				query = query.set(loan.closure_date, self.value_date)
 
@@ -1290,6 +1290,23 @@ class LoanRepayment(LoanController):
 
 		query = self.update_limits(query, loan)
 		query.run()
+
+	def has_unpaid_demands(self):
+		# Advance Payment pays only EMI demands, so penalty and charges can still be unpaid
+		if self.repayment_type != "Advance Payment":
+			return False
+
+		precision = cint(frappe.db.get_default("currency_precision")) or 2
+		auto_write_off_amount = frappe.get_cached_value(
+			"Loan Product", self.loan_product, "write_off_amount"
+		)
+		outstanding_amount = sum(
+			d.outstanding_amount
+			for d in get_unpaid_demands(self.against_loan, self.value_date)
+			if d.demand_type != "EMI"
+		)
+
+		return flt(outstanding_amount, precision) > flt(auto_write_off_amount, precision)
 
 	def enqueue_installment_count_update(self):
 		if frappe.flags.in_test:
