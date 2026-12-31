@@ -178,6 +178,29 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 		)
 		sales_invoice.submit()
 
+		# Advance Payment skips the charge, so the loan stays open when the charge is over the limit
+		frappe.db.set_value(
+			"Loan Product",
+			"Term Loan Product 4",
+			{"write_off_amount": 10, "excess_amount_acceptance_limit": 100},
+		)
+		advance_payment = create_repayment_entry(
+			loan.name, "2024-07-14", 5105, repayment_type="Advance Payment"
+		)
+		advance_payment.submit()
+		self.assertEqual(frappe.db.get_value("Loan", loan.name, "status"), "Disbursed")
+
+		# principal is already paid, so cancelling the charge payment keeps the schedule closed
+		charge_payment = create_repayment_entry(loan.name, "2024-07-16", 50)
+		charge_payment.submit()
+		charge_payment.cancel()
+		self.assertEqual(
+			frappe.db.get_value("Loan Repayment Schedule", {"loan": loan.name, "docstatus": 1}, "status"),
+			"Closed",
+		)
+		advance_payment.cancel()
+		frappe.db.set_value("Loan Product", "Term Loan Product 4", "write_off_amount", 1000)
+
 		repayment_entry = create_repayment_entry(loan.name, "2024-07-15", 5068)
 		repayment_entry.submit()
 
