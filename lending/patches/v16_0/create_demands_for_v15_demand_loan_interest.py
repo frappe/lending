@@ -15,6 +15,10 @@ def execute():
 	if not has_v15_accrual_columns():
 		return
 
+	# ERPNext version 13 and 14 accruals had no due date
+	if not frappe.db.has_column("Loan Interest Accrual", "due_date"):
+		return
+
 	LIA = frappe.qb.DocType("Loan Interest Accrual")
 	Loan = frappe.qb.DocType("Loan")
 	LoanDemand = frappe.qb.DocType("Loan Demand")
