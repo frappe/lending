@@ -771,6 +771,10 @@ class TestLoanRepayment(LendingTestSuite):
 			)
 		post_bulk_payments(data)
 
+		# separate call, so the last EMI is older than the repost date
+		late_date = add_days(add_months(repayment_start_date, 5), 5)
+		post_bulk_payments([{"against_loan": loan_a.name, "value_date": late_date, "amount_paid": 5000}])
+
 		create_repayment_entry(
 			loan=loan_b.name, value_date=repayment_start_date, paid_amount=178025
 		).submit()
@@ -786,8 +790,9 @@ class TestLoanRepayment(LendingTestSuite):
 		create_repayment_entry(
 			loan=loan_b.name, value_date=add_months(repayment_start_date, 4), paid_amount=178025
 		).submit()
+		create_repayment_entry(loan=loan_b.name, value_date=late_date, paid_amount=5000).submit()
 
-		dates = [add_months(repayment_start_date, i) for i in range(5)]
+		dates = [add_months(repayment_start_date, i) for i in range(5)] + [late_date]
 		for date in dates:
 			repayment_a = frappe.get_doc(
 				"Loan Repayment", {"docstatus": 1, "against_loan": loan_a.name, "value_date": date}
