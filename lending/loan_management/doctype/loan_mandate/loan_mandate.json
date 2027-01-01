@@ -49,7 +49,8 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "search_index": 1
+   "search_index": 1,
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "applicant_type",
@@ -85,7 +86,8 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "description": "Set by the provider app, for example NACH or UPI Autopay."
+   "description": "Set by the provider app, for example NACH or UPI Autopay.",
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "status",
@@ -127,14 +129,16 @@
    "label": "Frequency",
    "options": "Adhoc\nMonthly",
    "default": "Adhoc",
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "maximum_amount",
    "fieldtype": "Currency",
    "label": "Maximum Amount",
    "reqd": 1,
-   "options": "Company:company:default_currency"
+   "options": "Company:company:default_currency",
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "collection_amount",
@@ -142,7 +146,8 @@
    "label": "Collection Amount",
    "options": "Company:company:default_currency",
    "depends_on": "eval:doc.frequency=='Monthly'",
-   "mandatory_depends_on": "eval:doc.frequency=='Monthly'"
+   "mandatory_depends_on": "eval:doc.frequency=='Monthly'",
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldtype": "Column Break",
@@ -152,13 +157,15 @@
    "fieldname": "first_collection_date",
    "fieldtype": "Date",
    "label": "First Collection Date",
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "final_collection_date",
    "fieldtype": "Date",
    "label": "Final Collection Date",
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldtype": "Section Break",
@@ -169,7 +176,8 @@
    "fieldname": "account_holder_name",
    "fieldtype": "Data",
    "label": "Account Holder Name",
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "customer_email",
@@ -198,26 +206,30 @@
    "fieldtype": "Data",
    "label": "Bank Branch Code",
    "reqd": 1,
-   "description": "IFSC in India."
+   "description": "IFSC in India.",
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "account_number",
    "fieldtype": "Data",
    "label": "Account Number",
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "account_type",
    "fieldtype": "Select",
    "label": "Account Type",
    "options": "savings\ncurrent",
-   "default": "savings"
+   "default": "savings",
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "vpa",
    "fieldtype": "Data",
    "label": "Payment Address",
-   "description": "UPI ID in India, needed for UPI Autopay."
+   "description": "UPI ID in India, needed for UPI Autopay.",
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldtype": "Section Break",
@@ -282,7 +294,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-05 09:40:36.281052",
+ "modified": "2027-01-01 15:30:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Mandate",

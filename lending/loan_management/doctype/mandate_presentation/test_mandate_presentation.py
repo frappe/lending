@@ -72,8 +72,9 @@ class TestMandatePresentation(LendingTestSuite):
 
 	def test_the_daily_job_leaves_a_draft_alone_when_automatic_debits_are_off(self):
 		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 0)
+		late = make_presentation(self.mandate)
+		late.db_set("status", "Not Sent")
 		presentation = make_presentation(self.mandate)
-		late = make_presentation(self.mandate, status="Not Sent", due_date=add_days(nowdate(), 3))
 		late.db_set({"status": "Draft", "due_date": nowdate()})
 
 		mandate_collection.retry_unsent_presentations()
@@ -155,6 +156,7 @@ class TestMandatePresentation(LendingTestSuite):
 		planned = mandate_collection.create_due_presentations()
 		self.assertEqual(len([p for p in planned if p["loan"] == self.loan.name]), 1)
 
+		make_presentation(self.mandate)
 		for mandate in (self.mandate, second_mandate):
 			with self.assertRaises(frappe.ValidationError):
 				make_presentation(mandate)
@@ -165,6 +167,16 @@ class TestMandatePresentation(LendingTestSuite):
 		self.assertEqual(presentation.status, "Sent")
 		self.assertEqual(presentation.provider_txn_id, "NPT1")
 		self.assertEqual(FakeCollectAdapter.calls[0][1]["umrn"], "UMRN1")
+
+		# what the bank was asked for, and what it told us, cannot be changed by hand
+		for doc, values in (
+			(presentation, {"amount": 20000}),
+			(presentation, {"status": "Collected"}),
+			(self.mandate, {"maximum_amount": 200000}),
+		):
+			saved = frappe.get_doc(doc.doctype, doc.name).update(values)
+			with self.assertRaises(frappe.ValidationError):
+				saved.save()
 
 	def test_debit_notice_is_kept_and_the_debit_stays_open(self):
 		presentation = self.sent()

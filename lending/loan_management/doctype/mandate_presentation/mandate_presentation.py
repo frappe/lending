@@ -11,7 +11,10 @@ from lending.loan_integrations.api import run_integration
 from lending.loan_management.bounce import raise_bounce_charge
 from lending.loan_management.collections import get_applicant_email
 from lending.loan_management.doctype.bounce_reason.bounce_reason import get_bounce_reason
-from lending.loan_management.mandate_collection import get_collection_provider
+from lending.loan_management.mandate_collection import (
+	get_collection_provider,
+	validate_not_changed,
+)
 
 OPEN_STATUSES = ("Draft", "Sent")
 FINAL_STATUSES = ("Collected", "Failed", "Not Sent", "Cancelled")
@@ -25,6 +28,18 @@ PROVIDER_FIELDS = (
 	"due_date",
 	"customer_notified_on",
 	"notice_error",
+)
+
+REQUEST_FIELDS = ("loan_mandate", "amount", "due_date")
+RESULT_FIELDS = (
+	"status",
+	"crn",
+	"provider_plan_id",
+	"provider_txn_id",
+	"utr",
+	"collected_on",
+	"loan_repayment",
+	"bounce_charge_invoice",
 )
 
 # With no demand raised yet, a collected amount waits this long for the demand job before it is
@@ -75,6 +90,19 @@ class MandatePresentation(Document):
 		if self.flags.from_provider:
 			return
 
+		if not self.is_new():
+			validate_not_changed(self, RESULT_FIELDS)
+
+		if self.status != "Draft":
+			if self.is_new():
+				frappe.throw(_("A new debit must be a Draft."))
+
+			validate_not_changed(self, REQUEST_FIELDS)
+			return
+
+		self.validate_request()
+
+	def validate_request(self):
 		mandate = frappe.db.get_value(
 			"Loan Mandate",
 			self.loan_mandate,
@@ -96,7 +124,7 @@ class MandatePresentation(Document):
 		if getdate(self.due_date) > getdate(mandate.final_collection_date):
 			frappe.throw(_("Debit Date is after the Final Collection Date of the mandate."))
 
-		if self.is_new() and self.status in OPEN_STATUSES:
+		if self.is_new():
 			self.validate_no_other_open_debit()
 
 	def validate_no_other_open_debit(self):

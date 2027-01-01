@@ -44,6 +44,18 @@ def get_setting(fieldname: str, default):
 	return default if value in (None, "") else value
 
 
+def validate_not_changed(doc, fieldnames):
+	"""Refuse a change by hand to what the bank was asked for, or to what it told us."""
+	for fieldname in fieldnames:
+		# A form sends an empty field as "" and the row keeps it as NULL.
+		if (doc.get(fieldname) or doc.get_value_before_save(fieldname)) and doc.has_value_changed(fieldname):
+			frappe.throw(
+				_("{0} of {1} {2} cannot be changed by hand now.").format(
+					frappe.bold(_(doc.meta.get_label(fieldname))), _(doc.doctype), doc.name
+				)
+			)
+
+
 def get_collectible_amount(loan: str, debit_date) -> float:
 	"""What is due on the loan by the debit date: raised demands plus instalments not yet raised."""
 	debit_date = getdate(debit_date)

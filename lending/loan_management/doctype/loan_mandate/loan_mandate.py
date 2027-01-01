@@ -10,7 +10,10 @@ from frappe.utils import flt, getdate, now_datetime
 
 from lending.loan_integrations import collection
 from lending.loan_integrations.api import run_integration
-from lending.loan_management.mandate_collection import get_collection_provider
+from lending.loan_management.mandate_collection import (
+	get_collection_provider,
+	validate_not_changed,
+)
 
 # A mandate in one of these will not come back to life. A late or repeated message from the
 # provider must not undo a cancel or a rejection that was already recorded.
@@ -25,6 +28,23 @@ PROVIDER_FIELDS = (
 	"reject_reason",
 	"first_collection_date",
 )
+
+# What the customer approved and the bank registered.
+REQUEST_FIELDS = (
+	"loan",
+	"mandate_type",
+	"frequency",
+	"maximum_amount",
+	"collection_amount",
+	"first_collection_date",
+	"final_collection_date",
+	"account_holder_name",
+	"bank_code",
+	"account_number",
+	"account_type",
+	"vpa",
+)
+RESULT_FIELDS = ("status", "provider", "crn", "provider_mandate_id", "umrn")
 
 CRN_PATTERN = re.compile(r"^[A-Za-z0-9]{1,20}$")
 
@@ -85,6 +105,16 @@ class LoanMandate(Document):
 		if self.flags.from_provider:
 			return
 
+		if not self.is_new():
+			validate_not_changed(self, RESULT_FIELDS)
+
+		if self.status != "Draft":
+			if self.is_new():
+				frappe.throw(_("A new mandate must be a Draft."))
+
+			validate_not_changed(self, REQUEST_FIELDS)
+			return
+
 		self.validate_loan()
 		self.validate_terms()
 		self.validate_bank_details()
@@ -135,6 +165,9 @@ class LoanMandate(Document):
 
 	def apply_provider_update(self, update: dict):
 		"""Take over what the provider said. Safe to call again with the same or an older message."""
+		frappe.db.get_value(self.doctype, self.name, "modified", for_update=True)
+		self.reload()
+
 		status = update.get("status")
 
 		if status and self.can_move_to(status):
@@ -154,6 +187,8 @@ class LoanMandate(Document):
 	@frappe.whitelist()
 	def send_to_provider(self):
 		frappe.has_permission(self.doctype, "write", self, throw=True)
+
+		self.reload()
 
 		if self.status != "Draft":
 			frappe.throw(_("Only a Draft mandate can be sent. This one is {0}.").format(self.status))

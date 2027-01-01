@@ -8,9 +8,13 @@ from frappe.utils import cint, flt, getdate, today
 
 from lending.loan_management.bounce import raise_bounce_charge
 from lending.loan_management.collections import get_applicant_email
+from lending.loan_management.mandate_collection import validate_not_changed
 
 # Bounce Reasons of this channel are for cheques. Mandate debits use the mandate type, such as NACH.
 CHEQUE_RAIL = "Cheque"
+
+CHEQUE_FIELDS = ("loan", "cheque_type", "cheque_no", "cheque_date", "amount", "drawn_on_bank", "account_number")
+RESULT_FIELDS = ("status", "deposit_date", "clearance_date", "loan_repayment", "bounce_charge_invoice")
 
 # The way a cheque can move. Anything else is refused.
 NEXT_STATUSES = {
@@ -56,6 +60,11 @@ class LoanCheque(Document):
 	def validate(self):
 		self.cheque_no = (self.cheque_no or "").strip()
 
+		if not (self.is_new() or self.flags.moved):
+			validate_not_changed(self, RESULT_FIELDS)
+			if self.status != "Held":
+				validate_not_changed(self, CHEQUE_FIELDS)
+
 		if self.cheque_type == "Post-Dated" and not (self.cheque_date and flt(self.amount) > 0):
 			frappe.throw(_("A post-dated cheque needs a Cheque Date and an Amount."))
 
@@ -95,11 +104,17 @@ class LoanCheque(Document):
 			frappe.throw(_("A {0} cheque cannot be marked {1}.").format(self.status, status))
 
 		self.status = status
+		self.flags.moved = True
+
+	def start_move(self):
+		"""The button sends the open form. Only what is saved may go to the bank."""
+		frappe.has_permission(self.doctype, "write", self, throw=True)
+		self.reload()
 
 	@frappe.whitelist()
 	def deposit(self, deposit_date: str | None = None, amount: float | None = None, cheque_date: str | None = None):
 		"""Record that the cheque went to the bank. A security cheque gets its amount and date now."""
-		frappe.has_permission(self.doctype, "write", self, throw=True)
+		self.start_move()
 
 		if amount:
 			self.amount = flt(amount)
@@ -120,7 +135,7 @@ class LoanCheque(Document):
 	@frappe.whitelist()
 	def mark_cleared(self, clearance_date: str | None = None):
 		"""The bank paid the cheque. Book it through the normal repayment path."""
-		frappe.has_permission(self.doctype, "write", self, throw=True)
+		self.start_move()
 
 		self.clearance_date = getdate(clearance_date or today())
 		self.move_to("Cleared")
@@ -147,7 +162,7 @@ class LoanCheque(Document):
 
 	@frappe.whitelist()
 	def mark_bounced(self, bounce_reason: str | None = None, levy_charge: int | None = None):
-		frappe.has_permission(self.doctype, "write", self, throw=True)
+		self.start_move()
 
 		self.move_to("Bounced")
 		self.bounce_reason = bounce_reason
@@ -163,14 +178,14 @@ class LoanCheque(Document):
 
 	@frappe.whitelist()
 	def return_to_customer(self):
-		frappe.has_permission(self.doctype, "write", self, throw=True)
+		self.start_move()
 
 		self.move_to("Returned")
 		self.save()
 
 	@frappe.whitelist()
 	def cancel_cheque(self):
-		frappe.has_permission(self.doctype, "write", self, throw=True)
+		self.start_move()
 
 		self.move_to("Cancelled")
 		self.save()

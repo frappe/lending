@@ -38,7 +38,8 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "search_index": 1
+   "search_index": 1,
+   "read_only_depends_on": "eval:doc.status != 'Held'"
   },
   {
    "fieldname": "applicant_type",
@@ -84,7 +85,8 @@
    "default": "Post-Dated",
    "reqd": 1,
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "read_only_depends_on": "eval:doc.status != 'Held'"
   },
   {
    "fieldname": "status",
@@ -107,7 +109,8 @@
    "fieldtype": "Data",
    "label": "Cheque No",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "read_only_depends_on": "eval:doc.status != 'Held'"
   },
   {
    "fieldname": "cheque_date",
@@ -115,14 +118,16 @@
    "label": "Cheque Date",
    "in_list_view": 1,
    "mandatory_depends_on": "eval:doc.cheque_type=='Post-Dated'",
-   "description": "A security cheque may be left undated until it is used."
+   "description": "A security cheque may be left undated until it is used.",
+   "read_only_depends_on": "eval:doc.status != 'Held'"
   },
   {
    "fieldname": "amount",
    "fieldtype": "Currency",
    "label": "Amount",
    "options": "Company:company:default_currency",
-   "mandatory_depends_on": "eval:doc.cheque_type=='Post-Dated'"
+   "mandatory_depends_on": "eval:doc.cheque_type=='Post-Dated'",
+   "read_only_depends_on": "eval:doc.status != 'Held'"
   },
   {
    "fieldtype": "Column Break",
@@ -132,7 +137,8 @@
    "fieldname": "drawn_on_bank",
    "fieldtype": "Data",
    "label": "Drawn On Bank",
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.status != 'Held'"
   },
   {
    "fieldname": "bank_branch_code",
@@ -142,7 +148,8 @@
   {
    "fieldname": "account_number",
    "fieldtype": "Data",
-   "label": "Account Number"
+   "label": "Account Number",
+   "read_only_depends_on": "eval:doc.status != 'Held'"
   },
   {
    "fieldtype": "Section Break",
@@ -199,7 +206,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-16 14:21:40.423921",
+ "modified": "2027-01-01 15:30:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Cheque",

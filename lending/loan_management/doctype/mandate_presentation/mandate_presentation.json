@@ -45,7 +45,8 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "search_index": 1
+   "search_index": 1,
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "loan",
@@ -104,7 +105,8 @@
    "label": "Amount",
    "reqd": 1,
    "in_list_view": 1,
-   "options": "Company:company:default_currency"
+   "options": "Company:company:default_currency",
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "due_date",
@@ -112,7 +114,8 @@
    "label": "Debit Date",
    "reqd": 1,
    "in_list_view": 1,
-   "search_index": 1
+   "search_index": 1,
+   "read_only_depends_on": "eval:doc.status != 'Draft'"
   },
   {
    "fieldname": "crn",
@@ -271,7 +274,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-18 15:00:00.000000",
+ "modified": "2027-01-01 15:30:00.000000",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Mandate Presentation",
