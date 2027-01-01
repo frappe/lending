@@ -390,11 +390,23 @@ class TestMandatePresentation(LendingTestSuite):
 		self.assertFalse(mandate_collection.can_present(self.mandate.name, nowdate()))
 
 	def test_sync_reads_debits_whose_date_has_passed(self):
+		unknown = self.sent("NPT-UNKNOWN")
+		unknown.db_set("status", "Cancelled")
 		presentation = self.sent()
-		frappe.db.set_value("Mandate Presentation", presentation.name, "due_date", add_days(nowdate(), -1))
-		FakeCollectAdapter.responses["get_debit"] = {"update": {"status": "Collected", "utr": "UTR55"}}
+		for name in (unknown.name, presentation.name):
+			frappe.db.set_value("Mandate Presentation", name, {"status": "Sent", "due_date": add_days(nowdate(), -1)})
 
+		# a debit that cannot be read goes last next time, and the rest are not held back
+		FakeCollectAdapter.calls = []
+		FakeCollectAdapter.responses["get_debit"] = Exception("not found")
+		with patch.object(frappe.db, "rollback"):
+			mandate_collection.sync_open_presentations()
+		self.assertEqual(FakeCollectAdapter.calls, [("get_debit", {"id": "NPT-UNKNOWN"})])
+
+		unknown.db_set("due_date", nowdate())
+		FakeCollectAdapter.responses["get_debit"] = {"update": {"status": "Collected", "utr": "UTR55"}}
 		mandate_collection.sync_open_presentations()
+		self.assertGreater(unknown.reload().last_synced_on, unknown.creation)
 
 		presentation.reload()
 		self.assertEqual(presentation.status, "Collected")

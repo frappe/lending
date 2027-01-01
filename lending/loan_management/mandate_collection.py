@@ -6,7 +6,7 @@ import time
 import frappe
 from frappe import _
 from frappe.query_builder.functions import IfNull
-from frappe.utils import add_days, cint, flt, getdate, today
+from frappe.utils import add_days, cint, flt, getdate, now_datetime, today
 
 # A pause between reads, so a long day of status checks stays well under a provider's rate limit.
 READ_PAUSE_SECONDS = 0.2
@@ -135,88 +135,72 @@ def post_pending_repayments():
 
 def sync_open_presentations():
 	"""Read the result of debits whose date has passed. A missed webhook is caught here."""
-	for name in frappe.get_all(
-		"Mandate Presentation",
-		filters={"status": "Sent", "due_date": ["<", today()], "provider_txn_id": ["is", "set"]},
-		# the one read longest ago goes first, so debits that stay open never hold back the rest
-		order_by="last_synced_on",
-		limit=MAX_READS_PER_RUN,
-		pluck="name",
-	):
-		read_debit(name)
+	filters = {"status": "Sent", "due_date": ["<", today()], "provider_txn_id": ["is", "set"]}
+	read_from_provider("Mandate Presentation", filters)
 
 
 def sync_missing_references():
 	"""Read again each recently collected debit that has no bank reference yet."""
-	for name in frappe.get_all(
-		"Mandate Presentation",
-		filters={
-			"status": "Collected",
-			"provider_txn_id": ["is", "set"],
-			"utr": ["is", "not set"],
-			"collected_on": [">=", add_days(today(), -REFERENCE_READ_DAYS)],
-		},
-		order_by="collected_on",
-		limit=MAX_READS_PER_RUN,
-		pluck="name",
-	):
-		read_debit(name)
-
-
-def read_debit(name: str):
-	try:
-		frappe.get_doc("Mandate Presentation", name).refresh_from_provider()
-		frappe.db.commit()  # nosemgrep
-	except Exception:
-		frappe.db.rollback()
-		frappe.log_error(title=f"Could not read the debit result for {name}", message=frappe.get_traceback())
-
-	time.sleep(READ_PAUSE_SECONDS)
+	filters = {
+		"status": "Collected",
+		"provider_txn_id": ["is", "set"],
+		"utr": ["is", "not set"],
+		"collected_on": [">=", add_days(today(), -REFERENCE_READ_DAYS)],
+	}
+	read_from_provider("Mandate Presentation", filters)
 
 
 def sync_pending_mandates():
 	"""Read again each recent mandate still waiting on the customer or the bank. A missed webhook
 	is caught here, and so is an approval link that ran out."""
-	for name in frappe.get_all(
-		"Loan Mandate",
-		filters={
-			"provider": get_collection_provider(required=True),
-			"status": ["in", list(PENDING_MANDATE_STATUSES)],
-			"provider_mandate_id": ["is", "set"],
-			"creation": [">=", add_days(today(), -MANDATE_READ_DAYS)],
-		},
-		order_by="creation",
-		limit=MAX_READS_PER_RUN,
-		pluck="name",
-	):
-		try:
-			frappe.get_doc("Loan Mandate", name).refresh_from_provider()
-			frappe.db.commit()  # nosemgrep
-		except Exception:
-			frappe.db.rollback()
-			frappe.log_error(title=f"Could not read the mandate status for {name}", message=frappe.get_traceback())
-
-		time.sleep(READ_PAUSE_SECONDS)
+	filters = {
+		"provider": get_collection_provider(required=True),
+		"status": ["in", list(PENDING_MANDATE_STATUSES)],
+		"provider_mandate_id": ["is", "set"],
+		"creation": [">=", add_days(today(), -MANDATE_READ_DAYS)],
+	}
+	read_from_provider("Loan Mandate", filters)
 
 
 def sync_open_settlements():
-	"""Read again each recent settlement that is not paid out or not matched yet. A failed read,
-	or a provider event that never came, is caught here."""
-	filters = {
-		"provider": get_collection_provider(required=True),
-		"creation": [">=", add_days(today(), -SETTLEMENT_READ_DAYS)],
-	}
+	"""Read again each settlement that is paid out but not matched yet, and each recent one that is
+	not finished or needs a review. A failed read, or a provider event that never came, is caught here."""
+	settlement = frappe.qb.DocType("Collection Settlement")
+	is_recent = settlement.creation >= add_days(today(), -SETTLEMENT_READ_DAYS)
+	is_settled = settlement.status == "Settled"
 
+	names = (
+		frappe.qb.from_(settlement)
+		.select(settlement.name)
+		.where(
+			(settlement.provider == get_collection_provider(required=True))
+			& (
+				(is_settled & (settlement.match_status == "Pending"))
+				| (is_recent & ((settlement.status != "Settled") | (settlement.match_status != "Matched")))
+			)
+		)
+	).run(pluck=True)
+
+	if names:
+		read_from_provider("Collection Settlement", {"name": ["in", names]})
+
+
+def read_from_provider(doctype: str, filters: dict):
+	"""Read the one read longest ago first, so those that stay open never hold back the rest. A
+	failed read goes last next time and ends this run, as a provider may pause all calls after a few."""
 	for name in frappe.get_all(
-		"Collection Settlement",
-		filters=filters,
-		or_filters={"status": ["!=", "Settled"], "match_status": "Pending"},
-		order_by="creation",
-		limit=MAX_READS_PER_RUN,
-		pluck="name",
+		doctype, filters=filters, order_by="last_synced_on", limit=MAX_READS_PER_RUN, pluck="name"
 	):
-		frappe.get_doc("Collection Settlement", name).sync_debits()
-		frappe.db.commit()  # nosemgrep
+		try:
+			frappe.get_doc(doctype, name).refresh_from_provider()
+			frappe.db.commit()  # nosemgrep
+		except Exception:
+			frappe.db.rollback()
+			frappe.db.set_value(doctype, name, "last_synced_on", now_datetime(), update_modified=False)
+			frappe.log_error(title=f"Could not read {name} from the provider", message=frappe.get_traceback())
+			frappe.db.commit()  # nosemgrep
+			return
+
 		time.sleep(READ_PAUSE_SECONDS)
 
 

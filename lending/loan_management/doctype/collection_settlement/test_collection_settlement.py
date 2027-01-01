@@ -118,11 +118,17 @@ class TestCollectionSettlement(LendingTestSuite):
 			("Settled", "Pending"),
 		)
 
+		# it is read however old it is, and again while a debit in it still waits for its result
+		settlement.db_set("creation", add_days(nowdate(), -30), update_modified=False)
 		self.provider_lists(("NPT-S1", 100))
 		with patch.object(mandate_collection.time, "sleep"):
-			mandate_collection.sync_open_settlements()
-
-		self.assertEqual(frappe.db.get_value("Collection Settlement", settlement.name, "match_status"), "Matched")
+			for status, match_status in (("Sent", "Needs Review"), ("Collected", "Matched")):
+				self.collected.db_set("status", status)
+				mandate_collection.sync_open_settlements()
+				self.assertEqual(
+					frappe.db.get_value("Collection Settlement", settlement.name, "match_status"), match_status
+				)
+				settlement.db_set("creation", nowdate(), update_modified=False)
 
 	def test_the_daily_job_finishes_a_settlement_whose_paid_out_event_never_came(self):
 		settlement = record_settlement(PROVIDER, {"provider_settlement_id": "C-T5", "status": "Created", "gross_amount": 100})
