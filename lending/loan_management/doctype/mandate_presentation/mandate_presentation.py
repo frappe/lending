@@ -6,7 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime, today
 
-from lending.loan_integrations import collection
+from lending.loan_integrations import collection, log
 from lending.loan_integrations.api import run_integration
 from lending.loan_management.bounce import raise_bounce_charge
 from lending.loan_management.collections import get_applicant_email
@@ -150,6 +150,10 @@ class MandatePresentation(Document):
 		self.reload()
 
 		status = update.get("status")
+
+		if not status and self.status == "Draft" and update.get("provider_txn_id"):
+			# Our call got no clear answer, but the provider's own event shows it took the debit.
+			status = "Sent"
 
 		if status == "Collected" and self.status in FINAL_STATUSES and self.status != "Collected":
 			# The bank took the money on a debit already closed here, so a person must settle it.
@@ -366,12 +370,26 @@ class MandatePresentation(Document):
 		self.reload()
 		return self.as_dict()
 
+	def close_unsent(self, status: str):
+		"""Close a Draft, unless the provider may have taken it. That one stays open, so no other
+		debit replaces it, until the provider's event comes or a person settles the request."""
+		request = log.find_existing(self.get_provider(), collection.CREATE_DEBIT, self.doctype, self.name)
+
+		if request and request.status not in ("Completed", log.FAILED):
+			frappe.throw(
+				_("The provider may have taken debit {0}. Settle Integration Request {1} first.").format(
+					self.name, request.name
+				)
+			)
+
+		self.apply_provider_update({"status": status})
+
 	@frappe.whitelist()
 	def cancel_with_provider(self):
 		frappe.has_permission(self.doctype, "write", self, throw=True)
 
 		if self.status == "Draft":
-			self.apply_provider_update({"status": "Cancelled"})
+			self.close_unsent("Cancelled")
 			return self.as_dict()
 
 		if self.status != "Sent":

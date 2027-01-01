@@ -216,7 +216,7 @@ def retry_unsent_presentations():
 
 		try:
 			if getdate(doc.due_date) <= getdate(today()):
-				doc.apply_provider_update({"status": "Not Sent"})
+				doc.close_unsent("Not Sent")
 			elif auto_present and flt(doc.amount) <= get_collectible_amount(doc.loan, doc.due_date):
 				# More than what is due now, as after a payment by hand, is left for a person to send.
 				doc.send_to_provider()

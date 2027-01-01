@@ -19,6 +19,10 @@ class Refused(Exception):
 	portal endpoint can answer the borrower without rolling back the logged attempt."""
 
 
+class AnswerLost(IntegrationError):
+	"""The request went out but no clear answer came back, so the provider may have acted on it."""
+
+
 class RateLimited(IntegrationError):
 	def __init__(self, message, retry_after=None):
 		super().__init__(message)

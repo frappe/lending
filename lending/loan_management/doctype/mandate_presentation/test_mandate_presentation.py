@@ -6,6 +6,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, nowdate
 
+from lending.loan_integrations.base import AnswerLost
 from lending.loan_management import mandate_collection
 from lending.tests.collection_utils import (
 	FakeCollectAdapter,
@@ -97,6 +98,24 @@ class TestMandatePresentation(LendingTestSuite):
 			),
 			"Failed",
 		)
+
+	def test_a_debit_with_a_lost_answer_is_not_replaced(self):
+		FakeCollectAdapter.responses["create_debit"] = AnswerLost("timeout")
+		presentation = make_presentation(self.mandate)
+		with self.assertRaises(frappe.ValidationError):
+			presentation.send_to_provider()
+
+		presentation.db_set("due_date", nowdate())
+		with patch.object(frappe.db, "rollback"):
+			mandate_collection.retry_unsent_presentations()
+		with self.assertRaises(frappe.ValidationError):
+			presentation.cancel_with_provider()
+		self.assertEqual(presentation.status, "Draft")
+		self.assertFalse(mandate_collection.can_present(self.mandate.name, nowdate()))
+
+		# the provider's own event settles it
+		presentation.apply_provider_update({"provider_txn_id": "NPT-LATE"})
+		self.assertEqual(presentation.status, "Sent")
 
 	def read_logs(self, presentation):
 		return frappe.get_all(

@@ -6,6 +6,7 @@ from frappe import _
 
 from lending.loan_integrations import log
 from lending.loan_integrations.adapters import get_adapter
+from lending.loan_integrations.base import AnswerLost
 
 SAVEPOINT = "lending_integration_call"
 
@@ -45,6 +46,11 @@ def run_integration(adapter_key: str, context: dict, reference_doc, operation: s
 
 	try:
 		response = adapter.pull(context)
+	except AnswerLost as e:
+		frappe.db.rollback(save_point=SAVEPOINT)
+		log.leave_unrecorded(request, e)
+
+		return {"request": request.name, "status": log.UNRECORDED, "error": str(e)}
 	except Exception as e:
 		# Nothing came back, so there is nothing to lose by asking again.
 		frappe.db.rollback(save_point=SAVEPOINT)
