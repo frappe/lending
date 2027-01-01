@@ -1478,6 +1478,19 @@ def get_parent_wise_dates(loan, posting_date, loan_accrual_frequency, loan_disbu
 		):
 			parent_wise_schedules[schedule].append(getdate(last_accrual_date))
 
+		# Accrue till the freeze date for every schedule whose own accrual
+		# window reaches it, not just the first schedule. The freeze date is
+		# not appended once the schedule has matured, since accruals are
+		# only calculated till the maturity date.
+		if (
+			freeze_date
+			and maturity_date
+			and getdate(last_accrual_date) <= getdate(freeze_date)
+			and getdate(freeze_date) < getdate(maturity_date)
+			and freeze_date not in parent_wise_schedules[schedule]
+		):
+			parent_wise_schedules[schedule].append(freeze_date)
+
 		schedule_filters = {
 			"parent": schedule,
 			"payment_date": ("between", [last_accrual_date, posting_date]),
@@ -1497,17 +1510,6 @@ def get_parent_wise_dates(loan, posting_date, loan_accrual_frequency, loan_disbu
 		parent_wise_schedules.setdefault(schedule_date.parent, [])
 		accrual_date = add_days(schedule_date.payment_date, -1)
 		parent_wise_schedules[schedule_date.parent].append(accrual_date)
-
-	if (
-		schedules
-		and freeze_date
-		and last_accrual_date
-		and getdate(last_accrual_date) < getdate(freeze_date)
-	):
-		freeze_accrual_date = freeze_date
-		parent_wise_schedules.setdefault(schedules[0], [])
-		if freeze_accrual_date not in parent_wise_schedules[schedules[0]]:
-			parent_wise_schedules[schedules[0]].append(freeze_accrual_date)
 
 	return parent_wise_schedules, maturity_map, accrual_schedule_map
 
