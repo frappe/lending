@@ -69,6 +69,10 @@ class CollectionSettlement(Document):
 		if status in STATUS_RANK and STATUS_RANK[status] >= STATUS_RANK.get(self.status, 0):
 			self.status = status
 
+		gross_amount = update.get("gross_amount")
+		if gross_amount and flt(gross_amount, 2) != flt(self.gross_amount, 2):
+			self.match_status = "Pending"
+
 		for fieldname in PROVIDER_FIELDS:
 			if update.get(fieldname) not in (None, ""):
 				self.set(fieldname, update[fieldname])
@@ -117,16 +121,12 @@ class CollectionSettlement(Document):
 	def link_debits(self, debits: list[dict]):
 		"""Tie each debit paid out here to the Mandate Presentation that asked for it, and note
 		whatever does not add up, for a person to check."""
-		presentations = {}
-		if debits:
-			for row in frappe.get_all(
-				"Mandate Presentation",
-				filters={"provider_txn_id": ["in", [debit["provider_txn_id"] for debit in debits]]},
-				fields=["name", "provider_txn_id", "status", "company", "collection_settlement"],
-			):
-				presentations[row.provider_txn_id] = row
+		txn_ids = [debit["provider_txn_id"] for debit in debits]
+		presentations = self.get_locked_presentations(txn_ids)
 
 		problems = [] if debits else [_("The provider listed no debits in this settlement.")]
+		if len(set(txn_ids)) < len(txn_ids):
+			problems.append(_("The provider listed a debit more than once."))
 		self.set("debits", [])
 
 		for debit in debits:
@@ -153,6 +153,13 @@ class CollectionSettlement(Document):
 					_("{0} is already in {1}.").format(presentation.name, presentation.collection_settlement)
 				)
 
+			if presentation and debit.get("amount") and flt(debit["amount"], 2) != flt(presentation.amount, 2):
+				problems.append(
+					_("{0} is {1} here, but the provider paid out {2} for it.").format(
+						presentation.name, fmt_money(presentation.amount), fmt_money(debit["amount"])
+					)
+				)
+
 		self.debits_amount = sum(flt(row.amount) for row in self.debits)
 		self.difference = flt(flt(self.gross_amount) - flt(self.debits_amount), 2)
 
@@ -168,6 +175,15 @@ class CollectionSettlement(Document):
 		self.company = self.company or next((row.company for row in presentations.values()), None)
 		self.save(ignore_permissions=True)
 
+		# A corrected list may drop a debit. It must be free for the settlement that really holds it.
+		names = [row.name for row in presentations.values()]
+		frappe.db.set_value(
+			"Mandate Presentation",
+			{"collection_settlement": self.name, "name": ["not in", names or [""]]},
+			"collection_settlement",
+			None,
+			update_modified=False,
+		)
 		new = [row.name for row in presentations.values() if not row.collection_settlement]
 		if new:
 			frappe.db.set_value(
@@ -177,6 +193,32 @@ class CollectionSettlement(Document):
 				self.name,
 				update_modified=False,
 			)
+
+	def get_locked_presentations(self, txn_ids: list[str]) -> dict:
+		"""This provider's debits by transaction id, locked so two settlements cannot claim the same one."""
+		if not txn_ids:
+			return {}
+
+		presentation = frappe.qb.DocType("Mandate Presentation")
+		mandate = frappe.qb.DocType("Loan Mandate")
+		rows = (
+			frappe.qb.from_(presentation)
+			.join(mandate)
+			.on(mandate.name == presentation.loan_mandate)
+			.select(
+				presentation.name,
+				presentation.provider_txn_id,
+				presentation.status,
+				presentation.amount,
+				presentation.company,
+				presentation.collection_settlement,
+			)
+			.where(presentation.provider_txn_id.isin(txn_ids) & (mandate.provider == self.provider))
+			.orderby(presentation.name)
+			.for_update()
+		).run(as_dict=True)
+
+		return {row.provider_txn_id: row for row in rows}
 
 
 def record_settlement(provider: str, update: dict) -> CollectionSettlement:
@@ -197,11 +239,11 @@ def get_locked_settlement(provider: str, provider_settlement_id: str) -> Collect
 	"""A provider sends the events of one settlement moments apart, and each may run in its own
 	worker. The first one makes the record, and each then waits for the row lock and reads the row
 	as the one before it left it."""
-	filters = {"provider_settlement_id": provider_settlement_id}
+	filters = {"provider": provider, "provider_settlement_id": provider_settlement_id}
 
 	if not frappe.db.exists("Collection Settlement", filters):
 		try:
-			frappe.get_doc({"doctype": "Collection Settlement", "provider": provider, **filters}).insert(
+			frappe.get_doc({"doctype": "Collection Settlement", **filters}).insert(
 				ignore_permissions=True
 			)
 		except frappe.UniqueValidationError:
@@ -213,3 +255,7 @@ def get_locked_settlement(provider: str, provider_settlement_id: str) -> Collect
 	frappe.db.commit()  # nosemgrep
 	name = frappe.db.get_value("Collection Settlement", filters, for_update=True)
 	return frappe.get_doc("Collection Settlement", name)
+
+
+def on_doctype_update():
+	frappe.db.add_unique("Collection Settlement", ["provider", "provider_settlement_id"])

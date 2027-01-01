@@ -32,6 +32,7 @@ class TestCollectionSettlement(LendingTestSuite):
 		install_fake_adapter()
 
 		mandate = make_mandate(self.loan.name, mandate_type="TestRail")
+		mandate.db_set("provider", PROVIDER)
 		mandate.apply_provider_update({"status": "Active", "umrn": "UMRN1"})
 		self.collected = frappe.get_doc(
 			{
@@ -77,6 +78,20 @@ class TestCollectionSettlement(LendingTestSuite):
 		# a repeat of the paid out event does not read again
 		record_settlement(PROVIDER, {"provider_settlement_id": "C-T2", "status": "Settled"})
 		self.assertEqual(FakeCollectAdapter.calls, [("get_settlement", {"id": "C-T2"})])
+
+		# the same id from another provider is another payout
+		other = record_settlement("another_provider", {"provider_settlement_id": "C-T2", "status": "Created"})
+		self.assertNotEqual(other.name, settlement.name)
+
+		# a changed total is read and matched again, and a debit no longer listed is let go
+		self.provider_lists(("NPT-S1", 90))
+		update = {"provider_settlement_id": "C-T2", "status": "Settled", "gross_amount": 90}
+		settlement = record_settlement(PROVIDER, update)
+		self.assertEqual((settlement.match_status, settlement.difference), ("Needs Review", 0))
+
+		self.provider_lists()
+		record_settlement(PROVIDER, {**update, "gross_amount": 80})
+		self.assertFalse(frappe.db.get_value("Mandate Presentation", self.collected.name, "collection_settlement"))
 
 	def test_what_does_not_add_up_is_left_for_a_person(self):
 		self.provider_lists(("NPT-S1", 100), ("NPT-NOT-OURS", 1))
