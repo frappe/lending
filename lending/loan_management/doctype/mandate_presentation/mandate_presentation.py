@@ -356,7 +356,7 @@ class MandatePresentation(Document):
 		self.reload()
 		self.validate_request()
 
-		provider = get_collection_provider(required=True)
+		provider = self.get_provider()
 		context = self.provider_context(collection.CREATE_DEBIT)
 		result = run_integration(provider, context, self, collection.CREATE_DEBIT)
 
@@ -383,7 +383,7 @@ class MandatePresentation(Document):
 		if not self.provider_txn_id:
 			frappe.throw(_("The provider has not given a transaction id for this debit yet. Refresh it first."))
 
-		provider = get_collection_provider(required=True)
+		provider = self.get_provider()
 		result = run_integration(provider, self.provider_context(collection.CANCEL_DEBIT), self, collection.CANCEL_DEBIT)
 
 		if result["status"] != "Completed":
@@ -399,10 +399,16 @@ class MandatePresentation(Document):
 		if not self.provider_txn_id:
 			frappe.throw(_("This debit has not been sent to the provider yet."))
 
-		provider = get_collection_provider(required=True)
+		provider = self.get_provider()
 		result = collection.read_from_provider(provider, self, collection.GET_DEBIT, self.provider_txn_id)
 		self.apply_provider_update(result["update"])
 		return self.as_dict()
+
+	def get_provider(self) -> str:
+		"""The one that holds the mandate, which may not be the one in Lending Settings now."""
+		return frappe.db.get_value("Loan Mandate", self.loan_mandate, "provider") or get_collection_provider(
+			required=True
+		)
 
 	def provider_context(self, operation: str) -> dict:
 		mandate = frappe.get_doc("Loan Mandate", self.loan_mandate)

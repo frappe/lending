@@ -124,8 +124,6 @@ def post_pending_repayments():
 
 def sync_open_presentations():
 	"""Read the result of debits whose date has passed. A missed webhook is caught here."""
-	provider = get_collection_provider(required=True)
-
 	for name in frappe.get_all(
 		"Mandate Presentation",
 		filters={"status": "Sent", "due_date": ["<", today()], "provider_txn_id": ["is", "set"]},
@@ -133,44 +131,29 @@ def sync_open_presentations():
 		limit=MAX_READS_PER_RUN,
 		pluck="name",
 	):
-		read_debit(provider, name)
+		read_debit(name)
 
 
 def sync_missing_references():
 	"""Read again each recently collected debit that has no bank reference yet."""
-	provider = get_collection_provider(required=True)
-	presentation = frappe.qb.DocType("Mandate Presentation")
-	mandate = frappe.qb.DocType("Loan Mandate")
-
-	names = (
-		frappe.qb.from_(presentation)
-		.join(mandate)
-		.on(mandate.name == presentation.loan_mandate)
-		.select(presentation.name)
-		.where(
-			(mandate.provider == provider)
-			& (presentation.status == "Collected")
-			& (presentation.provider_txn_id.isnotnull())
-			& (presentation.provider_txn_id != "")
-			& ((presentation.utr.isnull()) | (presentation.utr == ""))
-			& (presentation.collected_on >= add_days(today(), -REFERENCE_READ_DAYS))
-		)
-		.orderby(presentation.collected_on)
-		.limit(MAX_READS_PER_RUN)
-	).run(pluck=True)
-
-	for name in names:
-		read_debit(provider, name)
+	for name in frappe.get_all(
+		"Mandate Presentation",
+		filters={
+			"status": "Collected",
+			"provider_txn_id": ["is", "set"],
+			"utr": ["is", "not set"],
+			"collected_on": [">=", add_days(today(), -REFERENCE_READ_DAYS)],
+		},
+		order_by="collected_on",
+		limit=MAX_READS_PER_RUN,
+		pluck="name",
+	):
+		read_debit(name)
 
 
-def read_debit(provider: str, name: str):
-	from lending.loan_integrations import collection
-
-	doc = frappe.get_doc("Mandate Presentation", name)
-
+def read_debit(name: str):
 	try:
-		result = collection.read_from_provider(provider, doc, collection.GET_DEBIT, doc.provider_txn_id)
-		doc.apply_provider_update(result["update"])
+		frappe.get_doc("Mandate Presentation", name).refresh_from_provider()
 		frappe.db.commit()  # nosemgrep
 	except Exception:
 		frappe.db.rollback()

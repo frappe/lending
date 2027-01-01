@@ -1,3 +1,7 @@
+from unittest.mock import patch
+
+import requests
+
 import frappe
 from frappe.utils import add_days, nowdate
 
@@ -9,6 +13,18 @@ from lending.loan_management.doctype.process_loan_demand.process_loan_demand imp
 from lending.tests.test_utils import create_loan, make_loan_disbursement_entry
 
 TEST_RAIL = "TestRail"
+
+
+def patch_side_effects(test):
+	"""The jobs commit, which would keep test data, and an Error Log is written outside the test
+	transaction. No test may reach a real provider."""
+	for patcher in (
+		patch.object(frappe.db, "commit"),
+		patch.object(frappe, "log_error"),
+		patch.object(requests.Session, "send", side_effect=AssertionError("A test called a real provider")),
+	):
+		patcher.start()
+		test.addCleanup(patcher.stop)
 
 
 class FakeCollectAdapter(CollectionAdapter):
@@ -54,6 +70,8 @@ class FakeCollectAdapter(CollectionAdapter):
 def install_fake_adapter(responses=None):
 	FakeCollectAdapter.responses = responses or {}
 	FakeCollectAdapter.calls = []
+	# The daily job takes every active mandate on the site. Leave only those a test makes.
+	frappe.db.set_value("Loan Mandate", {"status": "Active"}, "status", "Expired", update_modified=False)
 	allow_test_rail()
 	register(FakeCollectAdapter)
 	frappe.db.set_single_value("Lending Settings", "collection_provider", FakeCollectAdapter.key)

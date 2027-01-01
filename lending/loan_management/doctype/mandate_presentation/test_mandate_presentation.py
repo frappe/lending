@@ -12,6 +12,7 @@ from lending.tests.collection_utils import (
 	create_disbursed_loan,
 	install_fake_adapter,
 	make_mandate,
+	patch_side_effects,
 	queued_emails,
 	turn_on_notification,
 )
@@ -41,11 +42,7 @@ class TestMandatePresentation(LendingTestSuite):
 		cls.loan, _disbursement = create_disbursed_loan()
 
 	def setUp(self):
-		# the daily job commits after each mandate, which would keep test data
-		# an Error Log is written outside the test transaction, so it would stay after the test
-		for patcher in (patch.object(frappe.db, "commit"), patch.object(frappe, "log_error")):
-			patcher.start()
-			self.addCleanup(patcher.stop)
+		patch_side_effects(self)
 		install_fake_adapter()
 		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 1)
 		frappe.db.set_single_value("Lending Settings", "presentation_lead_days", 2)
@@ -352,6 +349,8 @@ class TestMandatePresentation(LendingTestSuite):
 
 	def test_the_daily_job_fills_in_a_bank_reference_that_came_later(self):
 		self.mandate.db_set("provider", FakeCollectAdapter.key)
+		# the debit is read from the provider of its mandate, whatever is set now
+		frappe.db.set_single_value("Lending Settings", "collection_provider", "another_provider")
 		too_old = self.sent("NPT-OLD")
 		too_old.apply_provider_update({"status": "Collected"})
 		too_old.db_set("collected_on", add_days(nowdate(), -(mandate_collection.REFERENCE_READ_DAYS + 1)))
@@ -390,9 +389,7 @@ class TestMandateBounce(LendingTestSuite):
 				).insert(ignore_permissions=True)
 
 	def setUp(self):
-		for patcher in (patch.object(frappe.db, "commit"), patch.object(frappe, "log_error")):
-			patcher.start()
-			self.addCleanup(patcher.stop)
+		patch_side_effects(self)
 		install_fake_adapter()
 		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 1)
 

@@ -12,6 +12,7 @@ from lending.tests.collection_utils import (
 	create_disbursed_loan,
 	install_fake_adapter,
 	make_mandate,
+	patch_side_effects,
 )
 from lending.tests.utils import LendingTestSuite
 
@@ -22,11 +23,7 @@ class TestLoanMandate(LendingTestSuite):
 		cls.loan, _disbursement = create_disbursed_loan()
 
 	def setUp(self):
-		# a refused call commits to keep its log, which would keep test data
-		# an Error Log is written outside the test transaction, so it would stay after the test
-		for patcher in (patch.object(frappe.db, "commit"), patch.object(frappe, "log_error")):
-			patcher.start()
-			self.addCleanup(patcher.stop)
+		patch_side_effects(self)
 		install_fake_adapter()
 
 	def test_crn_is_made_and_fits_the_provider_limit(self):
