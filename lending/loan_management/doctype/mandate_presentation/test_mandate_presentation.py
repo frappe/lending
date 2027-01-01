@@ -409,6 +409,12 @@ class TestMandatePresentation(LendingTestSuite):
 		self.assertGreater(rows[0].amount, 0)
 		self.assertEqual(len(calls_for(self.mandate)), 1)
 
+		# a long day goes on in a new job, from the mandate it stopped at
+		with patch.object(mandate_collection, "MAX_PRESENT_SECONDS", -1), patch.object(frappe, "enqueue") as enqueue:
+			self.assertEqual(mandate_collection.create_due_presentations(), [])
+		[left] = mandate_collection.get_mandates_to_collect(add_days(nowdate(), 2), enqueue.call_args.kwargs["after"])
+		self.assertEqual(left.name, self.mandate.name)
+
 	def test_daily_job_waits_after_a_failed_debit(self):
 		presentation = self.sent()
 		presentation.apply_provider_update({"status": "Failed", "failure_code": "04"})

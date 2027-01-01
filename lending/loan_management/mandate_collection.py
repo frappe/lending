@@ -21,6 +21,9 @@ from frappe.utils import (
 READ_PAUSE_SECONDS = 0.2
 MAX_READS_PER_RUN = 200
 
+# A long queue job is stopped after 25 minutes, so the debits left after this long go to a new one.
+MAX_PRESENT_SECONDS = 10 * 60
+
 # A settlement the provider has not finished, or whose debits are not known yet, is read again
 # each day for this long.
 SETTLEMENT_READ_DAYS = 7
@@ -236,29 +239,35 @@ def retry_unsent_presentations():
 			frappe.log_error(title=f"Could not send the debit {name}", message=frappe.get_traceback())
 
 
-def create_due_presentations(posting_date=None) -> list[dict]:
+def create_due_presentations(posting_date=None, after=None) -> list[dict]:
 	"""Ask the provider for a debit on every loan that has something due and an active mandate.
 
 	Unless Present Debits Automatically is on, nothing is created or sent. The list returned is what would have been done.
 	"""
 	posting_date = getdate(posting_date or today())
-	debit_date = add_days(posting_date, cint(get_setting("presentation_lead_days", 2)))
+	debit_date = get_debit_date(posting_date)
 	auto_present = cint(get_setting("auto_present_debits", 0))
 	planned = {}
+	started = time.monotonic()
 
-	for mandate in get_mandates_to_collect(debit_date):
+	for mandate in get_mandates_to_collect(debit_date, after):
 		# The dues of a loan are asked for once, whichever of its mandates is used.
 		if mandate.loan in planned:
 			continue
 
-		attempt = next_attempt(mandate.name, posting_date)
-		if attempt.get("blocked"):
-			continue
+		if auto_present and time.monotonic() - started > MAX_PRESENT_SECONDS:
+			# Each mandate passed so far has an open debit, or had nothing to ask for.
+			frappe.enqueue(create_due_presentations, queue="long", posting_date=posting_date, after=mandate.creation)
+			break
 
 		limit = mandate.collection_amount if mandate.frequency == "Monthly" else mandate.maximum_amount
 		amount = min(get_collectible_amount(mandate.loan, debit_date), flt(limit))
 
 		if amount <= 0:
+			continue
+
+		attempt = next_attempt(mandate.name, posting_date)
+		if attempt.get("blocked"):
 			continue
 
 		planned[mandate.loan] = {
@@ -285,15 +294,22 @@ def create_due_presentations(posting_date=None) -> list[dict]:
 	return list(planned.values())
 
 
-def get_mandates_to_collect(debit_date) -> list[dict]:
+def get_mandates_to_collect(debit_date, after=None) -> list[dict]:
 	mandate = frappe.qb.DocType("Loan Mandate")
 	loan = frappe.qb.DocType("Loan")
 
-	return (
+	query = (
 		frappe.qb.from_(mandate)
 		.join(loan)
 		.on(loan.name == mandate.loan)
-		.select(mandate.name, mandate.loan, mandate.frequency, mandate.maximum_amount, mandate.collection_amount)
+		.select(
+			mandate.name,
+			mandate.loan,
+			mandate.frequency,
+			mandate.maximum_amount,
+			mandate.collection_amount,
+			mandate.creation,
+		)
 		.where(
 			(mandate.status == "Active")
 			& (mandate.first_collection_date <= debit_date)
@@ -302,7 +318,12 @@ def get_mandates_to_collect(debit_date) -> list[dict]:
 			& (IfNull(loan.repayment_schedule_type, "") != LINE_OF_CREDIT)
 		)
 		.orderby(mandate.creation)
-	).run(as_dict=True)
+	)
+
+	if after:
+		query = query.where(mandate.creation >= after)
+
+	return query.run(as_dict=True)
 
 
 def can_present(mandate: str, posting_date) -> bool:
