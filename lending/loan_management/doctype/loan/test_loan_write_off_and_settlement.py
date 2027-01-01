@@ -1227,6 +1227,102 @@ class TestDemandWaiverOnExcessAmount(LendingTestSuite):
 		)
 		self.assertFalse(demand, "Demand should not be present after Sales Invoice cancellation")
 
+	def _charge_invoice_with_two_rows(self, rate_a, rate_b):
+		sales_invoice = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"customer": "_Test Customer 1",
+				"company": "_Test Company",
+				"loan": self.loan,
+				"posting_date": "2025-01-15",
+				"value_date": "2025-01-15",
+				"posting_time": "00:06:10",
+				"set_posting_time": 1,
+				# Different descriptions so both rows are allowed on default settings;
+				# validate_for_duplicate_items only blocks the same item AND the same description.
+				"items": [
+					{"item_code": "Processing Fee", "qty": 1, "rate": rate_a, "description": "Processing Fee A"},
+					{"item_code": "Processing Fee", "qty": 1, "rate": rate_b, "description": "Processing Fee B"},
+				],
+			}
+		)
+		sales_invoice.submit()
+
+		demands = frappe.get_all(
+			"Loan Demand",
+			{"sales_invoice": sales_invoice.name, "docstatus": 1},
+			pluck="name",
+		)
+		self.assertEqual(len(demands), 2, "a duplicated charge should create two demands")
+		return sales_invoice, demands
+
+	def _charge_credit_note(self, si_name, keep=None):
+		# keep=None returns every offered row; keep="first"/"last" keeps only that one returnable
+		# row, so two separate credit notes can each return one row of a duplicated charge without
+		# over-returning the item.
+		from erpnext.controllers.sales_and_purchase_return import make_return_doc
+
+		credit_note = make_return_doc("Sales Invoice", si_name)
+		credit_note.update_outstanding_for_self = 0
+		credit_note.loan_disbursement = ""
+		if keep in ("first", "last"):
+			keep_row = credit_note.items[0] if keep == "first" else credit_note.items[-1]
+			for row in list(credit_note.items):
+				if row is not keep_row:
+					credit_note.remove(row)
+			# make_return_doc rows are unsaved (row.name is None), so filter by identity, not name.
+			assert len(credit_note.items) == 1, "expected exactly one return row after filtering"
+		credit_note.save()
+		credit_note.submit()
+		return credit_note
+
+	def _assert_all_demands_waived(self, demands):
+		outstanding = frappe.get_all(
+			"Loan Demand", {"name": ["in", demands]}, pluck="outstanding_amount"
+		)
+		self.assertEqual(
+			[flt(o) for o in outstanding],
+			[0] * len(demands),
+			"every demand of the duplicated charge must be fully waived",
+		)
+
+	def test_charge_waiver_duplicate_demand_equal_rows(self):
+		# One credit note, two rows of the same charge with equal amounts.
+		si, demands = self._charge_invoice_with_two_rows(5000, 5000)
+		self._charge_credit_note(si.name)
+		self._assert_all_demands_waived(demands)
+
+	def test_charge_waiver_duplicate_demand_different_amounts(self):
+		# One credit note, two rows of the same charge with different amounts, both orders.
+		for rate_a, rate_b in ((5000, 3000), (3000, 5000)):
+			si, demands = self._charge_invoice_with_two_rows(rate_a, rate_b)
+			self._charge_credit_note(si.name)
+			self._assert_all_demands_waived(demands)
+
+	def test_charge_waiver_duplicate_demand_separate_credit_notes(self):
+		# The two rows are credited by two separate credit notes.
+		si, demands = self._charge_invoice_with_two_rows(5000, 5000)
+		self._charge_credit_note(si.name, keep="first")
+		self._charge_credit_note(si.name, keep="last")
+		self._assert_all_demands_waived(demands)
+
+	def test_charge_waiver_above_outstanding_still_raises(self):
+		# A waiver larger than the demand's outstanding must still be rejected: the guard stays
+		# reachable even though rows are matched to a demand that can absorb them.
+		from erpnext.controllers.sales_and_purchase_return import make_return_doc
+
+		si, demands = self._charge_invoice_with_two_rows(5000, 5000)
+		for demand in demands:
+			frappe.db.set_value("Loan Demand", demand, "outstanding_amount", 1000)
+
+		credit_note = make_return_doc("Sales Invoice", si.name)
+		credit_note.update_outstanding_for_self = 0
+		credit_note.loan_disbursement = ""
+		credit_note.save()
+		self.assertRaisesRegex(
+			frappe.ValidationError, "cannot be greater than outstanding", credit_note.submit
+		)
+
 
 class TestPenalWaiverOnAutoClose(LendingTestSuite):
 	@classmethod
