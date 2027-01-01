@@ -171,6 +171,13 @@ class LoanMandate(Document):
 
 		if status and self.can_move_to(status):
 			self.status = status
+		elif status == "Active" and self.status == "Cancelled":
+			# Cancelled here before the bank knew it, and the customer still approved it.
+			frappe.log_error(
+				title=f"Mandate {self.name} went live at the bank after it was cancelled",
+				reference_doctype=self.doctype,
+				reference_name=self.name,
+			)
 
 		for fieldname in PROVIDER_FIELDS:
 			if update.get(fieldname):
