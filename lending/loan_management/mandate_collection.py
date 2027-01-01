@@ -440,12 +440,12 @@ def next_attempt(mandate: str, posting_date, manual: bool = False) -> dict:
 	return attempt
 
 
-def get_last_result(mandate: str) -> dict | None:
+def get_last_result(mandate: str, **filters) -> dict | None:
 	"""The last debit the bank or the provider answered. One refused before it reached the bank is
 	Not Sent, and has the reason."""
 	rows = frappe.get_all(
 		"Mandate Presentation",
-		filters={"loan_mandate": mandate},
+		filters={"loan_mandate": mandate, **filters},
 		or_filters=[
 			["status", "=", "Failed"],
 			["collected_on", "is", "set"],
@@ -461,6 +461,7 @@ def get_last_result(mandate: str) -> dict | None:
 			"representation_of",
 			"attempt_no",
 			"loan_repayment",
+			"provider_txn_id",
 			"collected_on",
 			"failure_code",
 			"failure_reason",

@@ -15,6 +15,7 @@ from lending.loan_management.mandate_collection import (
 	get_collectible_amount,
 	get_collection_provider,
 	get_debit_date,
+	get_last_result,
 	get_monthly_debit,
 	get_unfinished_debit,
 	get_unraised_instalments,
@@ -513,6 +514,8 @@ class MandatePresentation(Document):
 
 	def provider_context(self, operation: str) -> dict:
 		mandate = frappe.get_doc("Loan Mandate", self.loan_mandate)
+		# Representation Of may be a debit for an older instalment, kept for the monthly limit of the bank.
+		first_attempt = get_last_result(self.loan_mandate, attempt_no=1) if cint(self.attempt_no) > 1 else None
 
 		return {
 			"operation": operation,
@@ -530,9 +533,5 @@ class MandatePresentation(Document):
 			"attempt_no": self.attempt_no,
 			# A provider may present a failed debit again through its own action, which the bank
 			# counts as a re-presentation, rather than as a new debit.
-			"represent_txn_id": frappe.db.get_value(
-				"Mandate Presentation", self.representation_of, "provider_txn_id"
-			)
-			if cint(self.attempt_no) > 1
-			else None,
+			"represent_txn_id": first_attempt and first_attempt.provider_txn_id,
 		}

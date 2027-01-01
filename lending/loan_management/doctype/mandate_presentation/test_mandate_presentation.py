@@ -523,12 +523,17 @@ class TestMandateBounce(LendingTestSuite):
 		again = frappe.get_all(
 			"Mandate Presentation",
 			{"loan_mandate": self.mandate.name, "name": ["!=", first.name]},
-			["representation_of", "attempt_no", "status"],
+			["name", "representation_of", "attempt_no", "status"],
 		)
 		self.assertEqual(len(again), 1)
 		self.assertEqual(again[0].representation_of, first.name)
 		self.assertEqual(again[0].attempt_no, 2)
 		self.assertEqual(calls_for(self.mandate)[-1][1]["represent_txn_id"], "NPT1")
+
+		# had it been for a new instalment, its retry is of that debit and not of the older one
+		frappe.db.set_value("Mandate Presentation", again[0].name, {"status": "Failed", "attempt_no": 1})
+		frappe.get_doc("Mandate Presentation", again[0].name).present_again()
+		self.assertEqual(calls_for(self.mandate)[-1][1]["represent_txn_id"], "NPT2")
 
 	def test_job_waits_before_presenting_again(self):
 		self.failed("04", days_ago=0)
