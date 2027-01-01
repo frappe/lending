@@ -84,20 +84,15 @@ class TestMandatePresentation(LendingTestSuite):
 	def test_a_refused_debit_keeps_its_log(self):
 		FakeCollectAdapter.responses["create_debit"] = Exception("Mandate entity not found")
 		presentation = make_presentation(self.mandate)
-		frappe.db.commit.reset_mock()
+		request = {"reference_doctype": "Mandate Presentation", "reference_docname": presentation.name}
+		saved = []
+		frappe.db.commit.side_effect = lambda: saved.append(frappe.db.get_value("Integration Request", request, "status"))
 
 		with self.assertRaises(frappe.ValidationError):
 			presentation.send_to_provider()
 
-		frappe.db.commit.assert_called_once()
-		self.assertEqual(
-			frappe.db.get_value(
-				"Integration Request",
-				{"reference_doctype": "Mandate Presentation", "reference_docname": presentation.name},
-				"status",
-			),
-			"Failed",
-		)
+		# also saved before the call, so a worker that dies in the middle of it leaves a trace
+		self.assertEqual(saved, [None, "Queued", "Failed"])
 
 	def test_a_debit_with_a_lost_answer_is_not_replaced(self):
 		FakeCollectAdapter.responses["create_debit"] = AnswerLost("timeout")
@@ -108,10 +103,16 @@ class TestMandatePresentation(LendingTestSuite):
 		presentation.db_set("due_date", nowdate())
 		with patch.object(frappe.db, "rollback"):
 			mandate_collection.retry_unsent_presentations()
-		with self.assertRaises(frappe.ValidationError):
-			presentation.cancel_with_provider()
+		changed = frappe.get_doc("Mandate Presentation", presentation.name).update({"amount": 20000})
+		for refused in (presentation.cancel_with_provider, presentation.delete, changed.save):
+			self.assertRaises(frappe.ValidationError, refused)
 		self.assertEqual(presentation.status, "Draft")
 		self.assertFalse(mandate_collection.can_present(self.mandate.name, nowdate()))
+
+		# it can be sent again once a person has checked that the provider does not have it
+		presentation.mark_not_taken()
+		self.assertRaises(frappe.ValidationError, presentation.send_to_provider)
+		self.assertEqual(len(FakeCollectAdapter.calls), 2)
 
 		# the provider's own event settles it
 		presentation.apply_provider_update({"provider_txn_id": "NPT-LATE"})
@@ -208,6 +209,7 @@ class TestMandatePresentation(LendingTestSuite):
 			saved = frappe.get_doc(doc.doctype, doc.name).update(values)
 			with self.assertRaises(frappe.ValidationError):
 				saved.save()
+		self.assertRaises(frappe.ValidationError, presentation.delete)
 
 	def test_debit_notice_is_kept_and_the_debit_stays_open(self):
 		presentation = self.sent()

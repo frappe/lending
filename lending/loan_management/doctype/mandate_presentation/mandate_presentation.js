@@ -22,7 +22,14 @@ frappe.ui.form.on('Mandate Presentation', {
 			confirm_message ? frappe.confirm(confirm_message, call) : call();
 		};
 
-		if (frm.doc.status === 'Draft') {
+		const open_request = frm.doc.__onload && frm.doc.__onload.open_request;
+
+		if (open_request) {
+			frm.set_intro(__('No clear answer came for this debit, so the provider may have taken it. Check with the provider before you go on.'), 'orange');
+			frm.add_custom_button(__('Not Taken by Provider'), () =>
+				run('mark_not_taken', __('Did the provider confirm that it does not have debit {0}? It can then be sent again.', [frm.doc.crn]))
+			);
+		} else if (frm.doc.status === 'Draft') {
 			frm.add_custom_button(__('Send to Provider'), () =>
 				run('send_to_provider', __('Ask the bank to debit this amount on the Debit Date?'))
 			);
@@ -32,7 +39,7 @@ frappe.ui.form.on('Mandate Presentation', {
 			frm.add_custom_button(__('Refresh Status'), () => run('refresh_from_provider'));
 		}
 
-		if (['Draft', 'Sent'].includes(frm.doc.status)) {
+		if (['Draft', 'Sent'].includes(frm.doc.status) && !open_request) {
 			frm.add_custom_button(__('Cancel Debit'), () =>
 				run('cancel_with_provider', __('Cancel this debit request?'))
 			);

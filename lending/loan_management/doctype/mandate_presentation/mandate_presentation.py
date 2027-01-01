@@ -86,6 +86,9 @@ class MandatePresentation(Document):
 		utr: DF.Data | None
 	# end: auto-generated types
 
+	def onload(self):
+		self.set_onload("open_request", self.get_open_request())
+
 	def before_insert(self):
 		self.crn = f"MP{frappe.generate_hash(length=12).upper()}"
 
@@ -96,7 +99,7 @@ class MandatePresentation(Document):
 		if not self.is_new():
 			validate_not_changed(self, RESULT_FIELDS)
 
-		if self.status != "Draft":
+		if self.status != "Draft" or self.get_open_request():
 			if self.is_new():
 				frappe.throw(_("A new debit must be a Draft."))
 
@@ -104,6 +107,25 @@ class MandatePresentation(Document):
 			return
 
 		self.validate_request()
+
+	def on_trash(self):
+		if self.status != "Draft" or self.get_open_request():
+			frappe.throw(_("Only a debit that was never sent to the provider can be deleted."))
+
+	def get_open_request(self) -> str | None:
+		"""The request of a Draft that the provider took, or may have taken without us knowing."""
+		if self.status != "Draft" or self.is_new():
+			return None
+
+		return frappe.db.exists(
+			"Integration Request",
+			{
+				"reference_doctype": self.doctype,
+				"reference_docname": self.name,
+				"request_description": collection.CREATE_DEBIT,
+				"status": ["!=", log.FAILED],
+			},
+		)
 
 	def validate_request(self):
 		validate_loan_can_be_debited(self.loan)
@@ -377,7 +399,9 @@ class MandatePresentation(Document):
 	def send_to_provider(self):
 		frappe.has_permission(self.doctype, "write", self, throw=True)
 
-		# The row stays locked during the call, so a second click waits and then finds it Sent.
+		# A second click waits for the lock, then finds the request of the first. The commit ends this
+		# transaction's snapshot, which would otherwise keep showing the old rows after the lock.
+		frappe.db.commit()  # nosemgrep
 		status = frappe.db.get_value(self.doctype, self.name, "status", for_update=True)
 		if status != "Draft":
 			frappe.throw(_("Only a Draft debit can be sent. This one is {0}.").format(status))
@@ -388,7 +412,7 @@ class MandatePresentation(Document):
 
 		provider = self.get_provider()
 		context = self.provider_context(collection.CREATE_DEBIT)
-		result = run_integration(provider, context, self, collection.CREATE_DEBIT)
+		result = run_integration(provider, context, self, collection.CREATE_DEBIT, commit_request=True)
 
 		if result["status"] != "Completed":
 			collection.throw_keeping_log(_("The provider did not take the debit: {0}").format(result.get("error")))
@@ -398,17 +422,29 @@ class MandatePresentation(Document):
 
 	def close_unsent(self, status: str):
 		"""Close a Draft, unless the provider may have taken it. That one stays open, so no other
-		debit replaces it, until the provider's event comes or a person settles the request."""
-		request = log.find_existing(self.get_provider(), collection.CREATE_DEBIT, self.doctype, self.name)
-
-		if request and request.status not in ("Completed", log.FAILED):
+		debit replaces it, until the provider's event comes or a person marks it as not taken."""
+		if self.get_open_request():
 			frappe.throw(
-				_("The provider may have taken debit {0}. Settle Integration Request {1} first.").format(
-					self.name, request.name
-				)
+				_(
+					"The provider may have taken debit {0}. Check with the provider, and use Not Taken by Provider if it did not."
+				).format(self.name)
 			)
 
 		self.apply_provider_update({"status": status})
+
+	@frappe.whitelist()
+	def mark_not_taken(self):
+		"""A person found that the provider does not have this debit, so it can be sent or closed."""
+		frappe.has_permission(self.doctype, "write", self, throw=True)
+
+		# Waits for a call still running, which may end in Sent.
+		self.status = frappe.db.get_value(self.doctype, self.name, "status", for_update=True)
+		request = self.get_open_request()
+		if not request:
+			frappe.throw(_("No answer of the provider is missing for this debit."))
+
+		frappe.db.set_value("Integration Request", request, "status", log.FAILED, update_modified=False)
+		self.add_comment("Info", _("marked this debit as not taken by the provider"))
 
 	@frappe.whitelist()
 	def cancel_with_provider(self):
