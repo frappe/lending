@@ -492,8 +492,17 @@ class TestMandateBounce(LendingTestSuite):
 
 	def test_attempt_limit(self):
 		frappe.db.set_single_value("Lending Settings", "max_presentation_attempts", 1)
-		self.failed("04")
-		self.assertTrue(mandate_collection.next_attempt(self.mandate.name, nowdate()).get("blocked"))
+		for code, days_ago in (("ZZ", 6), ("04", 5)):
+			failed = self.failed(code, days_ago=days_ago)
+			self.assertTrue(mandate_collection.next_attempt(self.mandate.name, nowdate()).get("blocked"))
+			with self.assertRaises(frappe.ValidationError):
+				failed.present_again()
+
+		# the limit is for that debit, not for an instalment that fell due after it
+		failed.db_set("due_date", add_days(nowdate(), -45), update_modified=False)
+		self.assertEqual(
+			mandate_collection.next_attempt(self.mandate.name, nowdate()), {"representation_of": None, "attempt_no": 1}
+		)
 
 	def test_bounce_charge_is_raised_once_when_turned_on(self):
 		from lending.tests.test_utils import create_charge_master
