@@ -6,7 +6,16 @@ import time
 import frappe
 from frappe import _
 from frappe.query_builder.functions import IfNull
-from frappe.utils import add_days, cint, flt, getdate, now_datetime, today
+from frappe.utils import (
+	add_days,
+	cint,
+	flt,
+	get_first_day,
+	get_last_day,
+	getdate,
+	now_datetime,
+	today,
+)
 
 # A pause between reads, so a long day of status checks stays well under a provider's rate limit.
 READ_PAUSE_SECONDS = 0.2
@@ -44,6 +53,10 @@ def get_setting(fieldname: str, default):
 	)
 
 	return default if value in (None, "") else value
+
+
+def get_debit_date(posting_date):
+	return add_days(getdate(posting_date), cint(get_setting("presentation_lead_days", 2)))
 
 
 def validate_loan_can_be_debited(loan: str):
@@ -123,7 +136,7 @@ def run_daily_collection():
 
 def post_pending_repayments():
 	for name in frappe.get_all(
-		"Mandate Presentation", filters={"status": "Collected", "loan_repayment": ["is", "not set"]}, pluck="name"
+		"Mandate Presentation", filters={"collected_on": ["is", "set"], "loan_repayment": ["is", "not set"]}, pluck="name"
 	):
 		try:
 			frappe.get_doc("Mandate Presentation", name).post_repayment()
@@ -296,6 +309,45 @@ def can_present(mandate: str, posting_date) -> bool:
 	return not next_attempt(mandate, posting_date).get("blocked")
 
 
+def get_unfinished_debit(loan: str, for_update: bool = False) -> str | None:
+	"""Says which debit of the loan may still collect, or has collected money not posted yet. The dues
+	it is for still show as owed, so another debit would collect them twice."""
+	debit = frappe.qb.DocType("Mandate Presentation")
+	query = (
+		frappe.qb.from_(debit)
+		.select(debit.name, debit.status)
+		.where(
+			(debit.loan == loan)
+			& (
+				debit.status.isin(["Draft", "Sent"])
+				| (debit.collected_on.isnotnull() & (IfNull(debit.loan_repayment, "") == ""))
+			)
+		)
+		.limit(1)
+	)
+	rows = (query.for_update() if for_update else query).run(as_dict=True)
+	if not rows:
+		return None
+
+	if rows[0].status in ("Draft", "Sent"):
+		return _("Debit {0} is still open on this loan.").format(rows[0].name)
+
+	return _("The money collected by debit {0} is not posted as a repayment yet.").format(rows[0].name)
+
+
+def get_monthly_debit(mandate: str, debit_date) -> str | None:
+	"""The debit a Monthly mandate has collected in the month of the debit date, and not returned."""
+	return frappe.db.exists(
+		"Mandate Presentation",
+		{
+			"loan_mandate": mandate,
+			"status": "Collected",
+			"failure_code": ["is", "not set"],
+			"due_date": ["between", [get_first_day(debit_date), get_last_day(debit_date)]],
+		},
+	)
+
+
 def next_attempt(mandate: str, posting_date, manual: bool = False) -> dict:
 	"""Whether a debit can be presented on the mandate now, and if so as which attempt.
 
@@ -303,16 +355,13 @@ def next_attempt(mandate: str, posting_date, manual: bool = False) -> dict:
 	decides whether that is allowed at all and how many times a month.
 	"""
 	posting_date = getdate(posting_date)
-	loan = frappe.db.get_value("Loan Mandate", mandate, "loan")
+	loan, frequency = frappe.db.get_value("Loan Mandate", mandate, ["loan", "frequency"])
 
-	if frappe.db.exists("Mandate Presentation", {"loan": loan, "status": ["in", ["Draft", "Sent"]]}):
-		return {"blocked": _("A debit is still open on this loan.")}
+	if unfinished := get_unfinished_debit(loan):
+		return {"blocked": unfinished}
 
-	# A collected debit whose repayment is not booked yet would be counted as still owed.
-	if frappe.db.exists(
-		"Mandate Presentation", {"loan": loan, "status": "Collected", "loan_repayment": ["is", "not set"]}
-	):
-		return {"blocked": _("A collected debit on this loan is not posted as a repayment yet.")}
+	if frequency == "Monthly" and (taken := get_monthly_debit(mandate, get_debit_date(posting_date))):
+		return {"blocked": _("A Monthly mandate can be debited once a month, and {0} is collected.").format(taken)}
 
 	last = frappe.db.get_value(
 		"Mandate Presentation",

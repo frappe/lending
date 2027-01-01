@@ -14,12 +14,14 @@ from lending.loan_management.doctype.bounce_reason.bounce_reason import get_boun
 from lending.loan_management.mandate_collection import (
 	get_collectible_amount,
 	get_collection_provider,
+	get_debit_date,
+	get_monthly_debit,
+	get_unfinished_debit,
 	get_unraised_instalments,
 	validate_loan_can_be_debited,
 	validate_not_changed,
 )
 
-OPEN_STATUSES = ("Draft", "Sent")
 FINAL_STATUSES = ("Collected", "Failed", "Not Sent", "Cancelled")
 
 PROVIDER_FIELDS = (
@@ -150,21 +152,19 @@ class MandatePresentation(Document):
 		if getdate(self.due_date) > getdate(mandate.final_collection_date):
 			frappe.throw(_("Debit Date is after the Final Collection Date of the mandate."))
 
+		if mandate.frequency == "Monthly" and (taken := get_monthly_debit(self.loan_mandate, self.due_date)):
+			frappe.throw(_("A Monthly mandate can be debited once a month, and {0} is collected.").format(taken))
+
 		if self.is_new():
-			self.validate_no_other_open_debit()
+			self.validate_no_unfinished_debit()
 
-	def validate_no_other_open_debit(self):
-		# Two open debits, even on two mandates, would collect the same dues twice. The loan is locked
-		# so two requests made at once cannot both pass.
+	def validate_no_unfinished_debit(self):
+		# A second debit, even on another mandate, would collect the same dues twice. The loan is
+		# locked so two requests made at once cannot both pass.
 		frappe.db.get_value("Loan", self.loan, "name", for_update=True)
-		other = frappe.db.get_value(
-			"Mandate Presentation",
-			{"loan": self.loan, "status": ["in", list(OPEN_STATUSES)], "name": ["!=", self.name]},
-			for_update=True,
-		)
 
-		if other:
-			frappe.throw(_("{0} is still open on this loan.").format(other))
+		if unfinished := get_unfinished_debit(self.loan, for_update=True):
+			frappe.throw(unfinished)
 
 	def apply_provider_update(self, update: dict):
 		"""Take over what the provider said. Safe to call again with the same or an older message."""
@@ -178,8 +178,10 @@ class MandatePresentation(Document):
 			# Our call got no clear answer, but the provider's own event shows it took the debit.
 			status = "Sent"
 
-		if status == "Collected" and self.status in FINAL_STATUSES and self.status != "Collected":
-			# The bank took the money on a debit already closed here, so a person must settle it.
+		if status == "Collected" and self.status in FINAL_STATUSES and not self.collected_on:
+			# The bank took the money on a debit already closed here. A person posts it, and until
+			# then no other debit is made on the loan.
+			self.collected_on = update.get("collected_on") or now_datetime()
 			frappe.log_error(
 				title=f"Debit {self.name} was collected after it was marked {self.status}",
 				message=frappe.as_json(update),
@@ -209,7 +211,7 @@ class MandatePresentation(Document):
 		if self.status == "Collected" and not self.collected_on:
 			self.collected_on = update.get("collected_on") or now_datetime()
 
-		if self.status == "Failed" and not self.bounce_reason:
+		if self.failure_code and not self.bounce_reason:
 			self.bounce_reason = get_bounce_reason(self.mandate_type, self.failure_code)
 
 		self.last_synced_on = now_datetime()
@@ -219,7 +221,7 @@ class MandatePresentation(Document):
 		if self.status == "Collected":
 			self.post_repayment()
 
-		if self.status == "Failed":
+		if self.status == "Failed" and not self.collected_on:
 			self.handle_bounce()
 
 	def post_repayment(self):
@@ -239,6 +241,9 @@ class MandatePresentation(Document):
 				self.db_set("posting_error", _("Submit or delete the draft repayment {0}.").format(existing.name))
 			else:
 				self.db_set({"loan_repayment": existing.name, "posting_error": None})
+			return
+
+		if self.status != "Collected":
 			return
 
 		value_date = getdate(self.collected_on)
@@ -375,7 +380,7 @@ class MandatePresentation(Document):
 	@frappe.whitelist()
 	def present_again(self):
 		"""Present a failed debit again, if the bank's return code and our limits allow it."""
-		from lending.loan_management.mandate_collection import get_setting, next_attempt
+		from lending.loan_management.mandate_collection import next_attempt
 
 		frappe.has_permission(self.doctype, "write", self, throw=True)
 		self.reload()
@@ -393,7 +398,7 @@ class MandatePresentation(Document):
 		if attempt.get("blocked"):
 			frappe.throw(attempt["blocked"])
 
-		debit_date = add_days(today(), cint(get_setting("presentation_lead_days", 2)))
+		debit_date = get_debit_date(today())
 		amount = min(flt(self.amount), get_collectible_amount(self.loan, debit_date))
 		if amount <= 0:
 			frappe.throw(_("Nothing is due on loan {0} now.").format(self.loan))

@@ -4,7 +4,7 @@
 from unittest.mock import patch
 
 import frappe
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, add_months, nowdate
 
 from lending.loan_integrations.base import AnswerLost
 from lending.loan_management import mandate_collection
@@ -17,6 +17,7 @@ from lending.tests.collection_utils import (
 	queued_emails,
 	turn_on_notification,
 )
+from lending.tests.test_utils import create_repayment_entry
 from lending.tests.utils import LendingTestSuite
 
 
@@ -166,6 +167,13 @@ class TestMandatePresentation(LendingTestSuite):
 		with self.assertRaises(frappe.ValidationError):
 			make_presentation(self.mandate, due_date=add_days(nowdate(), 400))
 
+		# a Monthly one gives one collected debit a month
+		self.mandate.db_set({"frequency": "Monthly", "collection_amount": 10000})
+		make_presentation(self.mandate).db_set({"status": "Collected", "loan_repayment": "LR-TEST"})
+		self.assertIn("once a month", mandate_collection.next_attempt(self.mandate.name, nowdate())["blocked"])
+		self.assertRaises(frappe.ValidationError, make_presentation, self.mandate)
+		self.assertTrue(make_presentation(self.mandate, due_date=add_months(nowdate(), 2)))
+
 	def test_one_open_debit_per_loan(self):
 		second_mandate = make_mandate(self.loan.name, mandate_type="TestRail")
 		second_mandate.apply_provider_update({"status": "Active", "umrn": "UMRN2"})
@@ -173,10 +181,11 @@ class TestMandatePresentation(LendingTestSuite):
 		planned = mandate_collection.create_due_presentations()
 		self.assertEqual(len([p for p in planned if p["loan"] == self.loan.name]), 1)
 
-		make_presentation(self.mandate)
-		for mandate in (self.mandate, second_mandate):
-			with self.assertRaises(frappe.ValidationError):
-				make_presentation(mandate)
+		presentation = make_presentation(self.mandate)
+		for values in ({"status": "Draft"}, {"status": "Collected", "collected_on": nowdate()}):
+			presentation.db_set(values)
+			for mandate in (self.mandate, second_mandate):
+				self.assertRaises(frappe.ValidationError, make_presentation, mandate)
 
 	def test_a_saved_draft_is_checked_again_before_it_is_sent(self):
 		presentation = make_presentation(self.mandate)
@@ -296,6 +305,14 @@ class TestMandatePresentation(LendingTestSuite):
 			presentation.apply_provider_update({"status": "Collected", "utr": "LATE"})
 
 		self.assertIn("collected after", log_error.call_args.kwargs["title"])
+		self.assertIn("not posted", mandate_collection.next_attempt(self.mandate.name, nowdate(), manual=True)["blocked"])
+
+		# once a person has posted the money, the daily job links it
+		repayment = create_repayment_entry(self.loan.name, nowdate(), presentation.amount)
+		repayment.reference_number = "LATE"
+		repayment.submit()
+		mandate_collection.post_pending_repayments()
+		self.assertEqual(frappe.db.get_value("Mandate Presentation", presentation.name, "loan_repayment"), repayment.name)
 
 	def test_debit_result_is_emailed_to_the_borrower(self):
 		turn_on_notification(self, "Mandate Debit Failed", self.loan.applicant)

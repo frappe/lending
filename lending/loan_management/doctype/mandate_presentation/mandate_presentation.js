@@ -61,6 +61,14 @@ frappe.ui.form.on('Mandate Presentation', {
 			frm.set_intro(__('The customer could not be told about this debit, so the bank may not run it: {0}', [frm.doc.notice_error]), 'red');
 		}
 
+		if (frm.doc.status !== 'Collected' && frm.doc.collected_on && !frm.doc.loan_repayment) {
+			frm.set_intro(__('The bank collected this debit after it was closed here. Post a Loan Repayment with Reference Number {0}. The daily job then links it.', [frm.doc.utr || frm.doc.provider_txn_id || frm.doc.name]), 'red');
+		}
+
+		if (frm.doc.status === 'Collected' && frm.doc.failure_code) {
+			frm.set_intro(__('The bank returned this debit after it was collected. Cancel its Loan Repayment if that is not done yet.'), 'red');
+		}
+
 		if (frm.doc.posting_error && !frm.doc.loan_repayment) {
 			frm.set_intro(__('Collected, but the repayment is not posted yet: {0}', [frm.doc.posting_error]), 'orange');
 		}
