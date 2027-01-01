@@ -625,10 +625,14 @@ class TestLoan(LendingTestSuite):
 		first = make_loan_disbursement(
 			loan.name, 500000, posting_date="2024-04-18", disbursement_date="2024-04-18"
 		).save()
-		second = make_loan_disbursement(loan.name, 300000)
+		second = make_loan_disbursement(
+			loan.name, 500000, posting_date="2024-04-18", disbursement_date="2024-04-18"
+		).save()
 		self.assertFalse(second.loan_disbursement_charges)
 
-		first.submit()
+		first.delete()
+		second.reload()
+		second.submit()
 		self.assertEqual(
 			frappe.get_all("Sales Invoice", {"loan": loan.name}, pluck="grand_total"), [15000]
 		)

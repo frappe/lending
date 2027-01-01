@@ -125,6 +125,21 @@ class LoanDisbursement(LoanController):
 			draft_schedule = self.get_draft_schedule()
 			frappe.delete_doc("Loan Repayment Schedule", draft_schedule)
 
+		# The next draft was made without charges, so give it these
+		if (
+			self.docstatus == 0
+			and self.loan_disbursement_charges
+			and self.repayment_schedule_type != "Line of Credit"
+			and not frappe.db.get_value("Loan", self.against_loan, "disbursed_amount")
+		):
+			next_draft = frappe.db.get_value(
+				"Loan Disbursement",
+				{"against_loan": self.against_loan, "docstatus": 0, "name": ["!=", self.name]},
+				order_by="creation asc",
+			)
+			if next_draft and not frappe.db.exists("Loan Disbursement Charge", {"parent": next_draft}):
+				frappe.db.set_value("Loan Disbursement Charge", {"parent": self.name}, "parent", next_draft)
+
 	def get_schedule_details(self):
 		return {
 			"doctype": "Loan Repayment Schedule",
