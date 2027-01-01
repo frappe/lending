@@ -621,13 +621,16 @@ class TestLoan(LendingTestSuite):
 
 		loan.submit()
 		self.assertEqual([d.amount for d in loan.loan_charges], [15000])
-		self.assertEqual(len(make_loan_disbursement(loan.name).loan_disbursement_charges), 1)
 
-		make_loan_disbursement_entry(
-			loan.name,
-			500000,
-			disbursement_date=getdate("2024-04-18"),
-			repayment_start_date=getdate("2024-05-05"),
+		first = make_loan_disbursement(
+			loan.name, 500000, posting_date="2024-04-18", disbursement_date="2024-04-18"
+		).save()
+		second = make_loan_disbursement(loan.name, 300000)
+		self.assertFalse(second.loan_disbursement_charges)
+
+		first.submit()
+		self.assertEqual(
+			frappe.get_all("Sales Invoice", {"loan": loan.name}, pluck="grand_total"), [15000]
 		)
 		self.assertFalse(make_loan_disbursement(loan.name).loan_disbursement_charges)
 
