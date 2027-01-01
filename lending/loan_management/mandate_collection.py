@@ -332,10 +332,14 @@ def next_attempt(mandate: str, posting_date, manual: bool = False) -> dict:
 	last = frappe.db.get_value(
 		"Mandate Presentation",
 		{"loan_mandate": mandate, "status": ["in", ["Collected", "Failed"]]},
-		["name", "status", "modified", "due_date", "bounce_reason", "representation_of", "attempt_no"],
+		["name", "status", "modified", "due_date", "bounce_reason", "representation_of", "attempt_no", "loan_repayment", "failure_code"],
 		order_by="creation desc",
 		as_dict=True,
 	)
+
+	if last and last.status == "Collected" and not last.failure_code and is_repayment_cancelled(last):
+		# The bank took the money and, unless it said the debit was returned, still has not given it back.
+		return {"blocked": _("The repayment of the last debit {0} is cancelled. Post it again first.").format(last.name)}
 
 	if not last or last.status == "Collected":
 		return {"representation_of": None, "attempt_no": 1}
@@ -374,6 +378,14 @@ def next_attempt(mandate: str, posting_date, manual: bool = False) -> dict:
 			return {"blocked": _("The bank allows only {0} re-presentations a month for this return code.").format(reason.monthly_limit)}
 
 	return {"representation_of": root, "attempt_no": attempt_no}
+
+
+def is_repayment_cancelled(presentation: dict) -> bool:
+	if frappe.db.get_value("Loan Repayment", presentation.loan_repayment, "docstatus") != 2:
+		return False
+
+	repayment = frappe.get_doc("Mandate Presentation", presentation.name).find_repayment()
+	return not (repayment and repayment.docstatus == 1)
 
 
 def has_new_instalment(loan: str, after, till) -> bool:

@@ -252,6 +252,23 @@ class TestMandatePresentation(LendingTestSuite):
 			frappe.db.get_value("Loan Repayment", repayments[0].name, "amount_paid"), 10000
 		)
 
+		# a cancelled repayment opens the dues again, but the bank already took the money
+		frappe.db.set_value("Loan Repayment", repayments[0].name, "docstatus", 2)
+		self.assertFalse(mandate_collection.can_present(self.mandate.name, nowdate()))
+
+		with patch.object(frappe, "log_error") as log_error:
+			presentation.apply_provider_update({"status": "Failed", "failure_code": "04"})
+		self.assertIn("returned after", log_error.call_args.kwargs["title"])
+		self.assertEqual(presentation.status, "Collected")
+		self.assertTrue(mandate_collection.can_present(self.mandate.name, nowdate()))
+
+		# a draft with the same reference is not a posted repayment
+		presentation.db_set("loan_repayment", None)
+		frappe.db.set_value("Loan Repayment", repayments[0].name, "docstatus", 0)
+		presentation.post_repayment()
+		self.assertFalse(presentation.loan_repayment)
+		self.assertIn(repayments[0].name, presentation.posting_error)
+
 	def test_an_old_copy_of_the_debit_does_not_post_a_second_repayment(self):
 		presentation = self.sent()
 		old_copy = frappe.get_doc("Mandate Presentation", presentation.name)

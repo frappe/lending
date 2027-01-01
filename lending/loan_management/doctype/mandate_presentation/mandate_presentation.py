@@ -165,6 +165,14 @@ class MandatePresentation(Document):
 				reference_name=self.name,
 			)
 
+		if status == "Failed" and self.status == "Collected":
+			frappe.log_error(
+				title=f"Debit {self.name} was returned after it was collected",
+				message=frappe.as_json(update),
+				reference_doctype=self.doctype,
+				reference_name=self.name,
+			)
+
 		if status and self.status not in FINAL_STATUSES:
 			if status != self.status:
 				# The debit result notifications send to this.
@@ -204,11 +212,11 @@ class MandatePresentation(Document):
 
 		reference = self.utr or self.provider_txn_id or self.name
 
-		if existing := frappe.db.get_value(
-			"Loan Repayment",
-			{"against_loan": self.loan, "reference_number": reference, "docstatus": ["<", 2]},
-		):
-			self.db_set({"loan_repayment": existing, "posting_error": None})
+		if existing := self.find_repayment():
+			if existing.docstatus == 0:
+				self.db_set("posting_error", _("Submit or delete the draft repayment {0}.").format(existing.name))
+			else:
+				self.db_set({"loan_repayment": existing.name, "posting_error": None})
 			return
 
 		value_date = getdate(self.collected_on)
@@ -253,6 +261,17 @@ class MandatePresentation(Document):
 
 		frappe.db.release_savepoint(savepoint)
 		self.db_set({"loan_repayment": repayment.name, "posting_error": None})
+
+	def find_repayment(self) -> dict | None:
+		references = [reference for reference in (self.utr, self.provider_txn_id, self.name) if reference]
+
+		return frappe.db.get_value(
+			"Loan Repayment",
+			{"against_loan": self.loan, "reference_number": ["in", references], "docstatus": ["<", 2]},
+			["name", "docstatus"],
+			order_by="docstatus desc",
+			as_dict=True,
+		)
 
 	def demand_exists(self, value_date) -> bool:
 		return bool(
