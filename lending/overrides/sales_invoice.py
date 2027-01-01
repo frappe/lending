@@ -90,9 +90,13 @@ def update_waived_amount_in_demand(self, method=None):
 
 
 def make_partner_charge_gl_entries(doc, method):
-	if doc.get("loan_partner"):
+	loan_partner = doc.get("loan_partner")
+	if not loan_partner and doc.get("loan"):
+		loan_partner = frappe.db.get_value("Loan", doc.loan, "loan_partner")
+
+	if loan_partner:
 		accounting_enabled = frappe.db.get_value(
-			"Loan Partner", doc.loan_partner, "enable_partner_accounting"
+			"Loan Partner", loan_partner, "enable_partner_accounting"
 		)
 
 		if not accounting_enabled:
@@ -102,23 +106,37 @@ def make_partner_charge_gl_entries(doc, method):
 		partner_details = frappe._dict(
 			frappe.db.get_all(
 				"Loan Partner Shareable",
-				filters={"parent": doc.loan_partner},
+				filters={"parent": loan_partner},
 				fields=["shareable_type", "partner_collection_percentage"],
 				as_list=1,
 			)
 		)
 
 		partner_payable_account = frappe.db.get_value(
-			"Loan Partner", doc.loan_partner, "payable_account"
+			"Loan Partner", loan_partner, "payable_account"
 		)
+
+		# A Payable/Receivable account needs a party on its GL entry; book it against the
+		# loan's applicant, as the loan's own entries do (Loan.make_gl_entries). A plain
+		# account takes no party.
+		payable_account_type = frappe.db.get_value("Account", partner_payable_account, "account_type")
+		party_type = party = None
+		if payable_account_type in ("Receivable", "Payable") and doc.get("loan"):
+			party_type, party = frappe.db.get_value(
+				"Loan", doc.loan, ["applicant_type", "applicant"]
+			)
 
 		for item in doc.get("items"):
 			share_percentage = partner_details.get(item.item_code, 0)
 			income_amount = item.base_amount * share_percentage / 100
 
-			if income_amount > 0:
+			# book any non-zero share, not just a positive one: on a credit note item.base_amount is
+			# negative, and that reversal must post too, or the payable keeps the partner's share of a
+			# charge that was returned.
+			if income_amount:
 				gl_entries = make_partner_gl_entries(
-					doc, item, income_amount, item.income_account, partner_payable_account, gl_entries
+					doc, item, income_amount, item.income_account, partner_payable_account, gl_entries,
+					party_type=party_type, party=party,
 				)
 
 		items = {item.name: item for item in doc.get("items")}
@@ -126,9 +144,11 @@ def make_partner_charge_gl_entries(doc, method):
 		for row in doc.get("item_wise_tax_details") or []:
 			item = items[row.item_row]
 			tax_amount = row.amount * partner_details.get(item.item_code, 0) / 100
-			if tax_amount > 0:
+			# as above: a credit note's negative tax share must reverse too
+			if tax_amount:
 				gl_entries = make_partner_gl_entries(
-					doc, item, tax_amount, tax_accounts[row.tax_row], partner_payable_account, gl_entries
+					doc, item, tax_amount, tax_accounts[row.tax_row], partner_payable_account, gl_entries,
+					party_type=party_type, party=party,
 				)
 
 		if loan_accounting_enabled(doc.company):
@@ -146,7 +166,7 @@ def make_suspense_gl_entry_for_charges(doc, method):
 
 
 def make_partner_gl_entries(
-	doc, item, amount, item_tax_account, partner_payable_account, gl_entries
+	doc, item, amount, item_tax_account, partner_payable_account, gl_entries, party_type=None, party=None
 ):
 	gl_entries.append(
 		doc.get_gl_dict(
@@ -168,6 +188,8 @@ def make_partner_gl_entries(
 				"against": doc.customer,
 				"credit": amount,
 				"credit_in_account_currency": amount,
+				"party_type": party_type,
+				"party": party,
 				"cost_center": item.cost_center,
 				"project": item.project or doc.project,
 			},

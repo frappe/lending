@@ -16,8 +16,11 @@ from lending.loan_management.doctype.process_loan_interest_accrual.process_loan_
 	process_loan_interest_accrual_for_loans,
 )
 from lending.tests.test_utils import (
+	add_or_update_loan_charges,
+	create_account,
 	create_demand_offset_order,
 	create_loan,
+	create_loan_partner,
 	create_loan_write_off,
 	create_repayment_entry,
 	make_loan_disbursement_entry,
@@ -72,6 +75,335 @@ class TestLoanRepaymentClosureAndWaivers(LendingTestSuite):
 
 		self.assertEqual(loan.total_principal_paid, 0)
 		self.assertEqual(loan.status, "Written Off")
+
+	def _run_partner_charge_gl_booked(self, payable_account):
+		from lending.loan_management.doctype.loan_disbursement.loan_disbursement import (
+			make_sales_invoice_for_charge,
+		)
+
+		company = "_Test Company"
+		charge_type = "Processing Fee"
+		add_or_update_loan_charges("Term Loan Product 4")
+		frappe.db.set_value("Company", company, "enable_loan_accounting", 1)
+
+		loan_partner = "Test Loan Partner 1"
+		if not frappe.db.exists("Loan Partner", loan_partner):
+			create_loan_partner(
+				loan_partner,
+				loan_partner,
+				partner_loan_share_percentage=50,
+				effective_date="2024-01-01",
+				fldg_fixed_deposit_percentage=10,
+				enable_partner_accounting=1,
+			)
+		partner = frappe.get_doc("Loan Partner", loan_partner)
+		partner.enable_partner_accounting = 1
+		partner.payable_account = payable_account
+		if not any(row.shareable_type == charge_type for row in partner.get("shareables", [])):
+			partner.append(
+				"shareables",
+				{
+					"shareable_type": charge_type,
+					"sharing_parameter": "Collection Percentage",
+					"partner_collection_percentage": 50,
+					"company_collection_percentage": 50,
+				},
+			)
+		partner.save()
+
+		loan = create_loan(
+			"_Test Customer 1",
+			"Term Loan Product 4",
+			1000000,
+			"Repay Over Number of Periods",
+			24,
+			"Customer",
+			loan_partner=loan_partner,
+			repayment_start_date="2026-06-05",
+			posting_date="2026-05-06",
+		)
+		loan.submit()
+		make_loan_disbursement_entry(loan.name, loan.loan_amount, disbursement_date="2026-05-06")
+
+		si = make_sales_invoice_for_charge(
+			loan.name,
+			"loan",
+			loan.name,
+			loan.applicant,
+			"2026-05-06",
+			company,
+			[frappe._dict(charge=charge_type, amount=1000)],
+		)
+
+		# On develop make_partner_charge_gl_entries reads loan_partner off the Sales Invoice,
+		# which make_sales_invoice_for_charge never sets, so the partner's GL is never booked.
+		partner_gl = frappe.db.exists(
+			"GL Entry",
+			{"voucher_no": si.name, "account": payable_account, "is_cancelled": 0},
+		)
+		self.assertTrue(
+			partner_gl, "the loan partner's payable GL entry must be booked for the charge"
+		)
+
+	def test_partner_charge_gl_booked_plain_payable_account(self):
+		# A plain (no-type) liability account takes no party.
+		create_account(
+			"Loan Partner Payable",
+			"Loans (Liabilities) - _TC",
+			"Liability",
+			"",
+			"Balance Sheet",
+		)
+		self._run_partner_charge_gl_booked("Loan Partner Payable - _TC")
+
+	def test_partner_charge_gl_booked_typed_payable_account(self):
+		# A Payable-type account needs a party; the fix books it against the loan applicant.
+		create_account(
+			"Loan Partner Payable Party",
+			"Loans (Liabilities) - _TC",
+			"Liability",
+			"Payable",
+			"Balance Sheet",
+		)
+		self._run_partner_charge_gl_booked("Loan Partner Payable Party - _TC")
+
+	def test_partner_charge_gl_booked_on_taxed_charge(self):
+		# The tax loop reads item_wise_tax_details; a taxed charge must book the partner's share
+		# of the tax to the payable account, against the loan's applicant for a Payable account.
+		company = "_Test Company"
+		charge_type = "Processing Fee"
+		add_or_update_loan_charges("Term Loan Product 4")
+		frappe.db.set_value("Company", company, "enable_loan_accounting", 1)
+
+		create_account(
+			"Loan Partner Payable Taxed",
+			"Loans (Liabilities) - _TC",
+			"Liability",
+			"Payable",
+			"Balance Sheet",
+		)
+		payable_account = "Loan Partner Payable Taxed - _TC"
+		create_account(
+			"Loan Partner Charge Tax",
+			"Loans (Liabilities) - _TC",
+			"Liability",
+			"Tax",
+			"Balance Sheet",
+		)
+		tax_account = "Loan Partner Charge Tax - _TC"
+
+		loan_partner = "Test Loan Partner 1"
+		if not frappe.db.exists("Loan Partner", loan_partner):
+			create_loan_partner(
+				loan_partner,
+				loan_partner,
+				partner_loan_share_percentage=50,
+				effective_date="2024-01-01",
+				fldg_fixed_deposit_percentage=10,
+				enable_partner_accounting=1,
+			)
+		partner = frappe.get_doc("Loan Partner", loan_partner)
+		partner.enable_partner_accounting = 1
+		partner.payable_account = payable_account
+		if not any(row.shareable_type == charge_type for row in partner.get("shareables", [])):
+			partner.append(
+				"shareables",
+				{
+					"shareable_type": charge_type,
+					"sharing_parameter": "Collection Percentage",
+					"partner_collection_percentage": 50,
+					"company_collection_percentage": 50,
+				},
+			)
+		partner.save()
+
+		loan = create_loan(
+			"_Test Customer 1",
+			"Term Loan Product 4",
+			1000000,
+			"Repay Over Number of Periods",
+			24,
+			"Customer",
+			loan_partner=loan_partner,
+			repayment_start_date="2026-06-05",
+			posting_date="2026-05-06",
+		)
+		loan.submit()
+		make_loan_disbursement_entry(loan.name, loan.loan_amount, disbursement_date="2026-05-06")
+
+		income_account = frappe.db.get_value(
+			"Loan Charges",
+			{"parent": loan.loan_product, "charge_type": charge_type},
+			"income_account",
+		)
+
+		# make_sales_invoice_for_charge adds no taxes, so build the charge invoice directly with one.
+		si = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"customer": loan.applicant,
+				"loan": loan.name,
+				"against_voucher_type": "Loan",
+				"against_voucher": loan.name,
+				"posting_date": "2026-05-06",
+				"value_date": "2026-05-06",
+				"due_date": "2026-05-06",
+				"company": company,
+				"conversion_rate": 1,
+				"ignore_default_payment_terms_template": 1,
+				"items": [
+					{"item_code": charge_type, "rate": 1000, "qty": 1, "income_account": income_account}
+				],
+				"taxes": [
+					{
+						"charge_type": "On Net Total",
+						"account_head": tax_account,
+						"description": "Charge Tax",
+						"rate": 10,
+					}
+				],
+			}
+		)
+		si.save()
+		si.submit()
+
+		# The invoice carries a tax, so item_wise_tax_details is populated and the tax loop runs.
+		self.assertTrue(
+			si.get("item_wise_tax_details"), "the invoice should carry item-wise tax details"
+		)
+
+		# Partner share 50%: income 500 + tax (10% of 1000 = 100) * 50% = 50, both booked to the
+		# payable account against the loan's applicant.
+		party = frappe.db.get_value("Loan", loan.name, "applicant")
+		entries = frappe.get_all(
+			"GL Entry",
+			{"voucher_no": si.name, "account": payable_account, "is_cancelled": 0},
+			["credit", "party"],
+		)
+		self.assertTrue(entries, "the loan partner's payable GL entry must be booked for the charge")
+		self.assertEqual(flt(sum(e.credit for e in entries)), 550.0)
+		self.assertTrue(all(e.party == party for e in entries))
+
+	def test_partner_charge_reversed_on_credit_note(self):
+		# A credit note (is_return) against a partner charge must reverse the partner's booked share.
+		# The `> 0` guards skipped the credit note's negative amounts, so the payable kept the partner's
+		# share of a returned charge; the fix books any non-zero share and the payable nets back to zero.
+		try:
+			from erpnext.accounts.doctype.sales_invoice.mapper import make_sales_return
+		except ImportError:  # make_sales_return moved out of sales_invoice.py in the v17 mapper refactor
+			from erpnext.accounts.doctype.sales_invoice.sales_invoice import make_sales_return
+
+		company = "_Test Company"
+		charge_type = "Processing Fee"
+		add_or_update_loan_charges("Term Loan Product 4")
+		frappe.db.set_value("Company", company, "enable_loan_accounting", 1)
+
+		create_account(
+			"Loan Partner Payable CN", "Loans (Liabilities) - _TC", "Liability", "Payable", "Balance Sheet"
+		)
+		payable_account = "Loan Partner Payable CN - _TC"
+		create_account(
+			"Loan Partner Charge Tax CN", "Loans (Liabilities) - _TC", "Liability", "Tax", "Balance Sheet"
+		)
+		tax_account = "Loan Partner Charge Tax CN - _TC"
+
+		loan_partner = "Test Loan Partner 1"
+		if not frappe.db.exists("Loan Partner", loan_partner):
+			create_loan_partner(
+				loan_partner,
+				loan_partner,
+				partner_loan_share_percentage=50,
+				effective_date="2024-01-01",
+				fldg_fixed_deposit_percentage=10,
+				enable_partner_accounting=1,
+			)
+		partner = frappe.get_doc("Loan Partner", loan_partner)
+		partner.enable_partner_accounting = 1
+		partner.payable_account = payable_account
+		if not any(row.shareable_type == charge_type for row in partner.get("shareables", [])):
+			partner.append(
+				"shareables",
+				{
+					"shareable_type": charge_type,
+					"sharing_parameter": "Collection Percentage",
+					"partner_collection_percentage": 50,
+					"company_collection_percentage": 50,
+				},
+			)
+		partner.save()
+
+		loan = create_loan(
+			"_Test Customer 1",
+			"Term Loan Product 4",
+			1000000,
+			"Repay Over Number of Periods",
+			24,
+			"Customer",
+			loan_partner=loan_partner,
+			repayment_start_date="2026-06-05",
+			posting_date="2026-05-06",
+		)
+		loan.submit()
+		make_loan_disbursement_entry(loan.name, loan.loan_amount, disbursement_date="2026-05-06")
+
+		income_account = frappe.db.get_value(
+			"Loan Charges",
+			{"parent": loan.loan_product, "charge_type": charge_type},
+			"income_account",
+		)
+
+		si = frappe.get_doc(
+			{
+				"doctype": "Sales Invoice",
+				"customer": loan.applicant,
+				"loan": loan.name,
+				"against_voucher_type": "Loan",
+				"against_voucher": loan.name,
+				"posting_date": "2026-05-06",
+				"value_date": "2026-05-06",
+				"due_date": "2026-05-06",
+				"company": company,
+				"conversion_rate": 1,
+				"ignore_default_payment_terms_template": 1,
+				"items": [
+					{"item_code": charge_type, "rate": 1000, "qty": 1, "income_account": income_account}
+				],
+				"taxes": [
+					{
+						"charge_type": "On Net Total",
+						"account_head": tax_account,
+						"description": "Charge Tax",
+						"rate": 10,
+					}
+				],
+			}
+		)
+		si.save()
+		si.submit()
+
+		def partner_payable_net(voucher_nos):
+			rows = frappe.get_all(
+				"GL Entry",
+				filters={"account": payable_account, "voucher_no": ["in", voucher_nos], "is_cancelled": 0},
+				fields=["credit", "debit"],
+			)
+			return flt(sum(r.credit - r.debit for r in rows))
+
+		# the charge booked the partner's share (income 500 + tax 50 = 550 credit to the payable)
+		self.assertEqual(partner_payable_net([si.name]), 550.0)
+
+		# the credit note must reverse that share, so across both vouchers the payable nets to zero.
+		# make_sales_return carries the loan link (the field is not no_copy), so an ordinary return
+		# reaches the partner GL path without the test setting it.
+		cn = make_sales_return(si.name)
+		cn.insert()
+		cn.submit()
+
+		self.assertEqual(
+			partner_payable_net([si.name, cn.name]),
+			0.0,
+			"partner payable did not net to zero after the credit note",
+		)
 
 	def test_pre_payment_with_partial_unbooked_interest(self):
 		set_loan_accrual_frequency("Daily")
