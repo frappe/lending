@@ -320,11 +320,27 @@ class TestMandatePresentation(LendingTestSuite):
 		self.assertFalse(presentation.loan_repayment)
 
 	def test_repayment_waits_when_the_demand_is_missing_then_posts(self):
+		"""One instalment of the last debit is not raised yet, though older dues are."""
 		presentation = self.sent()
-		# a value date long before any demand exists on this loan
-		presentation.apply_provider_update({"status": "Collected", "utr": "UTR9", "collected_on": add_days(nowdate(), -200)})
+		schedule = frappe.db.get_value("Loan Repayment Schedule", {"loan": self.loan.name, "status": "Active", "docstatus": 1})
+		row = frappe.db.get_value(
+			"Repayment Schedule", {"parent": schedule, "demand_generated": 1}, ["name", "principal_amount", "interest_amount", "payment_date"], order_by="idx desc", as_dict=True
+		)
+		dues = mandate_collection.get_collectible_amount(self.loan.name, nowdate())
+		frappe.db.set_value("Repayment Schedule", row.name, {"demand_generated": 0, "total_payment": 999999})
+		self.assertAlmostEqual(
+			mandate_collection.get_collectible_amount(self.loan.name, nowdate()) - dues, row.principal_amount + row.interest_amount
+		)
 
-		self.assertTrue(presentation.loan_repayment or presentation.posting_error)
+		presentation.apply_provider_update({"status": "Collected", "utr": "UTR9"})
+		self.assertFalse(presentation.loan_repayment)
+		self.assertTrue(presentation.posting_error)
+
+		# an instalment after the freeze date is never raised, so it is neither asked for nor waited for
+		frappe.db.set_value("Loan", self.loan.name, "freeze_date", row.payment_date)
+		self.assertAlmostEqual(mandate_collection.get_collectible_amount(self.loan.name, nowdate()), dues)
+		presentation.post_repayment()
+		self.assertTrue(presentation.loan_repayment)
 
 	def test_daily_job_only_reports_when_automatic_presenting_is_off(self):
 		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 0)

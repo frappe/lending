@@ -14,6 +14,7 @@ from lending.loan_management.doctype.bounce_reason.bounce_reason import get_boun
 from lending.loan_management.mandate_collection import (
 	get_collectible_amount,
 	get_collection_provider,
+	get_unraised_instalments,
 	validate_loan_can_be_debited,
 	validate_not_changed,
 )
@@ -44,7 +45,7 @@ RESULT_FIELDS = (
 	"bounce_charge_invoice",
 )
 
-# With no demand raised yet, a collected amount waits this long for the demand job before it is
+# With a demand not raised yet, a collected amount waits this long for the demand job before it is
 # posted as it is.
 DEMAND_GRACE_DAYS = 3
 
@@ -212,7 +213,10 @@ class MandatePresentation(Document):
 
 		value_date = getdate(self.collected_on)
 
-		if not self.demand_exists(value_date) and getdate(today()) < add_days(value_date, DEMAND_GRACE_DAYS):
+		# Posted before every instalment it covers is raised, the rest would go to principal and the
+		# instalment would be asked for again.
+		demands_missing = not self.demand_exists(value_date) or get_unraised_instalments(self.loan, value_date)
+		if demands_missing and getdate(today()) < add_days(value_date, DEMAND_GRACE_DAYS):
 			self.db_set("posting_error", _("Waiting for the loan demand to be raised."))
 			return
 

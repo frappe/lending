@@ -86,7 +86,7 @@ def allow_test_rail():
 
 
 def create_disbursed_loan(days_back=70, first_emi_days_back=40):
-	"""A disbursed term loan whose first EMI is already a demand."""
+	"""A disbursed term loan with a demand for each EMI till today."""
 	posting_date = add_days(nowdate(), -days_back)
 	repayment_start_date = add_days(nowdate(), -first_emi_days_back)
 
@@ -106,7 +106,7 @@ def create_disbursed_loan(days_back=70, first_emi_days_back=40):
 	disbursement = make_loan_disbursement_entry(
 		loan.name, loan.loan_amount, disbursement_date=posting_date, repayment_start_date=repayment_start_date
 	)
-	process_daily_loan_demands(posting_date=repayment_start_date, loan=loan.name)
+	process_daily_loan_demands(posting_date=nowdate(), loan=loan.name)
 
 	return loan, disbursement
 

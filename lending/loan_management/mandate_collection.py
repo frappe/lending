@@ -83,15 +83,26 @@ def get_collectible_amount(loan: str, debit_date) -> float:
 		(loan, add_days(debit_date, 1)),
 	)[0][0]
 
-	coming = frappe.db.sql(
-		"""select coalesce(sum(rs.total_payment), 0) from `tabRepayment Schedule` rs
-		join `tabLoan Repayment Schedule` lrs on lrs.name = rs.parent
-		where lrs.loan = %s and lrs.status = 'Active' and lrs.docstatus = 1
-		and rs.demand_generated = 0 and rs.payment_date <= %s""",
-		(loan, debit_date),
-	)[0][0]
+	return flt(raised) + get_unraised_instalments(loan, debit_date)
 
-	return flt(raised) + flt(coming)
+
+def get_unraised_instalments(loan: str, till, after=None) -> float:
+	"""What the demand job will still raise for instalments up to a date. Like that job, it takes
+	principal and interest only, and leaves out a frozen loan and broken period interest."""
+	return flt(
+		frappe.db.sql(
+			"""select sum(rs.principal_amount + rs.interest_amount)
+			from `tabLoan Repayment Schedule` lrs
+			join `tabRepayment Schedule` rs on rs.parent = lrs.name
+			join `tabLoan` loan on loan.name = lrs.loan
+			where lrs.loan = %(loan)s and lrs.status = 'Active' and lrs.docstatus = 1
+			and rs.demand_generated = 0 and rs.payment_date <= %(till)s
+			and (%(after)s is null or rs.payment_date > %(after)s)
+			and (loan.freeze_date is null or rs.payment_date < loan.freeze_date)
+			and (rs.principal_amount > 0 or rs.payment_date >= lrs.repayment_start_date)""",
+			{"loan": loan, "till": till, "after": after},
+		)[0][0]
+	)
 
 
 def run_daily_collection():
