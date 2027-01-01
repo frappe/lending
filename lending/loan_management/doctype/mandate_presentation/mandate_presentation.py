@@ -100,14 +100,17 @@ class MandatePresentation(Document):
 			self.validate_no_other_open_debit()
 
 	def validate_no_other_open_debit(self):
-		# Banks take one debit at a time on a mandate.
-		other = frappe.db.exists(
+		# Two open debits, even on two mandates, would collect the same dues twice. The loan is locked
+		# so two requests made at once cannot both pass.
+		frappe.db.get_value("Loan", self.loan, "name", for_update=True)
+		other = frappe.db.get_value(
 			"Mandate Presentation",
-			{"loan_mandate": self.loan_mandate, "status": ["in", list(OPEN_STATUSES)], "name": ["!=", self.name]},
+			{"loan": self.loan, "status": ["in", list(OPEN_STATUSES)], "name": ["!=", self.name]},
+			for_update=True,
 		)
 
 		if other:
-			frappe.throw(_("{0} is still open on this mandate.").format(other))
+			frappe.throw(_("{0} is still open on this loan.").format(other))
 
 	def apply_provider_update(self, update: dict):
 		"""Take over what the provider said. Safe to call again with the same or an older message."""

@@ -17,6 +17,7 @@ SETTLEMENT_READ_DAYS = 7
 
 # A mandate still waiting on the customer or the bank is read again each day for this long.
 MANDATE_READ_DAYS = 30
+CLOSED_LOAN_STATUSES = ("Closed", "Written Off", "Settled")
 PENDING_MANDATE_STATUSES = ("Pending Authorisation", "Pending Registration")
 
 # A provider may report a debit as collected before it knows the bank reference. Such a debit is
@@ -214,28 +215,22 @@ def retry_unsent_presentations():
 
 
 def create_due_presentations(posting_date=None) -> list[dict]:
-	"""Ask the provider for a debit on every active mandate that has something due.
+	"""Ask the provider for a debit on every loan that has something due and an active mandate.
 
 	Unless Present Debits Automatically is on, nothing is created or sent. The list returned is what would have been done.
 	"""
 	posting_date = getdate(posting_date or today())
-	planned = []
+	debit_date = add_days(posting_date, cint(get_setting("presentation_lead_days", 2)))
+	auto_present = cint(get_setting("auto_present_debits", 0))
+	planned = {}
 
-	for mandate in frappe.get_all(
-		"Loan Mandate",
-		filters={"status": "Active"},
-		fields=["name", "loan", "frequency", "maximum_amount", "collection_amount", "first_collection_date", "final_collection_date"],
-	):
-		debit_date = max(add_days(posting_date, cint(get_setting("presentation_lead_days", 2))), getdate(mandate.first_collection_date))
-
-		if debit_date > getdate(mandate.final_collection_date):
+	for mandate in get_mandates_to_collect(debit_date):
+		# The dues of a loan are asked for once, whichever of its mandates is used.
+		if mandate.loan in planned:
 			continue
 
 		attempt = next_attempt(mandate.name, posting_date)
 		if attempt.get("blocked"):
-			continue
-
-		if frappe.db.get_value("Loan", mandate.loan, "status") in ("Closed", "Written Off", "Settled"):
 			continue
 
 		limit = mandate.collection_amount if mandate.frequency == "Monthly" else mandate.maximum_amount
@@ -244,31 +239,20 @@ def create_due_presentations(posting_date=None) -> list[dict]:
 		if amount <= 0:
 			continue
 
-		planned.append(
-			{
-				"loan_mandate": mandate.name,
-				"loan": mandate.loan,
-				"amount": amount,
-				"due_date": str(debit_date),
-				"representation_of": attempt["representation_of"],
-				"attempt_no": attempt["attempt_no"],
-			}
-		)
+		planned[mandate.loan] = {
+			"loan_mandate": mandate.name,
+			"loan": mandate.loan,
+			"amount": amount,
+			"due_date": str(debit_date),
+			"representation_of": attempt["representation_of"],
+			"attempt_no": attempt["attempt_no"],
+		}
 
-		if not cint(get_setting("auto_present_debits", 0)):
+		if not auto_present:
 			continue
 
 		try:
-			doc = frappe.get_doc(
-				{
-					"doctype": "Mandate Presentation",
-					"loan_mandate": mandate.name,
-					"amount": amount,
-					"due_date": debit_date,
-					"representation_of": attempt["representation_of"],
-					"attempt_no": attempt["attempt_no"],
-				}
-			).insert(ignore_permissions=True)
+			doc = frappe.get_doc({"doctype": "Mandate Presentation", **planned[mandate.loan]}).insert(ignore_permissions=True)
 			frappe.db.commit()  # nosemgrep
 			doc.send_to_provider()
 			frappe.db.commit()  # nosemgrep
@@ -276,7 +260,26 @@ def create_due_presentations(posting_date=None) -> list[dict]:
 			frappe.db.rollback()
 			frappe.log_error(title=f"Could not present a debit on {mandate.name}", message=frappe.get_traceback())
 
-	return planned
+	return list(planned.values())
+
+
+def get_mandates_to_collect(debit_date) -> list[dict]:
+	mandate = frappe.qb.DocType("Loan Mandate")
+	loan = frappe.qb.DocType("Loan")
+
+	return (
+		frappe.qb.from_(mandate)
+		.join(loan)
+		.on(loan.name == mandate.loan)
+		.select(mandate.name, mandate.loan, mandate.frequency, mandate.maximum_amount, mandate.collection_amount)
+		.where(
+			(mandate.status == "Active")
+			& (mandate.first_collection_date <= debit_date)
+			& (mandate.final_collection_date >= debit_date)
+			& (loan.status.notin(CLOSED_LOAN_STATUSES))
+		)
+		.orderby(mandate.creation)
+	).run(as_dict=True)
 
 
 def can_present(mandate: str, posting_date) -> bool:
@@ -290,15 +293,16 @@ def next_attempt(mandate: str, posting_date, manual: bool = False) -> dict:
 	decides whether that is allowed at all and how many times a month.
 	"""
 	posting_date = getdate(posting_date)
+	loan = frappe.db.get_value("Loan Mandate", mandate, "loan")
 
-	if frappe.db.exists("Mandate Presentation", {"loan_mandate": mandate, "status": ["in", ["Draft", "Sent"]]}):
-		return {"blocked": _("A debit is still open on this mandate.")}
+	if frappe.db.exists("Mandate Presentation", {"loan": loan, "status": ["in", ["Draft", "Sent"]]}):
+		return {"blocked": _("A debit is still open on this loan.")}
 
 	# A collected debit whose repayment is not booked yet would be counted as still owed.
 	if frappe.db.exists(
-		"Mandate Presentation", {"loan_mandate": mandate, "status": "Collected", "loan_repayment": ["is", "not set"]}
+		"Mandate Presentation", {"loan": loan, "status": "Collected", "loan_repayment": ["is", "not set"]}
 	):
-		return {"blocked": _("A collected debit on this mandate is not posted as a repayment yet.")}
+		return {"blocked": _("A collected debit on this loan is not posted as a repayment yet.")}
 
 	last = frappe.db.get_value(
 		"Mandate Presentation",

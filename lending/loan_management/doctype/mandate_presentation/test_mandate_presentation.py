@@ -148,11 +148,16 @@ class TestMandatePresentation(LendingTestSuite):
 		with self.assertRaises(frappe.ValidationError):
 			make_presentation(self.mandate, due_date=add_days(nowdate(), 400))
 
-	def test_one_open_debit_per_mandate(self):
-		make_presentation(self.mandate)
+	def test_one_open_debit_per_loan(self):
+		second_mandate = make_mandate(self.loan.name, mandate_type="TestRail")
+		second_mandate.apply_provider_update({"status": "Active", "umrn": "UMRN2"})
+		frappe.db.set_single_value("Lending Settings", "auto_present_debits", 0)
+		planned = mandate_collection.create_due_presentations()
+		self.assertEqual(len([p for p in planned if p["loan"] == self.loan.name]), 1)
 
-		with self.assertRaises(frappe.ValidationError):
-			make_presentation(self.mandate)
+		for mandate in (self.mandate, second_mandate):
+			with self.assertRaises(frappe.ValidationError):
+				make_presentation(mandate)
 
 	def test_send_marks_it_sent_and_keeps_provider_ids(self):
 		presentation = self.sent()
