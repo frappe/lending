@@ -113,6 +113,7 @@ class LoanDisbursement(LoanController):
 			self.set_cyclic_date()
 
 		self.validate_repayment_start_date()
+		self.remove_applied_loan_charges()
 		self.calculate_total_emi_charges()
 		self.assign_tranche_number()
 
@@ -124,21 +125,6 @@ class LoanDisbursement(LoanController):
 		if self.docstatus == 0 and self.is_term_loan:
 			draft_schedule = self.get_draft_schedule()
 			frappe.delete_doc("Loan Repayment Schedule", draft_schedule)
-
-		# The next draft was made without charges, so give it these
-		if (
-			self.docstatus == 0
-			and self.loan_disbursement_charges
-			and self.repayment_schedule_type != "Line of Credit"
-			and not frappe.db.get_value("Loan", self.against_loan, "disbursed_amount")
-		):
-			next_draft = frappe.db.get_value(
-				"Loan Disbursement",
-				{"against_loan": self.against_loan, "docstatus": 0, "name": ["!=", self.name]},
-				order_by="creation asc",
-			)
-			if next_draft and not frappe.db.exists("Loan Disbursement Charge", {"parent": next_draft}):
-				frappe.db.set_value("Loan Disbursement Charge", {"parent": self.name}, "parent", next_draft)
 
 	def get_schedule_details(self):
 		return {
@@ -476,6 +462,26 @@ class LoanDisbursement(LoanController):
 			self.disbursement_date
 		):
 			frappe.throw(_("Repayment Start Date {0} cannot be before Disbursement Date {1}").format(self.repayment_start_date, self.disbursement_date))
+
+	def remove_applied_loan_charges(self):
+		# Every draft has the loan charges; only the first one submitted applies them
+		if self.docstatus != 1 or self.repayment_schedule_type == "Line of Credit":
+			return
+
+		loan_charges = frappe.get_all(
+			"Loan Disbursement Charge", {"parent": self.against_loan}, ["charge", "amount"]
+		)
+		applied = frappe.get_all(
+			"Loan Disbursement",
+			{"against_loan": self.against_loan, "docstatus": 1},
+			["loan_disbursement_charges.charge"],
+			pluck="charge",
+		)
+
+		for d in list(self.loan_disbursement_charges):
+			if d.charge in applied and {"charge": d.charge, "amount": flt(d.amount)} in loan_charges:
+				self.remove(d)
+				frappe.msgprint(_("Charge {0} is already applied on this loan, so it is removed").format(d.charge))
 
 	def calculate_total_emi_charges(self):
 		total_charges = 0
