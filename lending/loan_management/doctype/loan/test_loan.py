@@ -7,7 +7,11 @@ from frappe.query_builder import DocType
 from frappe.query_builder import functions as fn
 from frappe.utils import add_days, add_months, date_diff, flt, get_datetime, getdate
 
-from lending.loan_management.doctype.loan.loan import request_loan_closure, unpledge_security
+from lending.loan_management.doctype.loan.loan import (
+	make_loan_disbursement,
+	request_loan_closure,
+	unpledge_security,
+)
 from lending.loan_management.doctype.loan_application.loan_application import (
 	create_loan_security_assignment,
 )
@@ -598,6 +602,12 @@ class TestLoan(LendingTestSuite):
 		self.assertEqual(lrs.repayment_periods, 12)
 
 	def test_multi_tranche_disbursement_accrual(self):
+		loan_product = frappe.get_doc("Loan Product", "Term Loan Product 4")
+		loan_product.loan_charges[0].update(
+			{"charge_based_on": "Percentage", "percentage": 1.5, "apply_on_loan": 1}
+		)
+		loan_product.save()
+
 		loan = create_loan(
 			self.applicant1,
 			"Term Loan Product 4",
@@ -610,17 +620,29 @@ class TestLoan(LendingTestSuite):
 		)
 
 		loan.submit()
+		self.assertEqual([d.amount for d in loan.loan_charges], [15000])
 
-		make_loan_disbursement_entry(
-			loan.name,
-			500000,
-			disbursement_date=getdate("2024-04-18"),
-			repayment_start_date=getdate("2024-05-05"),
+		first = make_loan_disbursement(
+			loan.name, 500000, posting_date="2024-04-18", disbursement_date="2024-04-18"
+		).save()
+		second = make_loan_disbursement(
+			loan.name, 500000, posting_date="2024-04-18", disbursement_date="2024-04-18"
+		).save()
+
+		# The draft submitted first applies the charges, in any order
+		second.submit()
+		first.reload()
+		first.disbursed_amount = 100000
+		first.submit()
+		self.assertFalse(first.loan_disbursement_charges)
+		self.assertEqual(
+			frappe.get_all("Sales Invoice", {"loan": loan.name}, pluck="grand_total"), [15000]
 		)
+		self.assertFalse(make_loan_disbursement(loan.name).loan_disbursement_charges)
 
 		make_loan_disbursement_entry(
 			loan.name,
-			300000,
+			200000,
 			disbursement_date=getdate("2024-05-10"),
 			repayment_start_date=getdate("2024-06-05"),
 		)

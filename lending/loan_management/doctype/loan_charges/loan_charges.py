@@ -15,6 +15,7 @@ class LoanCharges(Document):
 		from frappe.types import DF
 
 		amount: DF.Currency
+		apply_on_loan: DF.Check
 		charge_based_on: DF.Literal["Percentage", "Fixed Amount"]
 		charge_type: DF.Link | None
 		income_account: DF.Link | None

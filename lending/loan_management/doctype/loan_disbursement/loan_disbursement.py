@@ -113,6 +113,7 @@ class LoanDisbursement(LoanController):
 			self.set_cyclic_date()
 
 		self.validate_repayment_start_date()
+		self.remove_applied_loan_charges()
 		self.calculate_total_emi_charges()
 		self.assign_tranche_number()
 
@@ -461,6 +462,26 @@ class LoanDisbursement(LoanController):
 			self.disbursement_date
 		):
 			frappe.throw(_("Repayment Start Date {0} cannot be before Disbursement Date {1}").format(self.repayment_start_date, self.disbursement_date))
+
+	def remove_applied_loan_charges(self):
+		# Every draft has the loan charges; only the first one submitted applies them
+		if self.docstatus != 1 or self.repayment_schedule_type == "Line of Credit":
+			return
+
+		loan_charges = frappe.get_all(
+			"Loan Disbursement Charge", {"parent": self.against_loan}, ["charge", "amount"]
+		)
+		applied = frappe.get_all(
+			"Loan Disbursement",
+			{"against_loan": self.against_loan, "docstatus": 1},
+			["loan_disbursement_charges.charge"],
+			pluck="charge",
+		)
+
+		for d in list(self.loan_disbursement_charges):
+			if d.charge in applied and {"charge": d.charge, "amount": flt(d.amount)} in loan_charges:
+				self.remove(d)
+				frappe.msgprint(_("Charge {0} is already applied on this loan, so it is removed").format(d.charge))
 
 	def calculate_total_emi_charges(self):
 		total_charges = 0
