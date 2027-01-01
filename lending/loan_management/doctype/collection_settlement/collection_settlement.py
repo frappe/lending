@@ -70,7 +70,7 @@ class CollectionSettlement(Document):
 			self.status = status
 
 		gross_amount = update.get("gross_amount")
-		if gross_amount and flt(gross_amount, 2) != flt(self.gross_amount, 2):
+		if gross_amount not in (None, "") and flt(gross_amount, 2) != flt(self.gross_amount, 2):
 			self.match_status = "Pending"
 
 		for fieldname in PROVIDER_FIELDS:
@@ -131,12 +131,17 @@ class CollectionSettlement(Document):
 
 		for debit in debits:
 			presentation = presentations.get(debit["provider_txn_id"])
+			amount = debit.get("amount")
+			if amount is None and presentation:
+				# The provider gave only the id. The total below still shows a short payout.
+				amount = presentation.amount
+
 			self.append(
 				"debits",
 				{
 					"mandate_presentation": presentation.name if presentation else None,
 					"provider_txn_id": debit["provider_txn_id"],
-					"amount": debit.get("amount"),
+					"amount": amount,
 				},
 			)
 
@@ -153,10 +158,10 @@ class CollectionSettlement(Document):
 					_("{0} is already in {1}.").format(presentation.name, presentation.collection_settlement)
 				)
 
-			if presentation and debit.get("amount") and flt(debit["amount"], 2) != flt(presentation.amount, 2):
+			if presentation and flt(amount, 2) != flt(presentation.amount, 2):
 				problems.append(
 					_("{0} is {1} here, but the provider paid out {2} for it.").format(
-						presentation.name, fmt_money(presentation.amount), fmt_money(debit["amount"])
+						presentation.name, fmt_money(presentation.amount), fmt_money(amount)
 					)
 				)
 

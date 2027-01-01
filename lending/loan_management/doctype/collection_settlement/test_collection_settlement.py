@@ -90,7 +90,7 @@ class TestCollectionSettlement(LendingTestSuite):
 		self.assertEqual((settlement.match_status, settlement.difference), ("Needs Review", 0))
 
 		self.provider_lists()
-		record_settlement(PROVIDER, {**update, "gross_amount": 80})
+		record_settlement(PROVIDER, {**update, "gross_amount": 0})
 		self.assertFalse(frappe.db.get_value("Mandate Presentation", self.collected.name, "collection_settlement"))
 
 	def test_what_does_not_add_up_is_left_for_a_person(self):
@@ -103,6 +103,13 @@ class TestCollectionSettlement(LendingTestSuite):
 		self.assertEqual((settlement.match_status, settlement.difference), ("Needs Review", 49))
 		self.assertIn("NPT-NOT-OURS was not sent from here", settlement.match_note)
 		self.assertIn("add up to", settlement.match_note)
+
+		# a debit paid out as 0, and one listed without an amount
+		for amount, match_status in ((0, "Needs Review"), (None, "Matched")):
+			self.provider_lists(("NPT-S1", amount))
+			settlement.update({"match_status": "Pending", "gross_amount": amount if amount == 0 else 100})
+			settlement.read_from_provider()
+			self.assertEqual(settlement.match_status, match_status)
 
 	def test_the_daily_job_reads_again_what_failed(self):
 		FakeCollectAdapter.responses["get_settlement"] = Exception("provider down")
