@@ -533,6 +533,6 @@ class MandatePresentation(Document):
 			"represent_txn_id": frappe.db.get_value(
 				"Mandate Presentation", self.representation_of, "provider_txn_id"
 			)
-			if self.representation_of
+			if cint(self.attempt_no) > 1
 			else None,
 		}

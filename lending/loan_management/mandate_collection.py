@@ -363,55 +363,91 @@ def next_attempt(mandate: str, posting_date, manual: bool = False) -> dict:
 	if frequency == "Monthly" and (taken := get_monthly_debit(mandate, get_debit_date(posting_date))):
 		return {"blocked": _("A Monthly mandate can be debited once a month, and {0} is collected.").format(taken)}
 
-	last = frappe.db.get_value(
-		"Mandate Presentation",
-		{"loan_mandate": mandate, "status": ["in", ["Collected", "Failed"]]},
-		["name", "status", "modified", "due_date", "bounce_reason", "representation_of", "attempt_no", "loan_repayment", "failure_code"],
-		order_by="creation desc",
-		as_dict=True,
-	)
+	last = get_last_result(mandate)
+	if not last:
+		return {"representation_of": None, "attempt_no": 1}
 
-	if last and last.status == "Collected" and not last.failure_code and is_repayment_cancelled(last):
-		# The bank took the money and, unless it said the debit was returned, still has not given it back.
-		return {"blocked": _("The repayment of the last debit {0} is cancelled. Post it again first.").format(last.name)}
+	# Collected and then returned counts as failed. Failed and then collected after all does not.
+	returned = last.status == "Collected" and (last.failure_code or last.failure_reason)
+	if last.collected_on and not returned:
+		if is_repayment_cancelled(last):
+			# The bank took the money and has not given it back.
+			return {"blocked": _("The repayment of the last debit {0} is cancelled. Post it again first.").format(last.name)}
 
-	if not last or last.status == "Collected":
 		return {"representation_of": None, "attempt_no": 1}
 
 	wait_days = cint(get_setting("retry_wait_days", 3))
 	if not manual and getdate(last.modified) > add_days(posting_date, -wait_days):
 		return {"blocked": _("The last debit failed less than {0} days ago.").format(wait_days)}
 
-	# The limits below are for one debit. An instalment that fell due after it is asked for afresh.
-	if not manual and has_new_instalment(loan, last.due_date, add_days(posting_date, cint(get_setting("presentation_lead_days", 2)))):
-		return {"representation_of": None, "attempt_no": 1}
-
-	attempt_no = cint(last.attempt_no) + 1
+	# Our own limit is for one debit. An instalment that fell due after it gets its own attempts,
+	# while the rules of the bank below hold for that one too.
+	debit_date = get_debit_date(posting_date)
+	new_instalment = not manual and has_new_instalment(loan, last.due_date, debit_date)
+	attempt_no = 1 if new_instalment else cint(last.attempt_no) + 1
 	if attempt_no > cint(get_setting("max_presentation_attempts", 3)):
 		return {"blocked": _("This debit has reached the most attempts allowed.")}
 
-	reason = frappe.db.get_value("Bounce Reason", last.bounce_reason, ["can_represent", "monthly_limit"], as_dict=True) if last.bounce_reason else None
+	attempt = {"representation_of": last.representation_of or last.name, "attempt_no": attempt_no}
+	reason = last.bounce_reason and frappe.db.get_value(
+		"Bounce Reason", last.bounce_reason, ["can_represent", "monthly_limit"], as_dict=True
+	)
 
 	if not reason:
-		# An unknown code is not guessed at by the job. A person may still decide.
-		if manual:
-			return {"representation_of": last.representation_of or last.name, "attempt_no": attempt_no}
+		# The job does not guess at an unknown code of the bank. A person may still decide, and a
+		# debit that was Not Sent never reached the bank.
+		if manual or new_instalment or last.status == "Not Sent":
+			return attempt
 
 		return {"blocked": _("The return code of the last debit is not in Bounce Reason.")}
 
 	if not reason.can_represent:
 		return {"blocked": _("The bank does not allow this debit to be presented again ({0}).").format(last.bounce_reason)}
 
-	root = last.representation_of or last.name
 	if reason.monthly_limit:
 		this_month = frappe.db.count(
 			"Mandate Presentation",
-			{"representation_of": root, "creation": [">=", posting_date.replace(day=1)], "status": ["!=", "Cancelled"]},
+			{
+				"representation_of": attempt["representation_of"],
+				"due_date": [">=", get_first_day(debit_date)],
+				"status": ["!=", "Cancelled"],
+			},
 		)
 		if this_month >= reason.monthly_limit:
 			return {"blocked": _("The bank allows only {0} re-presentations a month for this return code.").format(reason.monthly_limit)}
 
-	return {"representation_of": root, "attempt_no": attempt_no}
+	return attempt
+
+
+def get_last_result(mandate: str) -> dict | None:
+	"""The last debit the bank or the provider answered. One refused before it reached the bank is
+	Not Sent, and has the reason."""
+	rows = frappe.get_all(
+		"Mandate Presentation",
+		filters={"loan_mandate": mandate},
+		or_filters=[
+			["status", "=", "Failed"],
+			["collected_on", "is", "set"],
+			["failure_code", "is", "set"],
+			["failure_reason", "is", "set"],
+		],
+		fields=[
+			"name",
+			"status",
+			"modified",
+			"due_date",
+			"bounce_reason",
+			"representation_of",
+			"attempt_no",
+			"loan_repayment",
+			"collected_on",
+			"failure_code",
+			"failure_reason",
+		],
+		order_by="creation desc",
+		limit=1,
+	)
+	return rows[0] if rows else None
 
 
 def is_repayment_cancelled(presentation: dict) -> bool:
@@ -423,16 +459,19 @@ def is_repayment_cancelled(presentation: dict) -> bool:
 
 
 def has_new_instalment(loan: str, after, till) -> bool:
-	return bool(
-		frappe.db.exists(
-			"Loan Demand",
-			{
-				"loan": loan,
-				"docstatus": 1,
-				"demand_type": ["in", ["EMI", "Normal"]],
-				"outstanding_amount": [">", 0],
-				"demand_date": [">", after],
-			},
+	demand = frappe.qb.DocType("Loan Demand")
+	raised = (
+		frappe.qb.from_(demand)
+		.select(demand.name)
+		.where(
+			(demand.loan == loan)
+			& (demand.docstatus == 1)
+			& demand.demand_type.isin(["EMI", "Normal"])
+			& (demand.outstanding_amount > 0)
+			& (demand.demand_date >= add_days(after, 1))
+			& (demand.demand_date < add_days(till, 1))
 		)
-		or get_unraised_instalments(loan, till, after=after)
-	)
+		.limit(1)
+	).run()
+
+	return bool(raised or get_unraised_instalments(loan, till, after=after))

@@ -271,7 +271,11 @@ class TestMandatePresentation(LendingTestSuite):
 			presentation.apply_provider_update({"status": "Failed", "failure_code": "04"})
 		self.assertIn("returned after", log_error.call_args.kwargs["title"])
 		self.assertEqual(presentation.status, "Collected")
-		self.assertTrue(mandate_collection.can_present(self.mandate.name, nowdate()))
+		self.assertFalse(mandate_collection.can_present(self.mandate.name, nowdate()))
+		self.assertEqual(
+			mandate_collection.next_attempt(self.mandate.name, nowdate(), manual=True),
+			{"representation_of": presentation.name, "attempt_no": 2},
+		)
 
 		# a draft with the same reference is not a posted repayment
 		presentation.db_set("loan_repayment", None)
@@ -484,14 +488,14 @@ class TestMandateBounce(LendingTestSuite):
 		self.mandate = make_mandate(self.loan.name, mandate_type="TestRail")
 		self.mandate.apply_provider_update({"status": "Active", "umrn": "UMRN1"})
 
-	def failed(self, code, txn="NPT1", days_ago=5):
+	def failed(self, code, txn="NPT1", days_ago=5, status="Failed"):
 		FakeCollectAdapter.responses["create_debit"] = {
 			"external_id": txn,
 			"update": {"status": "Sent", "provider_txn_id": txn},
 		}
 		presentation = make_presentation(self.mandate)
 		presentation.send_to_provider()
-		presentation.apply_provider_update({"status": "Failed", "failure_code": code})
+		presentation.apply_provider_update({"status": status, "failure_code": code})
 		frappe.db.set_value(
 			"Mandate Presentation", presentation.name, "modified", add_days(nowdate(), -days_ago), update_modified=False
 		)
@@ -526,10 +530,13 @@ class TestMandateBounce(LendingTestSuite):
 
 	def test_code_that_does_not_allow_it_stops_presenting(self):
 		first = self.failed("01")
-
-		self.assertTrue(mandate_collection.next_attempt(self.mandate.name, nowdate()).get("blocked"))
 		with self.assertRaises(frappe.ValidationError):
 			first.present_again()
+
+		# not even for a new instalment, or when the debit was refused before it reached the bank
+		first.db_set("due_date", add_days(nowdate(), -45), update_modified=False)
+		for debit in (first, self.failed("01", status="Not Sent")):
+			self.assertIn("TestRail-01", mandate_collection.next_attempt(self.mandate.name, nowdate())["blocked"], debit.status)
 
 	def test_unknown_code_is_left_to_a_person(self):
 		first = self.failed("ZZ")
@@ -543,6 +550,11 @@ class TestMandateBounce(LendingTestSuite):
 		self.assertEqual(again.attempt_no, 2)
 		self.assertEqual(again.status, "Sent")
 
+		# one that never reached the customer's bank is tried again by the job, up to the limit
+		again.db_set("status", "Cancelled")
+		self.failed("ZZ", days_ago=4, status="Not Sent")
+		self.assertEqual(mandate_collection.next_attempt(self.mandate.name, nowdate()).get("attempt_no"), 2)
+
 	def test_attempt_limit(self):
 		frappe.db.set_single_value("Lending Settings", "max_presentation_attempts", 1)
 		for code, days_ago in (("ZZ", 6), ("04", 5)):
@@ -554,8 +566,11 @@ class TestMandateBounce(LendingTestSuite):
 		# the limit is for that debit, not for an instalment that fell due after it
 		failed.db_set("due_date", add_days(nowdate(), -45), update_modified=False)
 		self.assertEqual(
-			mandate_collection.next_attempt(self.mandate.name, nowdate()), {"representation_of": None, "attempt_no": 1}
+			mandate_collection.next_attempt(self.mandate.name, nowdate()),
+			{"representation_of": failed.name, "attempt_no": 1},
 		)
+		# nor is one that falls due only after the debit date a reason to start again
+		self.assertFalse(mandate_collection.has_new_instalment(self.loan.name, add_days(nowdate(), -45), add_days(nowdate(), -41)))
 
 	def test_bounce_charge_is_raised_once_when_turned_on(self):
 		from lending.tests.test_utils import create_charge_master
