@@ -1206,7 +1206,9 @@ def new_loan_disbursement(
 		disbursement_entry.repayment_method = loan_doc.repayment_method
 
 		# Apply loan charges only once; Line of Credit applies them on every draw
-		if loan_doc.disbursed_amount:
+		if loan_doc.disbursed_amount or frappe.db.exists(
+			"Loan Disbursement", {"against_loan": loan, "docstatus": 0}
+		):
 			return disbursement_entry
 
 	for charge in loan_doc.get("loan_charges"):
