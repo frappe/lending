@@ -1,0 +1,7 @@
+<p>Dear Customer,</p>
+
+<p>We could not collect <strong>{{ doc.get_formatted("amount") }}</strong> for your loan <strong>{{ doc.loan }}</strong> from your bank account on {{ frappe.utils.formatdate(doc.due_date) }}.{% if reason %} Reason given by the bank: {{ reason }}.{% endif %}</p>
+
+<p>Please pay this amount at the earliest to avoid further charges.</p>
+
+<p>Thank you.</p>

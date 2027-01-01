@@ -2,6 +2,9 @@ import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
+from lending.loan_management.doctype.lending_settings.lending_settings import (
+	set_missing_collection_defaults,
+)
 from lending.portal.print_formats import ensure as ensure_print_formats
 
 LOAN_CUSTOM_FIELDS = {
@@ -344,6 +347,7 @@ def after_install():
 	add_adverse_action_reasons()
 	add_roles_and_workflows()
 	ensure_print_formats()
+	set_missing_collection_defaults()
 
 
 def before_uninstall():

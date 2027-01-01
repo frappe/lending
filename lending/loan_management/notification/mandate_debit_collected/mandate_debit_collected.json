@@ -1,0 +1,32 @@
+{
+ "attach_print": 0,
+ "channel": "Email",
+ "condition": "doc.status == \"Collected\"",
+ "condition_type": "Python",
+ "creation": "2026-12-16 14:21:40.423921",
+ "days_in_advance": 0,
+ "docstatus": 0,
+ "doctype": "Notification",
+ "document_type": "Mandate Presentation",
+ "enabled": 0,
+ "event": "Value Change",
+ "idx": 0,
+ "is_standard": 1,
+ "message": "<p>Dear Customer,</p>\n\n<p>We have received <strong>{{ doc.get_formatted(\"amount\") }}</strong> from your bank account for your loan <strong>{{ doc.loan }}</strong> through your mandate.</p>\n\n<p>Thank you.</p>",
+ "message_type": "HTML",
+ "minutes_offset": 0,
+ "modified": "2026-12-16 14:24:37.240767",
+ "modified_by": "Administrator",
+ "module": "Loan Management",
+ "name": "Mandate Debit Collected",
+ "owner": "Administrator",
+ "recipients": [
+  {
+   "receiver_by_document_field": "applicant_email"
+  }
+ ],
+ "send_system_notification": 0,
+ "send_to_all_assignees": 0,
+ "subject": "Payment received for your loan {{ doc.loan }}",
+ "value_changed": "status"
+}

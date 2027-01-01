@@ -1,0 +1,7 @@
+<p>Dear Customer,</p>
+
+<p>Your cheque number <strong>{{ doc.cheque_no }}</strong> for <strong>{{ doc.get_formatted("amount") }}</strong> against your loan <strong>{{ doc.loan }}</strong> has bounced.{% if reason %} Reason given by the bank: {{ reason }}.{% endif %}</p>
+
+<p>Please pay this amount at the earliest to avoid further charges.</p>
+
+<p>Thank you.</p>

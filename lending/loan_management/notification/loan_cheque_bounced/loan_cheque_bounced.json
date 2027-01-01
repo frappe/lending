@@ -1,0 +1,32 @@
+{
+ "attach_print": 0,
+ "channel": "Email",
+ "condition": "doc.status == \"Bounced\"",
+ "condition_type": "Python",
+ "creation": "2026-12-16 14:21:40.423921",
+ "days_in_advance": 0,
+ "docstatus": 0,
+ "doctype": "Notification",
+ "document_type": "Loan Cheque",
+ "enabled": 0,
+ "event": "Value Change",
+ "idx": 0,
+ "is_standard": 1,
+ "message": "<p>Dear Customer,</p>\n\n<p>Your cheque number <strong>{{ doc.cheque_no }}</strong> for <strong>{{ doc.get_formatted(\"amount\") }}</strong> against your loan <strong>{{ doc.loan }}</strong> has bounced.{% if reason %} Reason given by the bank: {{ reason }}.{% endif %}</p>\n\n<p>Please pay this amount at the earliest to avoid further charges.</p>\n\n<p>Thank you.</p>",
+ "message_type": "HTML",
+ "minutes_offset": 0,
+ "modified": "2026-12-16 14:24:37.240767",
+ "modified_by": "Administrator",
+ "module": "Loan Management",
+ "name": "Loan Cheque Bounced",
+ "owner": "Administrator",
+ "recipients": [
+  {
+   "receiver_by_document_field": "applicant_email"
+  }
+ ],
+ "send_system_notification": 0,
+ "send_to_all_assignees": 0,
+ "subject": "Your cheque for loan {{ doc.loan }} has bounced",
+ "value_changed": "status"
+}
