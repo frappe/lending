@@ -242,11 +242,13 @@ def retry_unsent_presentations():
 def create_due_presentations(posting_date=None, after=None) -> list[dict]:
 	"""Ask the provider for a debit on every loan that has something due and an active mandate.
 
-	Unless Present Debits Automatically is on, nothing is created or sent. The list returned is what would have been done.
+	Unless Present Debits Automatically is on and a provider is set, nothing is created or sent. The list
+	returned is what would have been done.
 	"""
 	posting_date = getdate(posting_date or today())
 	debit_date = get_debit_date(posting_date)
-	auto_present = cint(get_setting("auto_present_debits", 0))
+	# Checked here too, as staff may clear the provider while the job for a long day waits in the queue.
+	auto_present = get_collection_provider() and cint(get_setting("auto_present_debits", 0))
 	planned = {}
 	started = time.monotonic()
 

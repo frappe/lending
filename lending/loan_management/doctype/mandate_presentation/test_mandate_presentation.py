@@ -400,6 +400,12 @@ class TestMandatePresentation(LendingTestSuite):
 			"external_id": "NPT2",
 			"update": {"status": "Sent", "provider_plan_id": "NSP2", "provider_txn_id": "NPT2"},
 		}
+		# a job still in the queue sends nothing once the provider is cleared
+		frappe.db.set_single_value("Lending Settings", "collection_provider", "")
+		mandate_collection.create_due_presentations()
+		self.assertEqual(calls_for(self.mandate), [])
+		frappe.db.set_single_value("Lending Settings", "collection_provider", FakeCollectAdapter.key)
+
 		mandate_collection.create_due_presentations()
 		mandate_collection.create_due_presentations()
 
