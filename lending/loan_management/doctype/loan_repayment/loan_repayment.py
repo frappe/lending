@@ -122,6 +122,9 @@ class LoanRepayment(LoanController):
 			self.check_import_total_amount()
 			return
 
+		# Only an import sets this
+		self.is_imported = 0 if self.is_new() else self.get_db_value("is_imported")
+
 		self.posting_date = get_datetime()
 
 		if not self.value_date:
