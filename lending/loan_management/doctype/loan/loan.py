@@ -157,6 +157,7 @@ class Loan(LoanController):
 		self.check_sanctioned_amount_limit()
 		self.set_cyclic_date()
 		self.validate_imported_repayment_start_date()
+		self.set_charges_from_loan_product()
 		self.set_default_charge_account()
 		self.set_available_limit_amount()
 		self.validate_repayment_terms()
@@ -221,6 +222,40 @@ class Loan(LoanController):
 
 			if self.moratorium_tenure:
 				self.repayment_start_date = add_months(self.repayment_start_date, self.moratorium_tenure)
+
+	def set_charges_from_loan_product(self):
+		# First save only, so that charges removed from the draft do not come back
+		if (
+			not self.is_new()
+			or self.amended_from
+			or self.get("is_imported")
+			or self.get("loan_charges")
+			or self.applicant_type != "Customer"
+			or self.is_line_of_credit_loan()
+		):
+			return
+
+		precision = cint(frappe.db.get_default("currency_precision")) or 2
+
+		for charge in frappe.get_cached_doc("Loan Product", self.loan_product).loan_charges:
+			if not charge.apply_on_loan:
+				continue
+
+			amount = charge.amount
+			if charge.charge_based_on == "Percentage":
+				amount = flt(self.loan_amount) * flt(charge.percentage) / 100
+
+			amount = flt(amount, precision)
+			if amount > 0:
+				self.append(
+					"loan_charges",
+					{
+						"charge": charge.charge_type,
+						"amount": amount,
+						"account": charge.income_account,
+						"treatment_of_charge": "Billed Separately",
+					},
+				)
 
 	def set_default_charge_account(self):
 		for charge in self.get("loan_charges"):
@@ -1123,6 +1158,10 @@ def make_loan_disbursement(
 
 	if loan_doc.repayment_schedule_type != "Line of Credit":
 		disbursement_entry.repayment_method = loan_doc.repayment_method
+
+		# Apply loan charges only once; Line of Credit applies them on every draw
+		if loan_doc.disbursed_amount:
+			return disbursement_entry
 
 	for charge in loan_doc.get("loan_charges"):
 		disbursement_entry.append(
