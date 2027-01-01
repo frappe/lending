@@ -275,13 +275,18 @@ class TestMandatePresentation(LendingTestSuite):
 		presentation = self.sent()
 		old_copy = frappe.get_doc("Mandate Presentation", presentation.name)
 
-		presentation.apply_provider_update({"status": "Collected", "utr": "UTR777"})
+		presentation.apply_provider_update({"status": "Collected"})
 		old_copy.post_repayment()
 
 		self.assertEqual(
-			frappe.db.count("Loan Repayment", {"against_loan": self.loan.name, "reference_number": ["in", ["UTR777", "NPT1"]], "docstatus": 1}),
+			frappe.db.count("Loan Repayment", {"against_loan": self.loan.name, "reference_number": "NPT1", "docstatus": 1}),
 			1,
 		)
+
+		# the same transaction id from another provider is other money
+		other = self.sent()
+		other.apply_provider_update({"status": "Collected", "utr": "UTR778"})
+		self.assertEqual(frappe.db.get_value("Loan Repayment", other.loan_repayment, "reference_number"), "UTR778")
 
 	def test_money_on_a_closed_debit_is_raised_for_a_person(self):
 		presentation = self.sent()

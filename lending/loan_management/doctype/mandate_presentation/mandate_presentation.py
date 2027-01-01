@@ -285,15 +285,31 @@ class MandatePresentation(Document):
 		self.db_set({"loan_repayment": repayment.name, "posting_error": None})
 
 	def find_repayment(self) -> dict | None:
+		"""The repayment of this debit, which no other debit of the loan has."""
 		references = [reference for reference in (self.utr, self.provider_txn_id, self.name) if reference]
+		repayment = frappe.qb.DocType("Loan Repayment")
+		other = frappe.qb.DocType("Mandate Presentation")
 
-		return frappe.db.get_value(
-			"Loan Repayment",
-			{"against_loan": self.loan, "reference_number": ["in", references], "docstatus": ["<", 2]},
-			["name", "docstatus"],
-			order_by="docstatus desc",
-			as_dict=True,
-		)
+		rows = (
+			frappe.qb.from_(repayment)
+			.left_join(other)
+			.on(
+				(other.loan == repayment.against_loan)
+				& (other.loan_repayment == repayment.name)
+				& (other.name != self.name)
+			)
+			.select(repayment.name, repayment.docstatus)
+			.where(
+				(repayment.against_loan == self.loan)
+				& repayment.reference_number.isin(references)
+				& (repayment.docstatus < 2)
+				& other.name.isnull()
+			)
+			.orderby(repayment.docstatus, order=frappe.qb.desc)
+			.limit(1)
+		).run(as_dict=True)
+
+		return rows[0] if rows else None
 
 	def demand_exists(self, value_date) -> bool:
 		return bool(
