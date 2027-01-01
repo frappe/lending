@@ -71,9 +71,9 @@ class ProcessLoanStatementofAccounts(Document):
 		if not self.pdf_name:
 			self.pdf_name = "{{ applicant.applicant_name }}"
 
-		validate_template(self.subject)
-		validate_template(self.body)
-		validate_template(self.pdf_name)
+		validate_template(self.subject, restrict_globals=True)
+		validate_template(self.body, restrict_globals=True)
+		validate_template(self.pdf_name, restrict_globals=True)
 
 		if not self.applicants:
 			frappe.throw(_("Applicants not selected."))
@@ -199,9 +199,8 @@ def get_context(entry, doc):
 		entry["applicant_name"] = _get_applicant_name(entry["applicant_type"], entry["applicant"])
 
 	return {
-		"doc": template_doc,
-		"applicant": entry,
-		"frappe": frappe.utils,
+		"doc": template_doc.as_dict(),
+		"applicant": entry.as_dict() if hasattr(entry, "as_dict") else entry,
 	}
 
 
@@ -321,9 +320,9 @@ def send_emails(document_name: str, from_scheduler: bool = False):
 			continue
 
 		context = get_context(entry, doc)
-		filename = frappe.render_template(doc.pdf_name, context)  # nosemgrep
-		subject = frappe.render_template(doc.subject, context)  # nosemgrep
-		message = frappe.render_template(doc.body, context)  # nosemgrep
+		filename = frappe.render_template(doc.pdf_name, context, restrict_globals=True)  # nosemgrep
+		subject = frappe.render_template(doc.subject, context, restrict_globals=True)  # nosemgrep
+		message = frappe.render_template(doc.body, context, restrict_globals=True)  # nosemgrep
 
 		if doc.sender:
 			sender_email = frappe.db.get_value("Email Account", doc.sender, "email_id")

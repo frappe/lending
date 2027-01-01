@@ -156,6 +156,16 @@ class TestProcessLoanStatementofAccounts(LendingTestSuite):
 		self.assertFalse(context["doc"].get("applicants"))
 		self.assertEqual(context["applicant"].applicant, "_Test Loan Customer")
 
+	def test_get_context_has_plain_values_only(self):
+		doc = self.create_process_doc("_Test Loan Customer")
+		context = get_context(doc.applicants[0], doc)
+		self.assertEqual(set(context), {"doc", "applicant"})
+		for value in context.values():
+			self.assertIsInstance(value, dict)
+		for template in (doc.subject, doc.body, doc.pdf_name):
+			rendered = frappe.render_template(template, context, restrict_globals=True)
+			self.assertIn(doc.applicants[0].applicant_name, rendered)
+
 	def test_get_recipients_and_cc(self):
 		self.make_loan_with_activity()
 		doc = self.create_process_doc(
