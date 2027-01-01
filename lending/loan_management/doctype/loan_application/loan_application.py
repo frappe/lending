@@ -446,9 +446,18 @@ def create_loan_security_assignment(loan_application: str | None = None, loan: s
 	return lsa.name
 
 
+@frappe.whitelist()
+def get_proposed_security_price(loan_security: str):
+	frappe.has_permission("Loan Application", throw=True)
+
+	return get_loan_security_price(loan_security)
+
+
 # This is a sandbox method to get the proposed pledges
 @frappe.whitelist()
 def get_proposed_pledge(securities: str | list):
+	frappe.has_permission("Loan Application", throw=True)
+
 	if isinstance(securities, str):
 		securities = json.loads(securities)
 

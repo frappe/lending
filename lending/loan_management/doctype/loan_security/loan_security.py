@@ -48,6 +48,8 @@ class LoanSecurity(Document):
 
 @frappe.whitelist()
 def get_loan_security_price_or_value(loan_security: str):
+	frappe.has_permission("Loan Security Assignment", throw=True)
+
 	loan_security_price = get_loan_security_price(loan_security)
 
 	if loan_security_price:
