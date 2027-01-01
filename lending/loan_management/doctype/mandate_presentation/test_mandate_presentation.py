@@ -430,18 +430,27 @@ class TestMandatePresentation(LendingTestSuite):
 	def test_sync_reads_debits_whose_date_has_passed(self):
 		unknown = self.sent("NPT-UNKNOWN")
 		unknown.db_set("status", "Cancelled")
+		other = self.sent("NPT-OTHER")
+		other.db_set("status", "Cancelled")
 		presentation = self.sent()
-		for name in (unknown.name, presentation.name):
+		for name in (unknown.name, other.name, presentation.name):
 			frappe.db.set_value("Mandate Presentation", name, {"status": "Sent", "due_date": add_days(nowdate(), -1)})
 
-		# a debit that cannot be read goes last next time, and the rest are not held back
+		other_mandate = make_mandate(self.loan.name, mandate_type="TestRail")
+		other_mandate.db_set("provider", FakeCollectAdapter.key)
+		other.db_set("loan_mandate", other_mandate.name)
+
+		# a debit that cannot be read goes last next time, and holds back only those of its provider
 		FakeCollectAdapter.calls = []
 		FakeCollectAdapter.responses["get_debit"] = Exception("not found")
 		with patch.object(frappe.db, "rollback"):
 			mandate_collection.sync_open_presentations()
-		self.assertEqual(FakeCollectAdapter.calls, [("get_debit", {"id": "NPT-UNKNOWN"})])
+		self.assertCountEqual(
+			FakeCollectAdapter.calls, [("get_debit", {"id": "NPT-UNKNOWN"}), ("get_debit", {"id": "NPT-OTHER"})]
+		)
 
-		unknown.db_set("due_date", nowdate())
+		for debit in (unknown, other):
+			debit.db_set("due_date", nowdate())
 		FakeCollectAdapter.responses["get_debit"] = {"update": {"status": "Collected", "utr": "UTR55"}}
 		mandate_collection.sync_open_presentations()
 		self.assertGreater(unknown.reload().last_synced_on, unknown.creation)

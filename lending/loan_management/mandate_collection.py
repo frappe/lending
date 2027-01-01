@@ -152,7 +152,7 @@ def post_pending_repayments():
 def sync_open_presentations():
 	"""Read the result of debits whose date has passed. A missed webhook is caught here."""
 	filters = {"status": "Sent", "due_date": ["<", today()], "provider_txn_id": ["is", "set"]}
-	read_from_provider("Mandate Presentation", filters)
+	read_debits(filters)
 
 
 def sync_missing_references():
@@ -163,7 +163,14 @@ def sync_missing_references():
 		"utr": ["is", "not set"],
 		"collected_on": [">=", add_days(today(), -REFERENCE_READ_DAYS)],
 	}
-	read_from_provider("Mandate Presentation", filters)
+	read_debits(filters)
+
+
+def read_debits(filters: dict):
+	"""One provider at a time, as a debit is read from the provider of its mandate, and one that
+	fails must not hold back the debits of another."""
+	for provider in {row or "" for row in frappe.get_all("Loan Mandate", distinct=True, pluck="provider", order_by=None)}:
+		read_from_provider("Mandate Presentation", {**filters, "loan_mandate.provider": provider or ["is", "not set"]})
 
 
 def sync_pending_mandates():
