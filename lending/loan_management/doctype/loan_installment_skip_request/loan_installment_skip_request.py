@@ -48,7 +48,7 @@ class LoanInstallmentSkipRequest(Document):
 
 	def validate(self):
 		# The approver decides on a request without needing access to the loan itself
-		if self.is_new():
+		if self.is_new() or self.has_value_changed("loan"):
 			validate_loan_access(self.loan)
 
 		self.set_status_for_new_request()
