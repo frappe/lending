@@ -12,7 +12,9 @@ from lending.loan_management.bounce import raise_bounce_charge
 from lending.loan_management.collections import get_applicant_email
 from lending.loan_management.doctype.bounce_reason.bounce_reason import get_bounce_reason
 from lending.loan_management.mandate_collection import (
+	get_collectible_amount,
 	get_collection_provider,
+	validate_loan_can_be_debited,
 	validate_not_changed,
 )
 
@@ -103,6 +105,7 @@ class MandatePresentation(Document):
 		self.validate_request()
 
 	def validate_request(self):
+		validate_loan_can_be_debited(self.loan)
 		mandate = frappe.db.get_value(
 			"Loan Mandate",
 			self.loan_mandate,
@@ -307,20 +310,31 @@ class MandatePresentation(Document):
 		from lending.loan_management.mandate_collection import get_setting, next_attempt
 
 		frappe.has_permission(self.doctype, "write", self, throw=True)
+		self.reload()
 
 		if self.status != "Failed":
 			frappe.throw(_("Only a failed debit can be presented again."))
+
+		if newer := frappe.db.exists(
+			"Mandate Presentation",
+			{"loan_mandate": self.loan_mandate, "status": ["in", ["Collected", "Failed"]], "creation": [">", self.creation]},
+		):
+			frappe.throw(_("{0} is a newer debit on this mandate. Only the last one can be presented again.").format(newer))
 
 		attempt = next_attempt(self.loan_mandate, today(), manual=True)
 		if attempt.get("blocked"):
 			frappe.throw(attempt["blocked"])
 
 		debit_date = add_days(today(), cint(get_setting("presentation_lead_days", 2)))
+		amount = min(flt(self.amount), get_collectible_amount(self.loan, debit_date))
+		if amount <= 0:
+			frappe.throw(_("Nothing is due on loan {0} now.").format(self.loan))
+
 		again = frappe.get_doc(
 			{
 				"doctype": "Mandate Presentation",
 				"loan_mandate": self.loan_mandate,
-				"amount": self.amount,
+				"amount": amount,
 				"due_date": debit_date,
 				"representation_of": attempt["representation_of"],
 				"attempt_no": attempt["attempt_no"],
@@ -333,8 +347,14 @@ class MandatePresentation(Document):
 	def send_to_provider(self):
 		frappe.has_permission(self.doctype, "write", self, throw=True)
 
-		if self.status != "Draft":
-			frappe.throw(_("Only a Draft debit can be sent. This one is {0}.").format(self.status))
+		# The row stays locked during the call, so a second click waits and then finds it Sent.
+		status = frappe.db.get_value(self.doctype, self.name, "status", for_update=True)
+		if status != "Draft":
+			frappe.throw(_("Only a Draft debit can be sent. This one is {0}.").format(status))
+
+		# The loan may have closed, or the mandate ended, since this was saved.
+		self.reload()
+		self.validate_request()
 
 		provider = get_collection_provider(required=True)
 		context = self.provider_context(collection.CREATE_DEBIT)

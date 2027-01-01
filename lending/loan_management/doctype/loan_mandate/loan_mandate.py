@@ -12,6 +12,7 @@ from lending.loan_integrations import collection
 from lending.loan_integrations.api import run_integration
 from lending.loan_management.mandate_collection import (
 	get_collection_provider,
+	validate_loan_can_be_debited,
 	validate_not_changed,
 )
 
@@ -120,10 +121,8 @@ class LoanMandate(Document):
 		self.validate_bank_details()
 
 	def validate_loan(self):
-		loan = frappe.db.get_value("Loan", self.loan, ["status", "company", "applicant_type", "applicant"], as_dict=True)
-
-		if loan.status in ("Closed", "Written Off", "Settled"):
-			frappe.throw(_("Loan {0} is {1}, so a mandate cannot be added to it.").format(self.loan, loan.status))
+		validate_loan_can_be_debited(self.loan)
+		loan = frappe.db.get_value("Loan", self.loan, ["company", "applicant_type", "applicant"], as_dict=True)
 
 		self.company = loan.company
 		self.applicant_type = loan.applicant_type

@@ -8,7 +8,10 @@ from frappe.utils import cint, flt, getdate, today
 
 from lending.loan_management.bounce import raise_bounce_charge
 from lending.loan_management.collections import get_applicant_email
-from lending.loan_management.mandate_collection import validate_not_changed
+from lending.loan_management.mandate_collection import (
+	validate_not_changed,
+	validate_not_line_of_credit,
+)
 
 # Bounce Reasons of this channel are for cheques. Mandate debits use the mandate type, such as NACH.
 CHEQUE_RAIL = "Cheque"
@@ -115,6 +118,9 @@ class LoanCheque(Document):
 	def deposit(self, deposit_date: str | None = None, amount: float | None = None, cheque_date: str | None = None):
 		"""Record that the cheque went to the bank. A security cheque gets its amount and date now."""
 		self.start_move()
+		validate_not_line_of_credit(
+			self.loan, frappe.db.get_value("Loan", self.loan, "repayment_schedule_type")
+		)
 
 		if amount:
 			self.amount = flt(amount)

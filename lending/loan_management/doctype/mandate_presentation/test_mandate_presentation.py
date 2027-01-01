@@ -161,6 +161,21 @@ class TestMandatePresentation(LendingTestSuite):
 			with self.assertRaises(frappe.ValidationError):
 				make_presentation(mandate)
 
+	def test_a_saved_draft_is_checked_again_before_it_is_sent(self):
+		presentation = make_presentation(self.mandate)
+
+		for fieldname, value in (("status", "Closed"), ("repayment_schedule_type", "Line of Credit")):
+			before = frappe.db.get_value("Loan", self.loan.name, fieldname)
+			frappe.db.set_value("Loan", self.loan.name, fieldname, value)
+			with self.assertRaises(frappe.ValidationError):
+				presentation.send_to_provider()
+			frappe.db.set_value("Loan", self.loan.name, fieldname, before)
+
+		self.mandate.apply_provider_update({"status": "Revoked"})
+		with self.assertRaises(frappe.ValidationError):
+			presentation.send_to_provider()
+		self.assertEqual(FakeCollectAdapter.calls, [])
+
 	def test_send_marks_it_sent_and_keeps_provider_ids(self):
 		presentation = self.sent()
 

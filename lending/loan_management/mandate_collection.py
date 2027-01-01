@@ -5,6 +5,7 @@ import time
 
 import frappe
 from frappe import _
+from frappe.query_builder.functions import IfNull
 from frappe.utils import add_days, cint, flt, getdate, today
 
 # A pause between reads, so a long day of status checks stays well under a provider's rate limit.
@@ -18,6 +19,7 @@ SETTLEMENT_READ_DAYS = 7
 # A mandate still waiting on the customer or the bank is read again each day for this long.
 MANDATE_READ_DAYS = 30
 CLOSED_LOAN_STATUSES = ("Closed", "Written Off", "Settled")
+LINE_OF_CREDIT = "Line of Credit"
 PENDING_MANDATE_STATUSES = ("Pending Authorisation", "Pending Registration")
 
 # A provider may report a debit as collected before it knows the bank reference. Such a debit is
@@ -42,6 +44,21 @@ def get_setting(fieldname: str, default):
 	)
 
 	return default if value in (None, "") else value
+
+
+def validate_loan_can_be_debited(loan: str):
+	status, schedule_type = frappe.db.get_value("Loan", loan, ["status", "repayment_schedule_type"])
+
+	if status in CLOSED_LOAN_STATUSES:
+		frappe.throw(_("Loan {0} is {1}, so nothing can be collected on it.").format(loan, status))
+
+	validate_not_line_of_credit(loan, schedule_type)
+
+
+def validate_not_line_of_credit(loan: str, schedule_type: str):
+	# Its repayment needs a Loan Disbursement, and the bank collects for the loan as a whole.
+	if schedule_type == LINE_OF_CREDIT:
+		frappe.throw(_("Loan {0} is a Line of Credit. Bank collections are not supported for it.").format(loan))
 
 
 def validate_not_changed(doc, fieldnames):
@@ -217,7 +234,8 @@ def retry_unsent_presentations():
 		try:
 			if getdate(doc.due_date) <= getdate(today()):
 				doc.apply_provider_update({"status": "Not Sent"})
-			elif auto_present:
+			elif auto_present and flt(doc.amount) <= get_collectible_amount(doc.loan, doc.due_date):
+				# More than what is due now, as after a payment by hand, is left for a person to send.
 				doc.send_to_provider()
 
 			frappe.db.commit()  # nosemgrep
@@ -289,6 +307,7 @@ def get_mandates_to_collect(debit_date) -> list[dict]:
 			& (mandate.first_collection_date <= debit_date)
 			& (mandate.final_collection_date >= debit_date)
 			& (loan.status.notin(CLOSED_LOAN_STATUSES))
+			& (IfNull(loan.repayment_schedule_type, "") != LINE_OF_CREDIT)
 		)
 		.orderby(mandate.creation)
 	).run(as_dict=True)
