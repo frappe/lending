@@ -138,7 +138,8 @@ def sync_open_presentations():
 	for name in frappe.get_all(
 		"Mandate Presentation",
 		filters={"status": "Sent", "due_date": ["<", today()], "provider_txn_id": ["is", "set"]},
-		order_by="due_date",
+		# the one read longest ago goes first, so debits that stay open never hold back the rest
+		order_by="last_synced_on",
 		limit=MAX_READS_PER_RUN,
 		pluck="name",
 	):
