@@ -43,7 +43,7 @@
   },
   {
    "default": "0",
-   "description": "Add this charge to a new loan of this product when the loan is first saved",
+   "description": "Add this charge to a new loan when it is first saved. Not used for Line of Credit.",
    "fieldname": "apply_on_loan",
    "fieldtype": "Check",
    "in_list_view": 1,
@@ -103,7 +103,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-12-24 05:52:16.418302",
+ "modified": "2027-01-01 11:27:03.281932",
  "modified_by": "Administrator",
  "module": "Loan Management",
  "name": "Loan Charges",
