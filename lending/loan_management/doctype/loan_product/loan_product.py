@@ -6,6 +6,9 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from lending.loan_management.doctype.loan_security_type.loan_security_type import (
+	clear_collateral_subtype,
+)
 from lending.loan_management.utils import loan_accounting_enabled
 
 
@@ -33,6 +36,7 @@ class LoanProduct(Document):
 		bpi_recovery_method: DF.Literal["", "Upfront Deduction", "Amortized Over Tenure", "Add to First EMI", "Add to Last EMI"]
 		bpi_treatment: DF.Literal["On top of first EMI", "Adjust within the EMI amount"]
 		broken_period_interest_recovery_account: DF.Link | None
+		collateral_type: DF.Literal["", "Shares", "Mutual Fund", "Precious Metal", "Vehicle"]
 		collection_offset_sequence_for_settlement_collection: DF.Link | None
 		collection_offset_sequence_for_standard_asset: DF.Link | None
 		collection_offset_sequence_for_sub_standard_asset: DF.Link | None
@@ -46,17 +50,20 @@ class LoanProduct(Document):
 		disbursement_account: DF.Link | None
 		emi_rounding_method: DF.Literal["Round to Nearest", "Round Up", "No Rounding"]
 		excess_amount_acceptance_limit: DF.Float
+		fund_type: DF.Literal["", "Equity", "Debt", "Hybrid", "Other"]
 		grace_period_in_days: DF.Int
 		interest_accrued_account: DF.Link | None
 		interest_income_account: DF.Link | None
 		interest_receivable_account: DF.Link | None
 		interest_waiver_account: DF.Link | None
+		is_secured_loan: DF.Check
 		is_term_loan: DF.Check
 		loan_account: DF.Link | None
 		loan_category: DF.Link | None
 		loan_charges: DF.Table[LoanCharges]
 		loan_partners: DF.TableMultiSelect[LoanProductLoanPartner]
 		maximum_loan_amount: DF.Currency
+		metal: DF.Literal["", "Gold", "Silver"]
 		min_days_bw_disbursement_first_repayment: DF.Int
 		payment_account: DF.Link | None
 		penalty_accrued_account: DF.Link | None
@@ -87,12 +94,21 @@ class LoanProduct(Document):
 	def before_validate(self):
 		self.set_missing_values()
 		self.set_optional_accounts()
+		if not self.is_secured_loan:
+			self.collateral_type = None
+		clear_collateral_subtype(self)
 
 	def validate(self):
 		if loan_accounting_enabled(self.company):
 			self.validate_accounts()
 		self.validate_rates()
 		self.validate_demand_offset_sequences()
+		if self.is_secured_loan and not self.collateral_type:
+			frappe.throw(
+				_("Set the Collateral Type for secured Loan Product {0}").format(frappe.bold(self.name)),
+				frappe.MandatoryError,
+				title=_("Collateral Type Missing"),
+			)
 
 	def set_missing_values(self):
 		company_min_days_bw_disbursement_first_repayment = frappe.get_cached_value(
