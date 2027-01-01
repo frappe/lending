@@ -542,6 +542,17 @@ class TestMandateBounce(LendingTestSuite):
 		with self.assertRaises(frappe.ValidationError):
 			old_copy.levy_bounce_charge()
 
+		presentation.db_set("bounce_charge_invoice", None)
+		for doctype, name, fieldname in (
+			("Bounce Reason", "TestRail-04", "levy_charge"),
+			("Company", self.loan.company, "enable_loan_accounting"),
+		):
+			before = frappe.db.get_value(doctype, name, fieldname)
+			frappe.db.set_value(doctype, name, fieldname, 0)
+			with self.assertRaises(frappe.ValidationError):
+				presentation.levy_bounce_charge()
+			frappe.db.set_value(doctype, name, fieldname, before)
+
 	def test_no_charge_when_turned_off(self):
 		frappe.db.set_single_value("Lending Settings", "levy_bounce_charge_automatically", 0)
 		presentation = self.failed("04")

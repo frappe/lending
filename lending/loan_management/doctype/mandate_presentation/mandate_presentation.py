@@ -302,6 +302,9 @@ class MandatePresentation(Document):
 		if self.status != "Failed":
 			frappe.throw(_("A bounce charge applies only to a failed debit."))
 
+		if self.bounce_reason and not frappe.db.get_value("Bounce Reason", self.bounce_reason, "levy_charge"):
+			frappe.throw(_("Bounce Reason {0} does not allow a charge.").format(self.bounce_reason))
+
 		# A locking read sees the latest row, so a second click cannot raise a second invoice.
 		raised = frappe.db.get_value(self.doctype, self.name, "bounce_charge_invoice", for_update=True)
 		if raised:

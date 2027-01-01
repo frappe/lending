@@ -131,6 +131,8 @@ class LoanCheque(Document):
 			frappe.throw(_("Fill the Amount and Cheque Date before depositing the cheque."))
 
 		self.deposit_date = getdate(deposit_date or today())
+		# Each bounce has its own reason and charge. The last ones stay in the version history.
+		self.bounce_reason = self.bounce_charge_invoice = None
 
 		if self.deposit_date < getdate(self.cheque_date):
 			frappe.throw(_("A cheque cannot be deposited before its Cheque Date."))

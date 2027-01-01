@@ -5,6 +5,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt, today
 
+from lending.loan_management.utils import loan_accounting_enabled
+
 
 def raise_bounce_charge(loan: str, base_amount: float, remarks: str) -> str:
 	"""Raise the bounce charge as a Sales Invoice on the loan, which raises a Charges demand."""
@@ -17,6 +19,14 @@ def raise_bounce_charge(loan: str, base_amount: float, remarks: str) -> str:
 	)
 	if loan_details.applicant_type != "Customer":
 		frappe.throw(_("A bounce charge can be raised only for a loan given to a Customer."))
+
+	# Without loan accounting no demand comes from the invoice, so the charge would never be collected.
+	if not loan_accounting_enabled(loan_details.company):
+		frappe.throw(
+			_("Loan accounting is off for {0}. Use Apply Charge on the loan for the bounce charge.").format(
+				loan_details.company
+			)
+		)
 
 	amount, income_account = get_bounce_charge_amount(loan_details.loan_product, charge, base_amount)
 	if amount <= 0:
